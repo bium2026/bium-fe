@@ -1,55 +1,71 @@
 /*
  * Bium 디자인 시스템의 색 토큰이다(DESIGN.md). GlobalStyle이 :root에 걸고, 컴포넌트는 var(--…)로만 쓴다.
+ * 값은 토스·당근 웹에서 잰 값을 따른다. 라이트는 흰 바탕·검은 글자, 다크는 당근 웹 다크 모드의 단계다.
  * 컴포넌트 파일에서 함수·값을 함께 내보내면 Fast Refresh가 동작하지 않아 따로 둔다.
  */
 import { css } from "@emotion/react";
 
-// 라이트 테마. 살짝 따뜻한 종이색 바탕에 흰 면을 올리고, 파스텔 블록은 냉장고 구역과 카드 색으로만 쓴다.
-// 남색 '내 냉장고' 카드처럼 두 테마에서 같은 모습이어야 하는 블록은 이 값을 안쪽에 다시 걸어 쓴다.
+// 라이트 테마. 남색 '내 냉장고' 카드처럼 두 테마에서 같은 모습이어야 하는 블록은 이 값을 안쪽에 다시 걸어 쓴다.
 export const lightTokens = css`
-  --bg: #fafaf7;
-  --bg-ivory: #f8f6ee;
+  --bg: #ffffff;
+  --bg-ivory: #ffffff;
+  /* 흰 패널(라이트에서는 1px --border 테두리와 함께 쓴다) */
   --surface: #ffffff;
-  --surface-soft: #f3f3ee;
-  --text: #1a1b17;
-  --text-muted: #5f6159;
-  --border: #e3e3dc;
-  --border-soft: #eeeee8;
-  --accent: #1a1b17;
+  /* 칩, 입력칸, 타일, 회색 칸 */
+  --surface-soft: #f3f4f5;
+  --text: #1a1c20;
+  /* 보조 글자 */
+  --text-muted: #555d6d;
+  /* 부가 정보(시간, 개수). 흰 바탕에서 큰 글자나 부가 정보에만 쓴다 */
+  --text-subtle: #868b94;
+  --border: #e9ebee;
+  --border-soft: #f1f2f4;
+  /* 주요 버튼과 고른 칩 */
+  --primary: #1a1c20;
+  --on-primary: #ffffff;
+  --accent: #1a1c20;
   --accent-strong: #000000;
-  --accent-soft: #e2f0b4;
-  --block-lime: #e2f0b4;
-  --block-lilac: #d8cdf6;
-  --block-cream: #f2ead4;
-  --block-pink: #f4d9d7;
-  --block-mint: #cfe8d4;
-  --block-coral: #f6d2c1;
-  --block-navy: #232046;
-  --accent-magenta: #e5357c;
-  --warning: #e8792f;
-  --success: #1e9b4a;
-  --shadow-sm: 0 1px 2px rgba(26, 27, 23, 0.04), 0 4px 14px rgba(26, 27, 23, 0.05);
-  --shadow-md: 0 2px 6px rgba(26, 27, 23, 0.05), 0 16px 36px rgba(26, 27, 23, 0.08);
-  --selection: rgba(170, 205, 60, 0.35);
-  /* 냉장고 선반 판. 라이트에서는 흰 판, 다크에서는 구역 색보다 밝은 판으로 그린다. */
+  --accent-soft: #dceeb1;
+  --danger: #f04452;
+  --warning: #e8760b;
+  --success: #12b886;
+  /* 작은 표시용 파스텔. 큰 면에는 쓰지 않는다(냉장고 구역 색은 예외) */
+  --block-lime: #dceeb1;
+  --block-lilac: #c5b0f4;
+  --block-cream: #f4ecd6;
+  --block-pink: #efd4d4;
+  --block-mint: #c8e6cd;
+  --block-coral: #f3c9b6;
+  --block-navy: #1f1d3d;
+  --accent-magenta: #ff3d8b;
+  --shadow-sm: 0 4px 16px rgba(0, 0, 0, 0.06);
+  --shadow-md: 0 18px 38px rgba(0, 0, 0, 0.09);
+  --selection: rgba(26, 28, 32, 0.12);
+  /* 냉장고 선반 판 */
   --shelf-plank: #ffffff;
   color-scheme: light;
 `;
 
-// 다크 테마. 올리브 기가 도는 짙은 숯색 바탕에서 위로 올라오는 면일수록 한 단계씩 밝힌다.
-// 파스텔 블록은 같은 색의 짙은 톤으로 바꿔 그 위의 밝은 글자가 읽히게 한다.
+// 다크 테마. 당근 웹 다크 모드에서 잰 값(#000, #16171b, #1d2025, #2b2e35, 글자 #f3f4f5·#dcdee3·#868b94).
+// 파스텔은 같은 색의 짙은 톤으로 바꿔 그 위 밝은 글자가 읽히게 한다.
 export const darkTokens = css`
-  --bg: #111210;
-  --bg-ivory: #131411;
-  --surface: #1a1b18;
-  --surface-soft: #24251f;
-  --text: #ecece6;
-  --text-muted: #a3a59a;
-  --border: #31332c;
-  --border-soft: #272922;
-  --accent: #ecece6;
+  --bg: #000000;
+  --bg-ivory: #000000;
+  --surface: #16171b;
+  --surface-soft: #2b2e35;
+  --text: #f3f4f5;
+  --text-muted: #dcdee3;
+  --text-subtle: #868b94;
+  --border: #2b2e35;
+  --border-soft: #1d2025;
+  --primary: #f3f4f5;
+  --on-primary: #16171b;
+  --accent: #f3f4f5;
   --accent-strong: #ffffff;
-  --accent-soft: #33401b;
+  --accent-soft: #2f3a19;
+  --danger: #ff6b6b;
+  --warning: #ffa24d;
+  --success: #3ccf91;
   --block-lime: #2f3a19;
   --block-lilac: #2c2743;
   --block-cream: #322c1d;
@@ -58,11 +74,9 @@ export const darkTokens = css`
   --block-coral: #3e291e;
   --block-navy: #25234b;
   --accent-magenta: #ff5f9e;
-  --warning: #ff9d55;
-  --success: #4fcf7e;
-  --shadow-sm: 0 0 0 1px rgba(255, 255, 255, 0.03), 0 4px 14px rgba(0, 0, 0, 0.35);
-  --shadow-md: 0 0 0 1px rgba(255, 255, 255, 0.04), 0 16px 36px rgba(0, 0, 0, 0.45);
-  --selection: rgba(200, 232, 107, 0.28);
-  --shelf-plank: #3c3f36;
+  --shadow-sm: 0 0 0 1px rgba(255, 255, 255, 0.04), 0 4px 14px rgba(0, 0, 0, 0.4);
+  --shadow-md: 0 0 0 1px rgba(255, 255, 255, 0.05), 0 16px 36px rgba(0, 0, 0, 0.5);
+  --selection: rgba(243, 244, 245, 0.2);
+  --shelf-plank: rgba(255, 255, 255, 0.14);
   color-scheme: dark;
 `;
