@@ -328,8 +328,8 @@ const ShelfList = styled.ul`
   background-image: linear-gradient(
     to bottom,
     transparent calc(var(--row) + 6px),
-    var(--surface) calc(var(--row) + 6px),
-    var(--surface) calc(var(--row) + 13px),
+    var(--shelf-plank) calc(var(--row) + 6px),
+    var(--shelf-plank) calc(var(--row) + 13px),
     transparent calc(var(--row) + 13px)
   );
   background-size: 100% calc(var(--row) + var(--gap));

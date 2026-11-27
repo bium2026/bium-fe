@@ -6,6 +6,7 @@
  */
 import { useEffect, useId, useState } from "react";
 import styled from "@emotion/styled";
+import { lightTokens } from "../../styles/themeTokens";
 import { ArrowRight } from "lucide-react";
 import { Link } from "react-router";
 import { ApiError } from "../../api/client";
@@ -222,7 +223,9 @@ function MyFridgePreview({ fridge, onFridgeRetry }: { fridge: Fridge; onFridgeRe
   );
 }
 
+// 남색 카드는 두 테마에서 같은 모습이다. 안쪽 선반 그림·버튼이 쓰는 토큰을 라이트 값으로 다시 건다.
 const Card = styled.section`
+  ${lightTokens}
   border-radius: 24px;
   background: var(--block-navy);
   color: var(--surface);

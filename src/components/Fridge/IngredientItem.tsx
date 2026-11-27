@@ -356,7 +356,7 @@ const ScreenReaderText = styled.span`
 const barColor: Record<Freshness, string> = {
   expired: "var(--text)",
   urgent: "var(--accent-magenta)",
-  soon: "var(--block-coral)",
+  soon: "var(--warning)",
   safe: "var(--success)",
 };
 
