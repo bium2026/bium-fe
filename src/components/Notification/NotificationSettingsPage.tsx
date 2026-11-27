@@ -4,7 +4,7 @@
  */
 import { useEffect, useId, useState, type FormEvent } from "react";
 import styled from "@emotion/styled";
-import { ArrowLeft, Mail } from "lucide-react";
+import { Bell, ChevronDown, ChevronLeft, CircleAlert, CircleCheck, Mail } from "lucide-react";
 import { Link } from "react-router";
 import { ApiError, NETWORK_ERROR } from "../../api/client";
 import {
@@ -76,20 +76,23 @@ function NotificationSettingsPage() {
 
   return (
     <Wrapper>
-      <BackLink to="/fridge">
-        <ArrowLeft size={18} aria-hidden="true" />내 냉장고
-      </BackLink>
-      <Hero>
+      <Head>
+        <BackLink to="/fridge">
+          <ChevronLeft size={16} aria-hidden="true" />내 냉장고
+        </BackLink>
         <h1>유통기한 알림</h1>
-        <p>유통기한이 오늘이거나 3일 남은 재료를 정한 시각에 이메일로 알려 드려요. 내가 속한 모든 냉장고의 재료를 모아 하루 한 번 보내요.</p>
-      </Hero>
+      </Head>
 
-      {load.status === "loading" && <Skeleton aria-busy="true" aria-label="알림 설정을 불러오는 중이에요." />}
+      {load.status === "loading" && (
+        <StatusPanel role="status" aria-busy="true">
+          <p>알림 설정을 불러오는 중이에요.</p>
+        </StatusPanel>
+      )}
       {load.status === "error" && (
-        <StatusBox role="alert">
+        <StatusPanel role="alert">
           <strong>알림 설정을 불러오지 못했어요.</strong>
           <p>{load.message}</p>
-          <OutlineButton
+          <SecondaryButton
             type="button"
             onClick={() => {
               setLoad({ status: "loading" });
@@ -97,8 +100,8 @@ function NotificationSettingsPage() {
             }}
           >
             다시 시도
-          </OutlineButton>
-        </StatusBox>
+          </SecondaryButton>
+        </StatusPanel>
       )}
       {load.status === "success" && (
         <SettingsForm saved={load.saved} onSaved={(saved) => setLoad({ status: "success", saved })} />
@@ -130,6 +133,7 @@ function SettingsForm({ saved, onSaved }: SettingsFormProps) {
     : EMAIL_PATTERN.test(email)
       ? ""
       : "이메일 형식이 올바르지 않아요.";
+  const hasEmailError = showErrors && !!emailError;
   // 알림을 켜고 알릴 재료를 하나도 고르지 않으면 보낼 메일이 없다.
   const timingError = form.enabled && !form.notifyD3 && !form.notifyDday ? "알릴 재료를 하나 이상 골라 주세요." : "";
   const isDirty = JSON.stringify({ ...form, email }) !== JSON.stringify({ ...toForm(saved), email: saved.email ?? "" });
@@ -187,389 +191,729 @@ function SettingsForm({ saved, onSaved }: SettingsFormProps) {
   };
 
   const testHint = !saved.email ? "이메일을 저장하면 보낼 수 있어요." : isDirty ? "바꾼 내용을 먼저 저장해 주세요." : "";
+  const enabledSummary = !form.enabled
+    ? "지금은 메일을 보내지 않아요"
+    : email && !emailError
+      ? `매일 ${form.notifyTime}에 ${email}로 보내요`
+      : `매일 ${form.notifyTime}에 보내요`;
 
   return (
-    <Card onSubmit={handleSubmit} noValidate aria-labelledby={`${id}-title`}>
-      <CardTitle id={`${id}-title`}>
-        <Mail size={20} aria-hidden="true" />
-        이메일 알림
-      </CardTitle>
-
-      <Field>
-        <label htmlFor={`${id}-email`}>받을 이메일</label>
-        <input
-          id={`${id}-email`}
-          type="email"
-          inputMode="email"
-          autoComplete="email"
-          maxLength={255}
-          placeholder="예: bium@example.com"
-          value={form.email ?? ""}
-          aria-invalid={showErrors && !!emailError}
-          aria-describedby={`${id}-email-hint`}
-          disabled={isSaving}
-          onChange={(event) => change({ email: event.target.value })}
-        />
-        <Hint id={`${id}-email-hint`} $error={showErrors && !!emailError}>
-          {showErrors && emailError ? emailError : "알림을 켜려면 받을 이메일이 필요해요."}
-        </Hint>
-      </Field>
-
-      <ToggleRow>
-        <ToggleLabel>
-          <ToggleInput
-            type="checkbox"
+    <Form onSubmit={handleSubmit} noValidate aria-label="유통기한 알림 설정">
+      <Panel>
+        <MasterRow>
+          <IconCircle aria-hidden="true">
+            <Bell size={20} />
+          </IconCircle>
+          <RowText>
+            <MasterLabel htmlFor={`${id}-enabled`}>유통기한 알림 받기</MasterLabel>
+            <MasterSub id={`${id}-enabled-summary`}>{enabledSummary}</MasterSub>
+          </RowText>
+          <Switch
+            id={`${id}-enabled`}
+            large
             checked={form.enabled}
             disabled={isSaving}
-            onChange={(event) => change({ enabled: event.target.checked })}
+            describedBy={`${id}-enabled-summary`}
+            onChange={(enabled) => change({ enabled })}
           />
-          <ToggleTrack aria-hidden="true" $on={form.enabled} />
-          알림 받기
-        </ToggleLabel>
-      </ToggleRow>
+        </MasterRow>
+      </Panel>
 
-      <Fieldset disabled={!form.enabled || isSaving}>
-        <legend className="sr-only">보낼 시각과 알릴 재료</legend>
-        <Field>
-          <label htmlFor={`${id}-time`}>보낼 시각</label>
-          <select id={`${id}-time`} value={form.notifyTime} onChange={(event) => change({ notifyTime: event.target.value })}>
-            {/* 다른 화면이나 이전 설정에서 고른 시각이 목록에 없어도 그대로 보여 준다. */}
-            {!notifyTimes.includes(form.notifyTime) && <option value={form.notifyTime}>{form.notifyTime}</option>}
-            {notifyTimes.map((time) => (
-              <option key={time} value={time}>
-                {time}
-              </option>
-            ))}
-          </select>
-        </Field>
+      <SettingsPanel>
+        <PanelTitle>받는 방법</PanelTitle>
 
-        <Checks role="group" aria-label="알릴 재료" aria-describedby={timingError ? `${id}-timing-hint` : undefined}>
-          <CheckLabel $on={form.notifyDday}>
-            <input id={`${id}-dday`} type="checkbox" checked={form.notifyDday} onChange={(event) => change({ notifyDday: event.target.checked })} />
-            오늘까지인 재료 (D-day)
-          </CheckLabel>
-          <CheckLabel $on={form.notifyD3}>
-            <input type="checkbox" checked={form.notifyD3} onChange={(event) => change({ notifyD3: event.target.checked })} />
-            3일 남은 재료 (D-3)
-          </CheckLabel>
-        </Checks>
-        {timingError && (
-          <Hint id={`${id}-timing-hint`} $error>
-            {timingError}
+        <EmailField>
+          <RowLabel htmlFor={`${id}-email`}>받을 이메일</RowLabel>
+          <EmailInput
+            id={`${id}-email`}
+            type="email"
+            inputMode="email"
+            autoComplete="email"
+            maxLength={255}
+            placeholder="예: bium@example.com"
+            value={form.email ?? ""}
+            aria-invalid={hasEmailError}
+            aria-describedby={`${id}-email-hint`}
+            disabled={isSaving}
+            onChange={(event) => change({ email: event.target.value })}
+          />
+          <Hint id={`${id}-email-hint`} $error={hasEmailError}>
+            {hasEmailError && <CircleAlert size={16} aria-hidden="true" />}
+            {hasEmailError ? emailError : "알림을 켜려면 받을 이메일이 필요해요."}
           </Hint>
-        )}
-      </Fieldset>
+        </EmailField>
 
-      {saved.lastSentDate && <LastSent>마지막으로 보낸 날: {formatDate(saved.lastSentDate)}</LastSent>}
+        <Fieldset disabled={!form.enabled || isSaving}>
+          <SrLegend>보낼 시각과 알릴 재료</SrLegend>
+          <Row>
+            <RowText>
+              <RowLabel htmlFor={`${id}-time`}>보낼 시각</RowLabel>
+              <RowSub id={`${id}-time-desc`}>하루 한 번, 내가 속한 모든 냉장고를 모아서</RowSub>
+            </RowText>
+            <SelectBox>
+              <select
+                id={`${id}-time`}
+                value={form.notifyTime}
+                aria-describedby={`${id}-time-desc`}
+                onChange={(event) => change({ notifyTime: event.target.value })}
+              >
+                {/* 다른 화면이나 이전 설정에서 고른 시각이 목록에 없어도 그대로 보여 준다. */}
+                {!notifyTimes.includes(form.notifyTime) && <option value={form.notifyTime}>{form.notifyTime}</option>}
+                {notifyTimes.map((time) => (
+                  <option key={time} value={time}>
+                    {time}
+                  </option>
+                ))}
+              </select>
+              <ChevronDown size={16} aria-hidden="true" />
+            </SelectBox>
+          </Row>
 
-      {message && (
-        <Feedback role={message.error ? "alert" : "status"} $error={message.error}>
-          {message.text}
-        </Feedback>
+          <Divider aria-hidden="true" />
+
+          <KindsTitle id={`${id}-kinds-title`}>알릴 재료</KindsTitle>
+          <div
+            role="group"
+            aria-labelledby={`${id}-kinds-title`}
+            aria-describedby={timingError ? `${id}-timing-hint` : undefined}
+          >
+            <Row>
+              <RowText>
+                <SwitchLabel htmlFor={`${id}-dday`}>
+                  오늘까지인 재료 <Badge $tone="dday">D-day</Badge>
+                </SwitchLabel>
+              </RowText>
+              <Switch id={`${id}-dday`} checked={form.notifyDday} onChange={(notifyDday) => change({ notifyDday })} />
+            </Row>
+            <Row>
+              <RowText>
+                <SwitchLabel htmlFor={`${id}-d3`}>
+                  3일 남은 재료 <Badge $tone="d3">D-3</Badge>
+                </SwitchLabel>
+              </RowText>
+              <Switch id={`${id}-d3`} checked={form.notifyD3} onChange={(notifyD3) => change({ notifyD3 })} />
+            </Row>
+          </div>
+
+          {/* 메일 내용은 서버가 보낼 때 정하므로 받는 사람·시각·담을 재료 종류만 보여 준다. */}
+          <Preview>
+            <PreviewTitle>
+              <Mail size={14} aria-hidden="true" />
+              메일 미리보기
+            </PreviewTitle>
+            {form.notifyDday || form.notifyD3 ? (
+              <>
+                <PreviewTo>
+                  {email ? `받는 사람 ${email}` : "받을 이메일이 없어요"} · 매일 {form.notifyTime}
+                </PreviewTo>
+                <PreviewChips>
+                  {form.notifyDday && (
+                    <PreviewChip>
+                      <Dot aria-hidden="true" $tone="dday" />
+                      오늘까지인 재료
+                    </PreviewChip>
+                  )}
+                  {form.notifyD3 && (
+                    <PreviewChip>
+                      <Dot aria-hidden="true" $tone="d3" />
+                      3일 남은 재료
+                    </PreviewChip>
+                  )}
+                </PreviewChips>
+              </>
+            ) : (
+              <PreviewEmpty id={`${id}-timing-hint`}>
+                <CircleAlert size={16} aria-hidden="true" />
+                알릴 재료를 하나 이상 골라 주세요.
+              </PreviewEmpty>
+            )}
+          </Preview>
+        </Fieldset>
+      </SettingsPanel>
+
+      <Footer>
+        {saved.lastSentDate && <LastSent>마지막으로 보낸 날 {formatDate(saved.lastSentDate)}</LastSent>}
+        <Actions>
+          <SecondaryButton
+            type="button"
+            aria-disabled={isTesting || isDirty || !saved.email}
+            aria-describedby={testHint ? `${id}-test-hint` : undefined}
+            onClick={handleTest}
+          >
+            {isTesting ? "보내는 중" : "테스트 메일 보내기"}
+          </SecondaryButton>
+          <PrimaryButton type="submit" aria-disabled={isSaving || !isDirty} disabled={!isDirty && !isSaving}>
+            {isSaving ? "저장하는 중" : "저장"}
+          </PrimaryButton>
+        </Actions>
+      </Footer>
+
+      {(testHint || message) && (
+        <Notes>
+          {testHint && <TestHint id={`${id}-test-hint`}>{testHint}</TestHint>}
+          {message && (
+            <Feedback role={message.error ? "alert" : "status"} $error={message.error}>
+              {message.error ? <CircleAlert size={16} aria-hidden="true" /> : <CircleCheck size={16} aria-hidden="true" />}
+              {message.text}
+            </Feedback>
+          )}
+        </Notes>
       )}
-
-      <Actions>
-        <PrimaryButton type="submit" aria-disabled={isSaving || !isDirty} disabled={!isDirty && !isSaving}>
-          {isSaving ? "저장하는 중" : "저장"}
-        </PrimaryButton>
-        <OutlineButton
-          type="button"
-          aria-disabled={isTesting || isDirty || !saved.email}
-          aria-describedby={testHint ? `${id}-test-hint` : undefined}
-          onClick={handleTest}
-        >
-          {isTesting ? "보내는 중" : "테스트 메일 보내기"}
-        </OutlineButton>
-        {testHint && <Hint id={`${id}-test-hint`}>{testHint}</Hint>}
-      </Actions>
-    </Card>
+    </Form>
   );
 }
 
+type SwitchProps = {
+  id: string;
+  checked: boolean;
+  onChange: (checked: boolean) => void;
+  disabled?: boolean;
+  describedBy?: string;
+  large?: boolean;
+};
+
+// 투명한 진짜 체크박스를 트랙 위에 덮어, 라벨 연결·키보드·포커스·fieldset 비활성을 브라우저 기본 동작 그대로 쓴다.
+function Switch({ id, checked, onChange, disabled, describedBy, large = false }: SwitchProps) {
+  return (
+    <SwitchBox $large={large}>
+      <input
+        id={id}
+        type="checkbox"
+        role="switch"
+        checked={checked}
+        disabled={disabled}
+        aria-describedby={describedBy}
+        onChange={(event) => onChange(event.target.checked)}
+      />
+      <span aria-hidden="true" />
+    </SwitchBox>
+  );
+}
+
+// 패널 안 행의 좌우 여백. 좁은 화면에서는 조금 줄인다.
+const rowInset = `
+  padding-inline: 24px;
+
+  @media (max-width: 760px) {
+    padding-inline: 20px;
+  }
+`;
+
 const Wrapper = styled.section`
-  width: min(760px, 100%);
+  width: min(640px, 100%);
   margin: 0 auto;
-  display: grid;
-  gap: 24px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+`;
+
+const Head = styled.div`
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+
+  h1 {
+    font-size: 28px;
+    font-weight: 700;
+    letter-spacing: -0.6px;
+    line-height: 1.3;
+  }
 `;
 
 const BackLink = styled(Link)`
   width: fit-content;
-  min-height: 42px;
-  border: 1px solid var(--border);
-  border-radius: 50px;
-  background: var(--surface);
-  color: var(--text);
-  padding: 0 16px;
+  min-height: 32px;
   display: inline-flex;
   align-items: center;
-  gap: 7px;
+  gap: 4px;
+  color: var(--text-muted);
+  font-size: 14px;
+  font-weight: 500;
   text-decoration: none;
+
+  &:hover {
+    color: var(--text);
+  }
 
   &:focus-visible {
     outline: 2px solid var(--text);
     outline-offset: 2px;
+    border-radius: 4px;
   }
 `;
 
-const Hero = styled.header`
-  border-radius: 24px;
-  background: var(--block-cream);
-  padding: 28px;
-  display: grid;
-  gap: 10px;
+const Panel = styled.div`
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  background: var(--surface);
+`;
 
-  h1 {
-    font-size: clamp(28px, 4.4vw, 40px);
-    line-height: 1.15;
-    font-weight: 540;
-    letter-spacing: -0.4px;
+const StatusPanel = styled(Panel)`
+  padding: 20px 24px;
+  display: grid;
+  justify-items: start;
+  gap: 8px;
+
+  strong {
+    font-size: 17px;
+    font-weight: 600;
+    letter-spacing: -0.2px;
   }
 
   p {
-    font-size: 15px;
-    font-weight: 330;
-    line-height: 1.55;
+    font-size: 14px;
+    line-height: 1.5;
+    color: var(--text-muted);
   }
 
-  @media (max-width: 760px) {
-    border-radius: 0;
-    margin-inline: -12px;
-    padding: 22px 20px;
+  button {
+    margin-top: 4px;
   }
 `;
 
-const Skeleton = styled.div`
-  height: 420px;
-  border-radius: 24px;
+const Form = styled.form`
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+`;
+
+const MasterRow = styled.div`
+  ${rowInset}
+  padding-block: 20px;
+  display: flex;
+  align-items: center;
+  gap: 16px;
+`;
+
+const IconCircle = styled.span`
+  width: 44px;
+  height: 44px;
+  flex: none;
+  border-radius: 9999px;
   background: var(--surface-soft);
-`;
-
-const StatusBox = styled.div`
-  border: 1px solid var(--border);
-  border-radius: 16px;
-  background: var(--surface-soft);
-  padding: 28px;
+  color: var(--text);
   display: grid;
-  justify-items: start;
-  gap: 10px;
-
-  strong {
-    font-size: 22px;
-    font-weight: 700;
-  }
+  place-items: center;
 `;
 
-const Card = styled.form`
-  border: 1px solid var(--border);
-  border-radius: 24px;
-  background: var(--surface);
-  padding: 28px;
-  display: grid;
-  gap: 20px;
-
-  @media (max-width: 760px) {
-    padding: 20px;
-  }
-
-  .sr-only {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    overflow: hidden;
-    clip: rect(0 0 0 0);
-    white-space: nowrap;
-  }
+const RowText = styled.div`
+  flex: 1 1 160px;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
 `;
 
-const CardTitle = styled.h2`
+const RowLabel = styled.label`
+  width: fit-content;
   display: flex;
   align-items: center;
   gap: 8px;
-  font-size: 22px;
-  font-weight: 540;
+  font-size: 16px;
+  font-weight: 600;
 `;
 
-const Field = styled.div`
-  display: grid;
-  gap: 6px;
+// 스위치와 연결된 제목은 눌러도 켜고 끌 수 있어 손가락 커서를 보여 준다.
+const SwitchLabel = styled(RowLabel)`
+  cursor: pointer;
 
-  label {
-    font-size: 15px;
-    font-weight: 540;
+  fieldset:disabled & {
+    cursor: not-allowed;
+  }
+`;
+
+const MasterLabel = styled(SwitchLabel)`
+  font-size: 17px;
+  letter-spacing: -0.2px;
+`;
+
+const MasterSub = styled.span`
+  font-size: 14px;
+  color: var(--text-muted);
+  overflow-wrap: anywhere;
+`;
+
+const RowSub = styled.span`
+  font-size: 13px;
+  color: var(--text-muted);
+`;
+
+const SettingsPanel = styled(Panel)`
+  padding-bottom: 8px;
+`;
+
+const PanelTitle = styled.h2`
+  ${rowInset}
+  padding-block: 24px 8px;
+  font-size: 18px;
+  font-weight: 700;
+  letter-spacing: -0.3px;
+`;
+
+const KindsTitle = styled(PanelTitle)`
+  padding-top: 16px;
+`;
+
+const EmailField = styled.div`
+  ${rowInset}
+  padding-block: 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+`;
+
+const EmailInput = styled.input`
+  /* 입력칸 기본 너비가 패널보다 넓어 좁은 화면에서 패널 밖으로 나가지 않게 칸 너비에 맞춘다. */
+  width: 100%;
+  min-width: 0;
+  height: 48px;
+  border: 0;
+  border-radius: 12px;
+  background: var(--surface-soft);
+  color: var(--text);
+  padding: 0 16px;
+  font-size: 16px;
+
+  &::placeholder {
+    color: var(--text-subtle);
   }
 
-  input,
-  select {
-    /* 입력칸 기본 너비가 카드보다 넓어 좁은 화면에서 카드 밖으로 나가지 않게 칸 너비에 맞춘다. */
-    width: 100%;
-    min-height: 46px;
-    border: 1px solid var(--border);
-    border-radius: 8px;
-    background: var(--surface);
-    padding: 10px 14px;
-    font-size: 16px;
+  &[aria-invalid="true"] {
+    box-shadow: inset 0 0 0 1px var(--danger);
   }
 
-  input[aria-invalid="true"] {
-    border-color: var(--text);
-    box-shadow: inset 0 0 0 1px var(--text);
-  }
-
-  input:focus-visible,
-  select:focus-visible {
-    outline: 2px solid var(--text);
-    outline-offset: 1px;
+  &:disabled {
+    cursor: not-allowed;
+    opacity: 0.6;
   }
 `;
 
 const Hint = styled.p<{ $error?: boolean }>`
-  font-size: 13px;
-  font-weight: ${(props) => (props.$error ? 540 : 330)};
-`;
-
-const ToggleRow = styled.div`
   display: flex;
-`;
-
-// 레시피 화면의 '임박 재료 우선 사용' 토글과 같은 모양이다.
-const ToggleLabel = styled.label`
-  min-height: 44px;
-  border: 1px solid var(--border);
-  border-radius: 50px;
-  padding: 6px 16px 6px 6px;
-  display: inline-flex;
   align-items: center;
-  gap: 8px;
-  position: relative;
-  font-size: 16px;
-  font-weight: 480;
-  cursor: pointer;
-`;
+  gap: 6px;
+  font-size: ${(props) => (props.$error ? "14px" : "13px")};
+  font-weight: ${(props) => (props.$error ? 500 : 400)};
+  color: var(--text-muted);
 
-const ToggleInput = styled.input`
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  opacity: 0;
-
-  &:focus-visible + span {
-    outline: 2px solid var(--text);
-    outline-offset: 2px;
-  }
-`;
-
-const ToggleTrack = styled.span<{ $on: boolean }>`
-  width: 42px;
-  height: 24px;
-  border-radius: 999px;
-  background: ${(props) => (props.$on ? "var(--text)" : "var(--border)")};
-  position: relative;
-
-  &::after {
-    content: "";
-    width: 18px;
-    height: 18px;
-    border-radius: 50%;
-    background: var(--surface);
-    position: absolute;
-    top: 3px;
-    left: ${(props) => (props.$on ? "21px" : "3px")};
+  svg {
+    flex: none;
+    color: var(--danger);
   }
 `;
 
 const Fieldset = styled.fieldset`
+  /* fieldset 기본 최소 너비(min-content) 때문에 좁은 화면에서 패널 밖으로 넘치지 않게 한다. */
+  min-width: 0;
   border: 0;
   padding: 0;
   margin: 0;
-  display: grid;
-  gap: 16px;
 
   &:disabled {
     opacity: 0.45;
   }
 `;
 
-const Checks = styled.div`
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
+const SrLegend = styled.legend`
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
 `;
 
-const CheckLabel = styled.label<{ $on: boolean }>`
-  min-height: 42px;
-  border: 1px solid ${(props) => (props.$on ? "var(--text)" : "var(--border)")};
-  border-radius: 50px;
-  background: ${(props) => (props.$on ? "var(--block-lime)" : "var(--surface)")};
-  padding: 8px 16px;
-  display: inline-flex;
+const Row = styled.div`
+  ${rowInset}
+  padding-block: 14px;
+  display: flex;
   align-items: center;
-  gap: 8px;
-  font-size: 15px;
-  font-weight: 480;
-  cursor: pointer;
+  flex-wrap: wrap;
+  gap: 16px;
+`;
 
-  input {
-    width: 16px;
-    height: 16px;
-    accent-color: var(--text);
+const SelectBox = styled.div`
+  position: relative;
+  flex: none;
+
+  select {
+    height: 40px;
+    min-width: 112px;
+    border: 0;
+    border-radius: 9999px;
+    background: var(--surface-soft);
+    color: var(--text);
+    padding: 0 36px 0 16px;
+    font-size: 15px;
+    font-weight: 600;
+    appearance: none;
+    -webkit-appearance: none;
+    cursor: pointer;
+  }
+
+  select:disabled {
+    cursor: not-allowed;
+  }
+
+  svg {
+    position: absolute;
+    right: 14px;
+    top: 12px;
+    pointer-events: none;
+    color: var(--text-muted);
   }
 `;
 
-const LastSent = styled.p`
-  font-size: 14px;
-  font-weight: 330;
+const Divider = styled.div`
+  height: 1px;
+  margin: 8px 24px;
+  background: var(--border);
+
+  @media (max-width: 760px) {
+    margin-inline: 20px;
+  }
 `;
 
-const Feedback = styled.p<{ $error: boolean }>`
-  border-radius: 8px;
-  background: ${(props) => (props.$error ? "var(--block-pink)" : "var(--block-mint)")};
-  padding: 10px 14px;
-  font-size: 14px;
-  font-weight: 480;
-  line-height: 1.5;
-`;
-
-const Actions = styled.div`
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 8px 10px;
-`;
-
-const buttonBase = `
-  min-height: 44px;
-  border-radius: 50px;
-  padding: 10px 20px;
+const Badge = styled.span<{ $tone: "dday" | "d3" }>`
+  height: 22px;
+  padding: 0 8px;
+  border-radius: 9999px;
+  background: ${(props) => (props.$tone === "dday" ? "var(--block-coral)" : "var(--block-cream)")};
+  color: var(--text);
+  font-size: 12px;
+  font-weight: 700;
   display: inline-flex;
   align-items: center;
-  justify-content: center;
-  font-size: 16px;
-  font-weight: 480;
-  cursor: pointer;
+`;
 
-  &:focus-visible {
+const SwitchBox = styled.span<{ $large: boolean }>`
+  flex: none;
+  position: relative;
+  width: ${(props) => (props.$large ? "52px" : "48px")};
+  height: ${(props) => (props.$large ? "32px" : "28px")};
+
+  input {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    margin: 0;
+    opacity: 0;
+    cursor: pointer;
+  }
+
+  input:disabled {
+    cursor: not-allowed;
+  }
+
+  > span {
+    display: block;
+    width: 100%;
+    height: 100%;
+    border-radius: 9999px;
+    padding: 3px;
+    background: var(--text-subtle);
+    transition: background 0.2s ease;
+  }
+
+  > span::after {
+    content: "";
+    display: block;
+    width: ${(props) => (props.$large ? "26px" : "22px")};
+    height: ${(props) => (props.$large ? "26px" : "22px")};
+    border-radius: 9999px;
+    background: var(--surface);
+    transition: transform 0.2s ease;
+  }
+
+  input:checked + span {
+    background: var(--primary);
+  }
+
+  input:checked + span::after {
+    transform: translateX(20px);
+  }
+
+  input:focus-visible + span {
     outline: 2px solid var(--text);
     outline-offset: 2px;
   }
 
-  &:disabled,
-  &[aria-disabled="true"] {
-    cursor: not-allowed;
-    opacity: 0.45;
+  @media (prefers-reduced-motion: reduce) {
+    > span,
+    > span::after {
+      transition: none;
+    }
   }
+`;
+
+const Preview = styled.div`
+  margin: 8px 24px 16px;
+  padding: 16px;
+  border-radius: 12px;
+  background: var(--surface-soft);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+
+  @media (max-width: 760px) {
+    margin-inline: 20px;
+  }
+`;
+
+const PreviewTitle = styled.span`
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--text-muted);
+`;
+
+const PreviewTo = styled.span`
+  font-size: 14px;
+  color: var(--text-muted);
+  overflow-wrap: anywhere;
+`;
+
+const PreviewChips = styled.div`
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  padding-top: 4px;
+`;
+
+const PreviewChip = styled.span`
+  height: 28px;
+  padding: 0 10px;
+  border-radius: 9999px;
+  background: var(--surface);
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 14px;
+  font-weight: 600;
+`;
+
+const Dot = styled.span<{ $tone: "dday" | "d3" }>`
+  width: 6px;
+  height: 6px;
+  border-radius: 9999px;
+  background: ${(props) => (props.$tone === "dday" ? "var(--danger)" : "var(--warning)")};
+`;
+
+const PreviewEmpty = styled.span`
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 15px;
+  font-weight: 500;
+  color: var(--text-muted);
+
+  svg {
+    flex: none;
+    color: var(--warning);
+  }
+`;
+
+const Footer = styled.div`
+  padding-top: 8px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px;
+`;
+
+const LastSent = styled.p`
+  font-size: 14px;
+  color: var(--text-muted);
+`;
+
+const Actions = styled.div`
+  margin-left: auto;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+
+  @media (max-width: 760px) {
+    width: 100%;
+
+    button {
+      flex: 1;
+    }
+  }
+`;
+
+const buttonBase = `
+  height: 44px;
+  border: 0;
+  border-radius: 9999px;
+  padding: 0 20px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 15px;
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
 `;
 
 const PrimaryButton = styled.button`
   ${buttonBase}
-  border: 0;
-  background: var(--text);
-  color: var(--surface);
+  min-width: 88px;
+  background: var(--primary);
+  color: var(--on-primary);
+
+  &:disabled,
+  &[aria-disabled="true"] {
+    background: var(--surface-soft);
+    color: var(--text-subtle);
+    cursor: not-allowed;
+  }
 `;
 
-const OutlineButton = styled.button`
+const SecondaryButton = styled.button`
   ${buttonBase}
-  border: 1px solid var(--text);
-  background: var(--surface);
+  background: var(--surface-soft);
   color: var(--text);
+
+  &[aria-disabled="true"] {
+    color: var(--text-subtle);
+    cursor: not-allowed;
+  }
+`;
+
+const Notes = styled.div`
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 6px;
+  text-align: right;
+
+  @media (max-width: 760px) {
+    align-items: flex-start;
+    text-align: left;
+  }
+`;
+
+const TestHint = styled.p`
+  font-size: 13px;
+  color: var(--text-muted);
+`;
+
+const Feedback = styled.p<{ $error: boolean }>`
+  display: flex;
+  align-items: flex-start;
+  gap: 6px;
+  font-size: 14px;
+  font-weight: 500;
+  line-height: 1.5;
+  color: var(--text);
+
+  svg {
+    flex: none;
+    margin-top: 2px;
+    color: ${(props) => (props.$error ? "var(--danger)" : "var(--success)")};
+  }
 `;
