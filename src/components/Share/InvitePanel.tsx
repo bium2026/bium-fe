@@ -6,10 +6,18 @@
  */
 import { useEffect, useRef, useState } from "react";
 import styled from "@emotion/styled";
-import { Copy, Link2, RefreshCw } from "lucide-react";
+import { Check, Copy, Link2, RefreshCw } from "lucide-react";
 import type { InviteCode } from "../../api/fridgeShare";
 import { formatExpiresAt, formatInviteCode, getShareErrorMessage, isExpired } from "./shareFormat";
-import { Feedback, OutlineButton, Panel, PanelHeader, PrimaryButton, ScreenReaderText } from "./shareStyles";
+import {
+  Feedback,
+  OutlineButton,
+  PanelBody,
+  PanelTitle,
+  PrimaryButton,
+  ScreenReaderText,
+  SidePanel,
+} from "./shareStyles";
 import { playSound } from "../../sound/soundEffects";
 
 const COPIED_FEEDBACK_MS = 2000;
@@ -96,90 +104,82 @@ function InvitePanel({ invite, isRevoked, canInvite, onCreate }: InvitePanelProp
 
   if (!canInvite) {
     return (
-      <Panel aria-labelledby="share-invite-title">
-        <PanelHeader>
-          <h2 id="share-invite-title">초대 코드</h2>
-          <p>초대 코드는 냉장고 주인만 만들 수 있어요. 다른 사람을 부르려면 주인에게 코드를 받아 전해 주세요.</p>
-        </PanelHeader>
-      </Panel>
+      <SidePanel aria-labelledby="share-invite-title">
+        <PanelTitle id="share-invite-title">초대하기</PanelTitle>
+        <PanelBody>
+          <Hint>초대 코드는 냉장고 주인만 만들 수 있어요. 주인에게 코드를 받아 전해 주세요.</Hint>
+        </PanelBody>
+      </SidePanel>
     );
   }
 
   return (
-    <Panel aria-labelledby="share-invite-title" aria-busy={isCreating}>
-      <PanelHeader>
-        <h2 id="share-invite-title">초대 코드</h2>
-        <p>
-          링크를 받은 사람은 열어서 바로 참여할 수 있어요. 코드를 받은 사람은 헤더의 냉장고 메뉴에서 '초대 코드로 참여'를
-          눌러 코드를 입력하면 이 냉장고를 함께 관리할 수 있어요.
-        </p>
-      </PanelHeader>
-
-      {activeInvite ? (
-        <>
-          <CodeBox>
-            <Code aria-hidden="true">{formatInviteCode(activeInvite.code)}</Code>
-            {/* 화면 읽기 프로그램이 코드를 한 글자씩 읽도록 띄어 쓴 값을 따로 둔다. */}
-            <ScreenReaderText>초대 코드 {activeInvite.code.split("").join(" ")}</ScreenReaderText>
-            <Expires>{formatExpiresAt(activeInvite.expiresAt)}</Expires>
-          </CodeBox>
-          <Actions>
-            <PrimaryButton
-              ref={copyButtonRef}
-              type="button"
-              onClick={() => handleCopy("code")}
-              aria-disabled={isCreating || undefined}
-            >
-              <Copy size={16} aria-hidden="true" />
-              {isCopied("code") ? "복사했어요" : "코드 복사"}
-            </PrimaryButton>
-            <OutlineButton type="button" onClick={() => handleCopy("link")} aria-disabled={isCreating || undefined}>
-              <Link2 size={16} aria-hidden="true" />
-              {isCopied("link") ? "복사했어요" : "링크 복사"}
-            </OutlineButton>
+    <SidePanel aria-labelledby="share-invite-title" aria-busy={isCreating}>
+      <PanelTitle id="share-invite-title">초대하기</PanelTitle>
+      <PanelBody>
+        {activeInvite ? (
+          <>
+            <CodeBox>
+              <CodeLabel>초대 코드</CodeLabel>
+              <Code aria-hidden="true">{formatInviteCode(activeInvite.code)}</Code>
+              {/* 화면 읽기 프로그램이 코드를 한 글자씩 읽도록 띄어 쓴 값을 따로 둔다. */}
+              <ScreenReaderText>초대 코드 {activeInvite.code.split("").join(" ")}</ScreenReaderText>
+              <Expires>{formatExpiresAt(activeInvite.expiresAt)}</Expires>
+            </CodeBox>
+            <CopyButtons>
+              <PrimaryButton
+                ref={copyButtonRef}
+                type="button"
+                onClick={() => handleCopy("code")}
+                aria-disabled={isCreating || undefined}
+              >
+                {isCopied("code") ? <Check size={16} aria-hidden="true" /> : <Copy size={16} aria-hidden="true" />}
+                {isCopied("code") ? "복사했어요" : "코드 복사"}
+              </PrimaryButton>
+              <OutlineButton type="button" onClick={() => handleCopy("link")} aria-disabled={isCreating || undefined}>
+                {isCopied("link") ? <Check size={16} aria-hidden="true" /> : <Link2 size={16} aria-hidden="true" />}
+                {isCopied("link") ? "복사했어요" : "링크 복사"}
+              </OutlineButton>
+            </CopyButtons>
             <OutlineButton type="button" onClick={handleCreate} aria-disabled={isCreating || undefined}>
               <RefreshCw size={16} aria-hidden="true" />
               {isCreating ? "만드는 중..." : "새 코드 만들기"}
             </OutlineButton>
-          </Actions>
-          <Note>새 코드를 만들면 지금 코드는 바로 쓸 수 없게 돼요.</Note>
-        </>
-      ) : (
-        <>
-          {isRevoked && (
-            <Feedback role="status">멤버를 내보내서 이전 초대 코드는 더 이상 쓸 수 없어요. 새 코드를 만들어 주세요.</Feedback>
-          )}
-          {isInviteExpired && (
-            <Feedback role="status">초대 코드가 만료돼서 더 이상 쓸 수 없어요. 새 코드를 만들어 주세요.</Feedback>
-          )}
-          <Actions>
+            <Note>새 코드를 만들면 지금 코드는 바로 쓸 수 없어요.</Note>
+          </>
+        ) : (
+          <>
+            {isRevoked && <Notice role="status">멤버를 내보내서 이전 초대 코드는 더 이상 쓸 수 없어요.</Notice>}
+            {isInviteExpired && <Notice role="status">초대 코드가 만료돼서 더 이상 쓸 수 없어요.</Notice>}
+            {!isRevoked && !isInviteExpired && <Hint>코드나 링크를 보내면 받은 사람이 바로 참여할 수 있어요.</Hint>}
             <PrimaryButton type="button" onClick={handleCreate} aria-disabled={isCreating || undefined}>
-              {isCreating ? "만드는 중..." : "초대 코드 만들기"}
+              {isCreating ? "만드는 중..." : isRevoked || isInviteExpired ? "새 코드 만들기" : "초대 코드 만들기"}
             </PrimaryButton>
-          </Actions>
-        </>
-      )}
+          </>
+        )}
 
-      <div aria-live="polite">
         {copyState.status === "failed" && copyState.target === "code" && (
-          <Feedback $error>코드를 복사하지 못했어요. 코드를 직접 선택해 복사해 주세요.</Feedback>
+          <Feedback $error role="alert">
+            코드를 복사하지 못했어요. 코드를 직접 선택해 복사해 주세요.
+          </Feedback>
         )}
         {copyState.status === "failed" && copyState.target === "link" && activeInvite && (
-          <Feedback $error>
+          <Feedback $error role="alert">
             링크를 복사하지 못했어요. 아래 주소를 직접 선택해 복사해 주세요.
             <LinkText>{getInviteLink(activeInvite.code)}</LinkText>
           </Feedback>
         )}
-        {copyState.status === "copied" && (
-          <ScreenReaderText>{copyState.target === "code" ? "초대 코드를" : "초대 링크를"} 복사했어요.</ScreenReaderText>
+        {/* 복사 결과는 버튼 글자로도 보이지만 화면 읽기 프로그램에도 알린다. 화면에서 자리를 차지하지 않게 숨겨 둔다. */}
+        <ScreenReaderText aria-live="polite">
+          {copyState.status === "copied" && `${copyState.target === "code" ? "초대 코드를" : "초대 링크를"} 복사했어요.`}
+        </ScreenReaderText>
+        {errorMessage && (
+          <Feedback $error role="alert">
+            {errorMessage}
+          </Feedback>
         )}
-      </div>
-      {errorMessage && (
-        <Feedback $error role="alert">
-          {errorMessage}
-        </Feedback>
-      )}
-    </Panel>
+      </PanelBody>
+    </SidePanel>
   );
 }
 
@@ -188,39 +188,70 @@ export default InvitePanel;
 const LinkText = styled.span`
   display: block;
   margin-top: 4px;
-  font-weight: 540;
+  font-weight: 600;
   overflow-wrap: anywhere;
   user-select: all;
 `;
 
 const CodeBox = styled.div`
   border-radius: 12px;
-  background: var(--block-lime);
-  padding: 18px 20px;
+  background: var(--surface-soft);
+  padding: 20px;
   display: grid;
   gap: 4px;
 `;
 
+const CodeLabel = styled.span`
+  color: var(--text-subtle);
+  font-size: 13px;
+  line-height: 18px;
+`;
+
 const Code = styled.strong`
   font-variant-numeric: tabular-nums;
-  font-size: clamp(26px, 4vw, 32px);
+  font-size: 32px;
+  line-height: 40px;
   font-weight: 700;
   letter-spacing: 2px;
   user-select: all;
+
+  @media (max-width: 760px) {
+    font-size: 28px;
+    line-height: 36px;
+  }
 `;
 
 const Expires = styled.span`
+  color: var(--text-muted);
   font-size: 14px;
-  font-weight: 480;
+  line-height: 20px;
 `;
 
-const Actions = styled.div`
-  display: flex;
-  flex-wrap: wrap;
+const CopyButtons = styled.div`
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 8px;
+
+  button {
+    padding: 0 12px;
+  }
 `;
 
 const Note = styled.p`
+  color: var(--text-subtle);
   font-size: 13px;
-  font-weight: 330;
+  line-height: 19px;
 `;
+
+const Notice = styled.p`
+  color: var(--text-muted);
+  font-size: 14px;
+  line-height: 21px;
+`;
+
+const Hint = styled.p`
+  color: var(--text-subtle);
+  font-size: 14px;
+  line-height: 21px;
+`;
+

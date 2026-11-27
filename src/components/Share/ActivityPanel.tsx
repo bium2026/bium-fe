@@ -2,14 +2,21 @@
  * 냉장고를 함께 쓰는 사람들이 재료를 어떻게 바꿨는지 최근 순으로 보여 주는 활동 기록이다.
  * 요리로 줄이거나 되돌린 기록은 재료마다 한 줄씩 오는데, 되돌리기는 요리 단위라서 같은 요리는 한 줄로 묶는다.
  * 재료를 줄인 줄의 되돌리기 버튼으로 그 요리에서 뺀 재료를 모두 냉장고로 되돌린다.
+ * 받은 기록을 종류별로 골라 보고, 날짜별로 나눠 보여 준다.
  */
 import { useEffect, useId, useRef, useState } from "react";
 import styled from "@emotion/styled";
-import { ArrowRightLeft, LogIn, LogOut, CircleMinus, Pencil, Plus, RotateCcw, Trash2, UserMinus } from "lucide-react";
+import { ArrowRightLeft, CookingPot, LogIn, LogOut, Pencil, Plus, RotateCcw, Trash2, UserMinus } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
 import type { Activity, ActivityAction } from "../../api/fridgeShare";
-import { formatActivityTime, getShareErrorMessage } from "./shareFormat";
-import { OutlineButton, Panel, PanelHeader } from "./shareStyles";
+import {
+  formatActivityTime,
+  formatClockTime,
+  getActivityDayLabel,
+  getObjectParticle,
+  getShareErrorMessage,
+} from "./shareFormat";
+import { Avatar, OutlineButton, Panel, SmallButton, getAvatarTone } from "./shareStyles";
 import { playSound } from "../../sound/soundEffects";
 
 type ActivityPanelProps = {
@@ -20,18 +27,30 @@ type ActivityPanelProps = {
 // 활동 기록 한 줄. 요리 기록은 같은 요리의 재료 이름을 itemNames에 모은다.
 type ActivityRow = Activity & { itemNames: string[] };
 
-const MAX_SHOWN_ITEM_NAMES = 3;
+type ActivityFilter = "all" | "add" | "edit" | "out" | "cook" | "member";
 
-const actionMeta: Record<ActivityAction, { icon: LucideIcon; verb: string; tone: string }> = {
-  ADD: { icon: Plus, verb: "추가했어요", tone: "var(--block-mint)" },
-  UPDATE: { icon: Pencil, verb: "수정했어요", tone: "var(--block-cream)" },
-  MOVE: { icon: ArrowRightLeft, verb: "옮겼어요", tone: "var(--block-lilac)" },
-  DELETE: { icon: Trash2, verb: "삭제했어요", tone: "var(--block-pink)" },
-  DEDUCT: { icon: CircleMinus, verb: "요리에 써서 줄였어요", tone: "var(--block-coral)" },
-  RESTORE: { icon: RotateCcw, verb: "요리 전으로 되돌렸어요", tone: "var(--block-cream)" },
-  JOIN: { icon: LogIn, verb: "냉장고에 참여했어요", tone: "var(--block-lime)" },
-  LEAVE: { icon: LogOut, verb: "냉장고에서 나갔어요", tone: "var(--surface-soft)" },
-  REMOVE: { icon: UserMinus, verb: "냉장고에서 내보냈어요", tone: "var(--surface-soft)" },
+const MAX_SHOWN_ITEM_NAMES = 3;
+const TODAY_LABEL = "오늘";
+
+const filters: { id: ActivityFilter; label: string }[] = [
+  { id: "all", label: "전체" },
+  { id: "add", label: "넣기" },
+  { id: "edit", label: "수정·이동" },
+  { id: "out", label: "빼기" },
+  { id: "cook", label: "요리" },
+  { id: "member", label: "멤버" },
+];
+
+const actionMeta: Record<ActivityAction, { icon: LucideIcon; verb: string; filter: ActivityFilter }> = {
+  ADD: { icon: Plus, verb: "넣었어요", filter: "add" },
+  UPDATE: { icon: Pencil, verb: "수정했어요", filter: "edit" },
+  MOVE: { icon: ArrowRightLeft, verb: "옮겼어요", filter: "edit" },
+  DELETE: { icon: Trash2, verb: "뺐어요", filter: "out" },
+  DEDUCT: { icon: CookingPot, verb: "요리에 썼어요", filter: "cook" },
+  RESTORE: { icon: RotateCcw, verb: "요리 전으로 되돌렸어요", filter: "cook" },
+  JOIN: { icon: LogIn, verb: "냉장고에 참여했어요", filter: "member" },
+  LEAVE: { icon: LogOut, verb: "냉장고에서 나갔어요", filter: "member" },
+  REMOVE: { icon: UserMinus, verb: "내보냈어요", filter: "member" },
 };
 
 // 같은 요리의 같은 동작을 맨 처음(가장 최근) 줄에 모은다. 서버는 재료를 넣은 반대 순서로 주므로 이름 순서를 되돌린다.
@@ -59,26 +78,57 @@ function groupActivities(activities: Activity[]) {
   return rows;
 }
 
+// 기록은 최근 순이라 날짜가 바뀔 때마다 새 묶음을 연다.
+function groupByDay(rows: ActivityRow[]) {
+  const days: { label: string; rows: ActivityRow[] }[] = [];
+  for (const row of rows) {
+    const label = getActivityDayLabel(row.createdAt);
+    const last = days[days.length - 1];
+    if (last?.label === label) last.rows.push(row);
+    else days.push({ label, rows: [row] });
+  }
+  return days;
+}
+
 function getItemNamesText(itemNames: string[]) {
   const shown = itemNames.slice(0, MAX_SHOWN_ITEM_NAMES).join(", ");
   const hiddenCount = itemNames.length - MAX_SHOWN_ITEM_NAMES;
   return hiddenCount > 0 ? `${shown} 외 ${hiddenCount}개` : shown;
 }
 
-function getActivityText({ nickname, action, itemNames, targetNickname }: ActivityRow) {
+function ActivityText({ nickname, action, itemNames, targetNickname }: ActivityRow) {
   const { verb } = actionMeta[action];
   // 내보낸 기록은 재료가 아니라 내보내진 멤버를 알려 준다.
-  if (targetNickname) return `${nickname} 님이 ${targetNickname} 님을 ${verb}`;
-  return itemNames.length > 0
-    ? `${nickname} 님이 ${getItemNamesText(itemNames)}을(를) ${verb}`
-    : `${nickname} 님이 ${verb}`;
+  if (targetNickname) {
+    return (
+      <>
+        <b>{nickname}</b> 님이 <b>{targetNickname}</b> 님을 {verb}
+      </>
+    );
+  }
+  if (itemNames.length === 0) {
+    return (
+      <>
+        <b>{nickname}</b> 님이 {verb}
+      </>
+    );
+  }
+  const itemsText = getItemNamesText(itemNames);
+  return (
+    <>
+      <b>{nickname}</b> 님이 <b>{itemsText}</b>
+      {getObjectParticle(itemsText)} {verb}
+    </>
+  );
 }
 
 function ActivityPanel({ activities, onUndoCooking }: ActivityPanelProps) {
+  const [filter, setFilter] = useState<ActivityFilter>("all");
   // 되돌리는 중인 요리와, 되돌리지 못한 요리의 오류를 요리마다 따로 둔다.
   const [undoingIds, setUndoingIds] = useState<number[]>([]);
   const [undoErrors, setUndoErrors] = useState<Record<number, string>>({});
   const undoneLabelId = useId();
+  const allChipRef = useRef<HTMLButtonElement>(null);
   // 되돌리면 버튼이 "되돌림" 글자로 바뀌며 사라져 키보드 초점을 잃는다.
   // 되돌리는 요리를 기억해 두었다가 바뀐 글자가 그려지면 그쪽으로 초점을 옮긴다.
   const focusAfterUndoRef = useRef<number | null>(null);
@@ -113,54 +163,98 @@ function ActivityPanel({ activities, onUndoCooking }: ActivityPanelProps) {
     }
   };
 
+  // '전체 기록 보기' 버튼이 사라지므로 포커스를 '전체' 칩으로 옮긴다.
+  const showAll = () => {
+    setFilter("all");
+    requestAnimationFrame(() => allChipRef.current?.focus());
+  };
+
   const rows = groupActivities(activities);
+  const shownRows = filter === "all" ? rows : rows.filter((row) => actionMeta[row.action].filter === filter);
+  const days = groupByDay(shownRows);
 
   return (
     <Panel aria-labelledby="share-activity-title">
-      <PanelHeader>
-        <h2 id="share-activity-title">활동 기록</h2>
-        <p>누가 어떤 재료를 넣고, 고치고, 꺼냈는지 볼 수 있어요.</p>
-      </PanelHeader>
+      <Title id="share-activity-title">활동 기록</Title>
 
       {rows.length === 0 ? (
-        <Empty>아직 기록이 없어요. 재료를 넣거나 고치면 여기에 남아요.</Empty>
+        <Empty>
+          <p>아직 기록이 없어요. 재료를 넣거나 고치면 여기에 남아요.</p>
+        </Empty>
       ) : (
-        <List>
-          {rows.map((row) => {
-            const { icon: Icon, tone } = actionMeta[row.action];
-            const { cookingLogId } = row;
-            const canUndo = row.action === "DEDUCT" && cookingLogId !== null;
-            const isUndoing = cookingLogId !== null && undoingIds.includes(cookingLogId);
-            const undoError = cookingLogId !== null ? undoErrors[cookingLogId] : undefined;
-            return (
-              <li key={row.id}>
-                <IconMark aria-hidden="true" $tone={tone}>
-                  <Icon size={16} />
-                </IconMark>
-                <Text>{getActivityText(row)}</Text>
-                <Side>
-                  {canUndo &&
-                    (row.undone ? (
-                      <UndoneLabel id={`${undoneLabelId}-${cookingLogId}`} tabIndex={-1}>
-                        되돌림
-                      </UndoneLabel>
-                    ) : (
-                      <OutlineButton
-                        type="button"
-                        aria-disabled={isUndoing}
-                        aria-label={`${getItemNamesText(row.itemNames)} 요리 되돌리기`}
-                        onClick={() => handleUndo(cookingLogId)}
-                      >
-                        {isUndoing ? "되돌리는 중" : "되돌리기"}
-                      </OutlineButton>
-                    ))}
-                  <Time dateTime={row.createdAt}>{formatActivityTime(row.createdAt)}</Time>
-                </Side>
-                {undoError && <UndoError role="alert">{undoError}</UndoError>}
-              </li>
-            );
-          })}
-        </List>
+        <>
+          <Chips role="group" aria-label="활동 종류">
+            {filters.map(({ id, label }) => (
+              <Chip
+                key={id}
+                ref={id === "all" ? allChipRef : undefined}
+                type="button"
+                aria-pressed={filter === id}
+                onClick={() => setFilter(id)}
+              >
+                {label}
+              </Chip>
+            ))}
+          </Chips>
+
+          {days.length === 0 ? (
+            <Empty>
+              <p>이 종류의 기록은 아직 없어요.</p>
+              <OutlineButton type="button" onClick={showAll}>
+                전체 기록 보기
+              </OutlineButton>
+            </Empty>
+          ) : (
+            days.map((day) => (
+              <Day key={day.rows[0].id}>
+                <DayLabel>{day.label}</DayLabel>
+                <List>
+                  {day.rows.map((row) => {
+                    const { icon: Icon } = actionMeta[row.action];
+                    const { cookingLogId } = row;
+                    const canUndo = row.action === "DEDUCT" && cookingLogId !== null;
+                    const isUndoing = cookingLogId !== null && undoingIds.includes(cookingLogId);
+                    const undoError = cookingLogId !== null ? undoErrors[cookingLogId] : undefined;
+                    return (
+                      <li key={row.id}>
+                        <AvatarMark aria-hidden="true">
+                          <Avatar $tone={getAvatarTone(row.nickname)}>{row.nickname.slice(0, 1)}</Avatar>
+                          <ActionBadge>
+                            <Icon size={11} />
+                          </ActionBadge>
+                        </AvatarMark>
+                        <Body>
+                          <Text>
+                            <ActivityText {...row} />
+                          </Text>
+                          <Time dateTime={row.createdAt}>
+                            {day.label === TODAY_LABEL ? formatActivityTime(row.createdAt) : formatClockTime(row.createdAt)}
+                          </Time>
+                        </Body>
+                        {canUndo &&
+                          (row.undone ? (
+                            <UndoneLabel id={`${undoneLabelId}-${cookingLogId}`} tabIndex={-1}>
+                              되돌림
+                            </UndoneLabel>
+                          ) : (
+                            <SmallButton
+                              type="button"
+                              aria-disabled={isUndoing}
+                              aria-label={`${getItemNamesText(row.itemNames)} 요리 되돌리기`}
+                              onClick={() => handleUndo(cookingLogId)}
+                            >
+                              {isUndoing ? "되돌리는 중" : "되돌리기"}
+                            </SmallButton>
+                          ))}
+                        {undoError && <UndoError role="alert">{undoError}</UndoError>}
+                      </li>
+                    );
+                  })}
+                </List>
+              </Day>
+            ))
+          )}
+        </>
       )}
     </Panel>
   );
@@ -168,70 +262,136 @@ function ActivityPanel({ activities, onUndoCooking }: ActivityPanelProps) {
 
 export default ActivityPanel;
 
+const Title = styled.h2`
+  font-size: 18px;
+  line-height: 26px;
+  font-weight: 700;
+`;
+
+const Chips = styled.div`
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+`;
+
+const Chip = styled.button`
+  height: 36px;
+  border: 0;
+  border-radius: 9999px;
+  background: var(--surface-soft);
+  color: var(--text);
+  padding: 0 14px;
+  font-size: 14px;
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+
+  &[aria-pressed="true"] {
+    background: var(--primary);
+    color: var(--on-primary);
+  }
+`;
+
+const Day = styled.section`
+  display: grid;
+  gap: 4px;
+`;
+
+const DayLabel = styled.h3`
+  margin-top: 8px;
+  color: var(--text-subtle);
+  font-size: 14px;
+  line-height: 20px;
+  font-weight: 600;
+`;
+
 const List = styled.ol`
   list-style: none;
   display: grid;
 
   li {
-    min-height: 52px;
-    padding: 8px 0;
+    padding: 10px 0;
     display: grid;
-    grid-template-columns: 32px minmax(0, 1fr) auto;
+    grid-template-columns: 40px minmax(0, 1fr) auto;
     align-items: center;
-    gap: 12px;
-  }
-
-  li + li {
-    border-top: 1px solid var(--border-soft);
+    gap: 4px 12px;
   }
 `;
 
-const IconMark = styled.span<{ $tone: string }>`
-  width: 32px;
-  height: 32px;
-  border-radius: 999px;
-  background: ${(props) => props.$tone};
+const AvatarMark = styled.span`
+  position: relative;
+  width: 40px;
+  height: 40px;
+`;
+
+// 아바타 오른쪽 아래에 어떤 동작이었는지 작은 아이콘으로 붙인다.
+const ActionBadge = styled.span`
+  position: absolute;
+  right: -4px;
+  bottom: -4px;
+  box-sizing: border-box;
+  width: 22px;
+  height: 22px;
+  border: 2px solid var(--surface);
+  border-radius: 9999px;
+  background: var(--surface-soft);
+  color: var(--text);
   display: grid;
   place-items: center;
 `;
 
-const Text = styled.p`
-  font-size: 15px;
-  font-weight: 480;
-  line-height: 1.4;
+const Body = styled.div`
+  min-width: 0;
+  display: grid;
+  gap: 2px;
 `;
 
-const Side = styled.div`
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: flex-end;
-  gap: 4px 12px;
+const Text = styled.p`
+  color: var(--text);
+  font-size: 16px;
+  line-height: 24px;
+  overflow-wrap: anywhere;
+
+  b {
+    font-weight: 700;
+  }
+
+  @media (max-width: 760px) {
+    font-size: 15px;
+    line-height: 22px;
+  }
+`;
+
+const Time = styled.time`
+  color: var(--text-subtle);
+  font-size: 13px;
+  line-height: 18px;
 `;
 
 const UndoneLabel = styled.span`
+  color: var(--text-subtle);
   font-size: 13px;
-  font-weight: 480;
+  line-height: 18px;
   white-space: nowrap;
 `;
 
 const UndoError = styled.p`
   grid-column: 2 / -1;
   font-size: 13px;
-  font-weight: 540;
+  font-weight: 600;
   line-height: 1.4;
 `;
 
-const Time = styled.time`
-  font-size: 13px;
-  font-weight: 330;
-  white-space: nowrap;
-`;
+const Empty = styled.div`
+  padding: 40px 0 32px;
+  display: grid;
+  justify-items: center;
+  gap: 12px;
+  text-align: center;
 
-const Empty = styled.p`
-  border-radius: 8px;
-  background: var(--surface-soft);
-  padding: 20px;
-  font-size: 15px;
-  line-height: 1.5;
+  p {
+    color: var(--text-muted);
+    font-size: 15px;
+    line-height: 22px;
+  }
 `;

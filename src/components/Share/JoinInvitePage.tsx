@@ -132,26 +132,29 @@ const Wrapper = styled.section`
 
   h1 {
     font-size: 22px;
-    font-weight: 540;
-    letter-spacing: -0.26px;
+    line-height: 30px;
+    font-weight: 700;
+    letter-spacing: -0.4px;
   }
 `;
 
 const CodeBox = styled.div`
   border-radius: 12px;
-  background: var(--block-lime);
-  padding: 18px 20px;
+  background: var(--surface-soft);
+  padding: 20px;
   display: grid;
   gap: 4px;
 
   span {
-    font-size: 14px;
-    font-weight: 480;
+    color: var(--text-subtle);
+    font-size: 13px;
+    line-height: 18px;
   }
 
   strong {
     font-variant-numeric: tabular-nums;
-    font-size: clamp(26px, 4vw, 32px);
+    font-size: clamp(28px, 4vw, 32px);
+    line-height: 40px;
     font-weight: 700;
     letter-spacing: 2px;
   }

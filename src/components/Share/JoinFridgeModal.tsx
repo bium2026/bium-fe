@@ -8,19 +8,10 @@ import type { FormEvent, MouseEvent, RefObject, SyntheticEvent } from "react";
 import { keyframes } from "@emotion/react";
 import styled from "@emotion/styled";
 import { X } from "lucide-react";
-import { ApiError } from "../../api/client";
 import type { Fridge } from "../../api/fridge";
-import { getInviteCodeError, getShareErrorMessage, normalizeInviteCode } from "./shareFormat";
+import { getInviteCodeError, getJoinErrorMessage, normalizeInviteCode } from "./shareFormat";
 import { Feedback, OutlineButton, PrimaryButton } from "./shareStyles";
 import { playSound } from "../../sound/soundEffects";
-
-// 코드 검사 실패(INVALID_INPUT)와 형식이 틀린 요청 본문(BAD_REQUEST)이 모두 400으로 와서 오류 코드 대신 상태로 본다.
-function getJoinErrorMessage(error: unknown) {
-  if (error instanceof ApiError && error.status === 400) {
-    return "초대 코드 형식이 올바르지 않아요. 받은 코드를 다시 확인해 주세요.";
-  }
-  return getShareErrorMessage(error, "냉장고에 참여하지 못했어요. 잠시 후 다시 시도해 주세요.");
-}
 
 type JoinFridgeModalProps = {
   isOpen: boolean;
@@ -234,7 +225,7 @@ const Card = styled.div`
   max-height: calc(100vh - 32px);
   overflow-y: auto;
   border: 1px solid var(--border);
-  border-radius: 24px;
+  border-radius: 16px;
   background: var(--surface);
   box-shadow: var(--shadow-md);
   padding: 24px;
@@ -254,9 +245,10 @@ const Header = styled.div`
   gap: 12px;
 
   h2 {
-    font-size: 22px;
-    font-weight: 540;
-    letter-spacing: -0.26px;
+    font-size: 20px;
+    line-height: 28px;
+    font-weight: 700;
+    letter-spacing: -0.4px;
   }
 `;
 
@@ -295,35 +287,37 @@ const Form = styled.form`
   label {
     margin-top: 4px;
     font-size: 13px;
-    font-weight: 540;
+    font-weight: 600;
   }
 `;
 
 const Description = styled.p`
+  color: var(--text-muted);
   font-size: 14px;
-  font-weight: 330;
   line-height: 1.5;
 `;
 
 const Input = styled.input<{ $invalid: boolean }>`
   min-height: 48px;
-  border: 1px solid ${(props) => (props.$invalid ? "var(--block-pink)" : "var(--border)")};
-  border-radius: 8px;
-  background: ${(props) => (props.$invalid ? "var(--block-pink)" : "var(--surface)")};
+  border: 0;
+  border-radius: 12px;
+  background: var(--surface-soft);
+  /* 잘못 넣은 코드는 테두리 대신 안쪽 선으로 알려 칸 크기가 바뀌지 않게 한다. */
+  box-shadow: ${(props) => (props.$invalid ? "inset 0 0 0 1px var(--danger)" : "none")};
   color: var(--text);
-  padding: 10px 14px;
+  padding: 10px 16px;
   font-size: 16px;
   letter-spacing: 1px;
   text-transform: uppercase;
   outline-color: var(--text);
 
   &::placeholder {
+    color: var(--text-subtle);
     letter-spacing: 0;
     text-transform: none;
   }
 
   &:read-only {
-    background: var(--surface-soft);
     cursor: wait;
   }
 `;
