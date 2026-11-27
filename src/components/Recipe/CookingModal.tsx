@@ -223,7 +223,7 @@ const Content = styled.div`
 
 const Description = styled.p`
   font-size: 15px;
-  font-weight: 330;
+  font-weight: 400;
   line-height: 1.5;
   word-break: keep-all;
 `;
@@ -237,7 +237,7 @@ const List = styled.ul`
 `;
 
 const Item = styled.li`
-  border-radius: 8px;
+  border-radius: 12px;
   background: var(--surface-soft);
   padding: 10px 12px;
   display: grid;
@@ -257,17 +257,18 @@ const ItemName = styled.div`
 
   strong {
     font-size: 15px;
-    font-weight: 540;
+    font-weight: 600;
     overflow-wrap: anywhere;
   }
 
   span {
     font-size: 13px;
-    font-weight: 330;
+    font-weight: 400;
+    color: var(--text-subtle);
   }
 `;
 
 const NoCandidate = styled.p`
   font-size: 14px;
-  font-weight: 330;
+  font-weight: 400;
 `;

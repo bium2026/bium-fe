@@ -1,68 +1,67 @@
 /*
- * 레시피를 불러오는 동안 카드 자리에 보여 주는 스켈레톤이다.
- * 실제 카드와 같은 크기로 그려서 로딩이 끝나도 레이아웃이 흔들리지 않게 한다.
+ * 레시피를 불러오는 동안 목록 줄 자리에 보여 주는 스켈레톤이다.
+ * 실제 줄과 같은 높이로 그려서 로딩이 끝나도 레이아웃이 흔들리지 않게 한다.
  */
 import { keyframes } from "@emotion/react";
 import styled from "@emotion/styled";
 
 function RecipeSkeletonCard() {
   return (
-    <Wrapper aria-hidden="true">
-      <CoverBar />
-      <TextBar $width="68%" />
-      <TextBar $width="44%" />
-      <TextBar $width="78%" />
-    </Wrapper>
+    <Row aria-hidden="true">
+      <Thumb />
+      <Lines>
+        <Bar $width="40%" $height={18} />
+        <Bar $width="26%" $height={13} />
+        <Bar $width="62%" $height={14} />
+      </Lines>
+    </Row>
   );
 }
 
 export default RecipeSkeletonCard;
 
-const shimmer = keyframes`
-  0% { background-position: -220px 0; }
-  100% { background-position: 220px 0; }
+const pulse = keyframes`
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.5; }
 `;
 
-const Wrapper = styled.div`
-  border: 1px solid var(--border);
+const block = `
   border-radius: 8px;
-  background: var(--surface);
-  overflow: hidden;
-  padding-bottom: 20px;
-  display: grid;
-  gap: 10px;
+  background: var(--surface-soft);
 `;
 
-const shimmerBar = `
-  background: linear-gradient(
-    90deg,
-    var(--border-soft) 25%,
-    var(--surface-soft) 50%,
-    var(--border-soft) 75%
-  );
-  background-size: 220px 100%;
-`;
-
-const CoverBar = styled.div`
-  height: 205px;
-  margin-bottom: 10px;
-  ${shimmerBar}
-  animation: ${shimmer} 1.4s infinite;
+const Row = styled.li`
+  display: flex;
+  align-items: flex-start;
+  gap: 16px;
+  border-top: 1px solid var(--border);
+  padding: 20px 0;
+  animation: ${pulse} 1.4s ease-in-out infinite;
 
   @media (prefers-reduced-motion: reduce) {
     animation: none;
   }
 `;
 
-const TextBar = styled.div<{ $width: string }>`
+const Thumb = styled.div`
+  ${block}
+  flex: none;
+  width: 56px;
+  height: 56px;
+  border-radius: 12px;
+`;
+
+const Lines = styled.div`
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding-top: 2px;
+`;
+
+const Bar = styled.div<{ $width: string; $height: number }>`
+  ${block}
   width: ${(props) => props.$width};
-  height: 14px;
-  margin: 0 20px;
-  border-radius: 10px;
-  ${shimmerBar}
-  animation: ${shimmer} 1.4s infinite;
-
-  @media (prefers-reduced-motion: reduce) {
-    animation: none;
-  }
+  height: ${(props) => props.$height}px;
 `;

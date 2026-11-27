@@ -1,5 +1,5 @@
 /*
- * AI 레시피 화면에서 만들고 싶은 음식 이름을 받아 레시피를 만드는 입력 영역이다.
+ * AI 레시피 화면 맨 위에서 만들고 싶은 음식 이름을 받아 레시피를 만드는 알약 모양 입력칸이다.
  * 만들면 레시피 상세 화면으로 보내고, 상세 화면이 냉장고에 없는 재료를 알려 준다.
  * 요청 상태는 스토어에 두어 다른 화면에 다녀와도 같은 요청을 다시 보내지 않는다.
  */
@@ -7,7 +7,7 @@ import { useEffect, useId, useRef, useState } from "react";
 import type { FormEvent } from "react";
 import { keyframes } from "@emotion/react";
 import styled from "@emotion/styled";
-import { CircleAlert } from "lucide-react";
+import { CircleAlert, CircleCheck, LoaderCircle, Search } from "lucide-react";
 import { Link, useNavigate } from "react-router";
 import { ApiError } from "../../api/client";
 import { recommendTargetRecipe } from "../../api/recipe";
@@ -36,7 +36,6 @@ function isDishNameError({ httpStatus, code }: { httpStatus: number; code: strin
 }
 
 function TargetRecipeForm({ fridgeId, onFridgeRetry }: TargetRecipeFormProps) {
-  const titleId = useId();
   const inputId = useId();
   const hintId = `${inputId}-hint`;
   const navigate = useNavigate();
@@ -119,16 +118,13 @@ function TargetRecipeForm({ fridgeId, onFridgeRetry }: TargetRecipeFormProps) {
     onFridgeRetry();
   };
 
-  return (
-    <Section aria-labelledby={titleId}>
-      <Intro>
-        <h2 id={titleId}>만들고 싶은 음식이 있나요?</h2>
-        <p>음식 이름을 넣으면 AI가 레시피를 만들고, 냉장고에 없는 재료를 알려 드려요.</p>
-      </Intro>
 
-      <Form onSubmit={handleSubmit} noValidate>
-        <label htmlFor={inputId}>음식 이름</label>
-        <InputRow>
+  return (
+    <Section>
+      <Form onSubmit={handleSubmit} noValidate aria-label="만들고 싶은 음식으로 레시피 만들기">
+        <Pill>
+          <Search size={20} aria-hidden="true" />
+          <HiddenLabel htmlFor={inputId}>만들고 싶은 음식 이름</HiddenLabel>
           <Input
             ref={inputRef}
             id={inputId}
@@ -138,7 +134,7 @@ function TargetRecipeForm({ fridgeId, onFridgeRetry }: TargetRecipeFormProps) {
               // 이름을 고치기 시작하면 지난 요청의 오류 안내는 맞지 않아 지운다.
               if (targetError) setTarget({ status: "idle" });
             }}
-            placeholder="예: 김치찌개"
+            placeholder="만들고 싶은 음식 이름 (예: 김치찌개)"
             autoComplete="off"
             maxLength={DISH_NAME_MAX_LENGTH}
             // 요청 중에도 포커스가 빠지지 않게 disabled 대신 읽기 전용으로 막는다.
@@ -152,30 +148,32 @@ function TargetRecipeForm({ fridgeId, onFridgeRetry }: TargetRecipeFormProps) {
           >
             {targetLoading ? "레시피 만드는 중" : isLoading ? "다른 냉장고 레시피 만드는 중" : "레시피 만들기"}
           </SubmitButton>
-        </InputRow>
+        </Pill>
         <Hint id={hintId}>
-          {inputMessage && <strong role="status">{inputMessage}</strong>}
-          <span>
-            {value.length}/{DISH_NAME_MAX_LENGTH}자
-          </span>
+          {inputMessage ? <strong role="status">{inputMessage}</strong> : null}
+          {value.length > 0 && (
+            <span>
+              {value.length}/{DISH_NAME_MAX_LENGTH}자
+            </span>
+          )}
         </Hint>
       </Form>
 
       {targetLoading && (
-        <Progress role="status">
-          <strong>‘{targetLoading.dishName}’ 레시피를 만들고 있어요.</strong>
-          <p>AI가 레시피를 만들고 냉장고 재료와 비교하는 데 몇 초 걸려요.</p>
-          <ProgressBar aria-hidden="true" />
-        </Progress>
+        <StatusLine role="status">
+          <Spinner size={16} aria-hidden="true" />
+          <p>
+            <strong>‘{targetLoading.dishName}’ 레시피를 만들고 있어요.</strong> 냉장고 재료와 비교하는 데 몇 초 걸려요.
+          </p>
+        </StatusLine>
       )}
 
       {targetError && (
-        <ErrorBox role="alert">
-          <strong>
-            <CircleAlert size={16} aria-hidden="true" />
-            레시피를 만들지 못했어요.
-          </strong>
-          <p>{targetError.message}</p>
+        <StatusLine role="alert">
+          <ErrorIcon size={16} aria-hidden="true" />
+          <p>
+            <strong>레시피를 만들지 못했어요.</strong> {targetError.message}
+          </p>
           {targetError.code === "FRIDGE_NOT_FOUND" ? (
             // 화면을 연 뒤 냉장고에서 나가졌으면 같은 fridgeId로는 계속 실패해서 냉장고부터 다시 불러온다.
             <ActionButton type="button" onClick={handleFridgeRetry}>
@@ -188,16 +186,17 @@ function TargetRecipeForm({ fridgeId, onFridgeRetry }: TargetRecipeFormProps) {
               </ActionButton>
             )
           )}
-        </ErrorBox>
+        </StatusLine>
       )}
 
       {targetDone && targetDone.fridgeId === fridgeId && (
-        <Done role="status">
+        <StatusLine role="status">
+          <DoneIcon size={16} aria-hidden="true" />
           <p>‘{targetDone.recipeName}’ 레시피를 만들었어요.</p>
           <ActionLink to={`/recipes/${targetDone.recipeId}`} onClick={() => handleOpenDone(targetDone.recipeId)}>
             레시피 보기
           </ActionLink>
-        </Done>
+        </StatusLine>
       )}
     </Section>
   );
@@ -206,106 +205,117 @@ function TargetRecipeForm({ fridgeId, onFridgeRetry }: TargetRecipeFormProps) {
 export default TargetRecipeForm;
 
 const Section = styled.section`
-  border-radius: 16px;
-  background: var(--block-cream);
-  padding: 24px 28px;
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1.3fr);
-  align-items: center;
-  gap: 16px 28px;
-
-  @media (max-width: 900px) {
-    grid-template-columns: minmax(0, 1fr);
-  }
-
-  @media (max-width: 760px) {
-    padding: 22px 20px;
-  }
-`;
-
-const Intro = styled.div`
-  display: grid;
-  gap: 6px;
-
-  h2 {
-    font-size: 24px;
-    font-weight: 540;
-    letter-spacing: -0.26px;
-  }
-
-  p {
-    font-size: 15px;
-    font-weight: 330;
-    line-height: 1.5;
-  }
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
 `;
 
 const Form = styled.form`
-  display: grid;
-  /* 입력칸의 기본 폭이 좁은 화면에서 영역 밖으로 밀어내지 않게 한다. */
-  grid-template-columns: minmax(0, 1fr);
+  display: flex;
+  flex-direction: column;
   gap: 6px;
+`;
 
-  label {
-    font-size: 13px;
-    font-weight: 540;
+const Pill = styled.div`
+  height: 56px;
+  border-radius: 9999px;
+  background: var(--surface-soft);
+  color: var(--text-subtle);
+  padding: 0 6px 0 20px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+
+  /* 입력칸만 테두리를 그리면 알약 안에서 어색해서 알약 전체에 포커스 테두리를 그린다. */
+  &:has(input:focus-visible) {
+    outline: 2px solid var(--text);
+    outline-offset: 2px;
+  }
+
+  > svg {
+    flex: none;
+  }
+
+  @media (max-width: 760px) {
+    padding-left: 16px;
+
+    > svg {
+      display: none;
+    }
   }
 `;
 
-const InputRow = styled.div`
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
+const HiddenLabel = styled.label`
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
 `;
 
 const Input = styled.input`
-  flex: 1 1 220px;
+  flex: 1;
   min-width: 0;
-  min-height: 48px;
-  border: 1px solid var(--border);
-  border-radius: 8px;
-  background: var(--surface);
+  height: 100%;
+  border: 0;
+  background: transparent;
   color: var(--text);
-  padding: 12px 14px;
   font-size: 16px;
-  outline-color: var(--text);
+
+  &::placeholder {
+    color: var(--text-subtle);
+  }
+
+  &:focus-visible {
+    outline: none;
+  }
 
   &:read-only {
-    background: var(--surface-soft);
     cursor: wait;
   }
 `;
 
 const SubmitButton = styled.button`
-  flex: 0 0 auto;
-  min-height: 48px;
+  flex: none;
+  height: 44px;
   border: 0;
-  border-radius: 50px;
-  background: var(--text);
-  color: var(--surface);
-  padding: 12px 20px;
-  font-size: 16px;
-  font-weight: 480;
+  border-radius: 9999px;
+  background: var(--primary);
+  color: var(--on-primary);
+  padding: 0 20px;
+  font-size: 15px;
+  font-weight: 600;
   white-space: nowrap;
   cursor: pointer;
 
   &:disabled,
   &[aria-disabled="true"] {
     cursor: not-allowed;
-    opacity: 0.62;
+    opacity: 0.5;
+  }
+
+  @media (max-width: 760px) {
+    padding: 0 16px;
   }
 `;
 
 const Hint = styled.p`
+  padding: 0 20px;
   display: flex;
   justify-content: flex-end;
   gap: 8px;
-  font-size: 12px;
-  font-weight: 330;
+  font-size: 13px;
+  color: var(--text-subtle);
+
+  &:empty {
+    display: none;
+  }
 
   strong {
     margin-right: auto;
-    font-weight: 540;
+    color: var(--text-muted);
+    font-weight: 600;
   }
 
   span {
@@ -313,76 +323,63 @@ const Hint = styled.p`
   }
 `;
 
-const shimmer = keyframes`
-  0% { background-position: -220px 0; }
-  100% { background-position: 220px 0; }
-`;
-
-const statusBox = `
-  grid-column: 1 / -1;
-  border-radius: 8px;
-  padding: 16px 18px;
-  display: grid;
-  justify-items: start;
-  gap: 6px;
-
-  strong {
-    display: inline-flex;
-    align-items: center;
-    gap: 6px;
-    font-size: 16px;
-    font-weight: 700;
-  }
+const StatusLine = styled.div`
+  padding: 0 4px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 10px;
+  font-size: 14px;
+  line-height: 1.5;
+  color: var(--text-muted);
 
   p {
-    font-size: 14px;
-    line-height: 1.5;
+    flex: 1 1 240px;
+    min-width: 0;
   }
 
-  svg {
-    flex-shrink: 0;
+  strong {
+    color: var(--text);
+    font-weight: 600;
   }
 `;
 
-const Progress = styled.div`
-  ${statusBox}
-  background: var(--surface);
+const spin = keyframes`
+  to { transform: rotate(360deg); }
 `;
 
-// 레시피 카드 스켈레톤과 같은 반짝임으로 AI 응답을 기다리는 중임을 보여 준다.
-const ProgressBar = styled.div`
-  justify-self: stretch;
-  height: 10px;
-  margin-top: 4px;
-  border-radius: 10px;
-  background: linear-gradient(90deg, var(--border-soft) 25%, var(--surface-soft) 50%, var(--border-soft) 75%);
-  background-size: 220px 100%;
-  animation: ${shimmer} 1.4s infinite;
+const Spinner = styled(LoaderCircle)`
+  flex: none;
+  color: var(--text);
+  animation: ${spin} 1s linear infinite;
 
   @media (prefers-reduced-motion: reduce) {
     animation: none;
   }
 `;
 
-const ErrorBox = styled.div`
-  ${statusBox}
-  background: var(--block-pink);
+const ErrorIcon = styled(CircleAlert)`
+  flex: none;
+  color: var(--danger);
 `;
 
-const Done = styled.div`
-  ${statusBox}
-  background: var(--block-mint);
+const DoneIcon = styled(CircleCheck)`
+  flex: none;
+  color: var(--success);
 `;
 
 const actionStyle = `
-  margin-top: 4px;
-  border: 1px solid var(--text);
-  border-radius: 50px;
+  flex: none;
+  height: 36px;
+  border: 1px solid var(--border);
+  border-radius: 9999px;
   background: var(--surface);
   color: var(--text);
-  padding: 8px 16px;
+  padding: 0 14px;
+  display: inline-flex;
+  align-items: center;
   font-size: 14px;
-  font-weight: 480;
+  font-weight: 600;
   text-decoration: none;
   cursor: pointer;
 

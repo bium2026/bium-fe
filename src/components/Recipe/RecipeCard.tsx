@@ -1,22 +1,36 @@
 /*
- * 추천 레시피 한 개를 보여 주는 카드다.
- * 누르면 레시피 상세 화면으로 이동한다.
- * "사용" 재료는 상세 화면처럼 지금 냉장고 기준으로 맞춰, 요리 완료로 빠진 재료는 보이지 않게 한다.
+ * 추천 레시피 목록의 한 줄이다. 누르면 레시피 상세 화면으로 이동한다.
+ * "있는 재료"는 상세 화면처럼 지금 냉장고 기준으로 맞춰, 요리 완료로 빠진 재료는 보이지 않게 한다.
+ * 곧 먹어야 할 재료를 쓰면 배지와 굵은 글자로 알려 준다.
  */
 import { useEffect, useState } from "react";
 import styled from "@emotion/styled";
-import { ChevronRight, Clock3 } from "lucide-react";
+import { ChevronRight } from "lucide-react";
 import { Link } from "react-router";
 import type { Recipe } from "../../api/recipe";
-import { DEFAULT_RECIPE_EMOJI, formatCookTime, formatDifficulty } from "./recipeFormat";
+import { formatDifficulty } from "./recipeFormat";
 import { getHoldings, type Holdings } from "./recipeHoldings";
 import { getRecipeTone } from "./recipeTone";
+import { formatDaysLeft } from "./urgentItems";
 
 type RecipeCardProps = {
   recipe: Recipe;
+  // 곧 먹어야 할 냉장고 재료의 이름별 남은 날 수
+  urgentDays: Map<string, number>;
 };
 
-function RecipeCard({ recipe }: RecipeCardProps) {
+// AI가 주지 않은 값은 빼고 "15분 · 난이도 하 · 2인분"처럼 잇는다.
+function getMeta(recipe: Recipe) {
+  return [
+    recipe.cookTimeMinutes !== null && `${recipe.cookTimeMinutes}분`,
+    recipe.difficulty !== null && `난이도 ${formatDifficulty(recipe.difficulty)}`,
+    recipe.servings !== null && `${recipe.servings}인분`,
+  ]
+    .filter(Boolean)
+    .join(" · ");
+}
+
+function RecipeCard({ recipe, urgentDays }: RecipeCardProps) {
   const [holdings, setHoldings] = useState<Holdings | null>(null);
 
   useEffect(() => {
@@ -37,141 +51,152 @@ function RecipeCard({ recipe }: RecipeCardProps) {
   const owned = holdings?.recipeId === recipe.id ? holdings.owned : null;
   // 지금 냉장고에 없다고 확인된 재료만 뺀다. 후보 응답에 없는 재료는 그대로 둔다.
   const fridgeMatches = recipe.fridgeMatches.filter((name) => owned?.get(name) !== false);
+  const urgentCount = new Set(fridgeMatches.filter((name) => urgentDays.has(name))).size;
+  const meta = getMeta(recipe);
 
   return (
-    <Card to={`/recipes/${recipe.id}`}>
-      <Cover $tone={getRecipeTone(recipe.id)}>
-        <FoodEmoji aria-hidden="true">{recipe.emoji ?? DEFAULT_RECIPE_EMOJI}</FoodEmoji>
-      </Cover>
-      <Body>
-        <NameRow>
-          <Name>{recipe.name}</Name>
-          <ChevronRight size={18} aria-hidden="true" />
-        </NameRow>
-        <Meta>
-          <MetaText>
-            <Clock3 size={14} aria-hidden="true" />
-            조리 시간 {formatCookTime(recipe.cookTimeMinutes)}
-          </MetaText>
-          <Divider aria-hidden="true" />
-          <MetaText>난이도 {formatDifficulty(recipe.difficulty)}</MetaText>
-        </Meta>
-        {fridgeMatches.length > 0 && (
-          <IngredientLine>
-            사용
-            {fridgeMatches.map((ingredient, index) => (
-              <strong key={`${index}-${ingredient}`}>{ingredient}</strong>
-            ))}
-          </IngredientLine>
-        )}
-      </Body>
-    </Card>
+    <li>
+      <Row to={`/recipes/${recipe.id}`}>
+        <Thumb $tone={getRecipeTone(recipe.id)} aria-hidden="true">
+          {recipe.emoji ?? recipe.name.slice(0, 1)}
+        </Thumb>
+        <Body>
+          <TitleLine>
+            <Name>{recipe.name}</Name>
+            {urgentCount > 0 && <Badge>임박 재료 {urgentCount}개</Badge>}
+          </TitleLine>
+          {meta && <Meta>{meta}</Meta>}
+          {fridgeMatches.length > 0 && (
+            <Uses>
+              <UsesLabel>있는 재료</UsesLabel>
+              {fridgeMatches.map((name, index) => {
+                const daysLeft = urgentDays.get(name);
+                const tail = index < fridgeMatches.length - 1 ? "," : "";
+                return daysLeft === undefined ? (
+                  <span key={`${index}-${name}`}>
+                    {name}
+                    {tail}
+                  </span>
+                ) : (
+                  <span key={`${index}-${name}`}>
+                    <strong>
+                      {name} {formatDaysLeft(daysLeft)}
+                    </strong>
+                    {tail}
+                  </span>
+                );
+              })}
+            </Uses>
+          )}
+        </Body>
+        <Chevron size={18} aria-hidden="true" />
+      </Row>
+    </li>
   );
 }
 
 export default RecipeCard;
 
-const Card = styled(Link)`
-  display: block;
-  border: 1px solid var(--border);
-  border-radius: 8px;
-  background: var(--surface);
-  overflow: hidden;
+const Row = styled(Link)`
+  display: flex;
+  align-items: flex-start;
+  gap: 16px;
+  border-top: 1px solid var(--border);
+  padding: 20px 0;
   color: var(--text);
   text-decoration: none;
-  transition:
-    transform 0.18s ease,
-    border-color 0.18s ease;
 
-  &:hover {
-    transform: translateY(-3px);
-    border-color: var(--text);
+  &:hover h3 {
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+
+  &:hover svg {
+    color: var(--text);
   }
 
   &:focus-visible {
     outline: 2px solid var(--text);
     outline-offset: 2px;
-  }
-
-  @media (prefers-reduced-motion: reduce) {
-    transition: none;
-
-    &:hover {
-      transform: none;
-    }
+    border-radius: 12px;
   }
 `;
 
-const Cover = styled.div<{ $tone: string }>`
-  height: 205px;
+const Thumb = styled.span<{ $tone: string }>`
+  flex: none;
+  width: 56px;
+  height: 56px;
+  border-radius: 12px;
   background: ${(props) => props.$tone};
+  color: var(--text);
   display: grid;
   place-items: center;
-  position: relative;
-
-  &::before {
-    content: "";
-    position: absolute;
-    inset: 18px 22px;
-    border-radius: 50%;
-    background: var(--surface);
-    opacity: 0.45;
-  }
-`;
-
-const FoodEmoji = styled.span`
-  position: relative;
-  font-size: 88px;
-  filter: drop-shadow(var(--shadow-sm));
-`;
-
-const Body = styled.div`
-  padding: 20px;
-  display: grid;
-  gap: 12px;
-`;
-
-const NameRow = styled.div`
-  display: grid;
-  grid-template-columns: 1fr auto;
-  align-items: center;
-  gap: 8px;
-`;
-
-const Name = styled.h3`
-  font-size: 24px;
+  font-size: 26px;
   font-weight: 700;
 `;
 
-const Meta = styled.div`
+const Body = styled.span`
+  flex: 1;
+  min-width: 0;
   display: flex;
-  align-items: center;
-  gap: 9px;
+  flex-direction: column;
+  gap: 6px;
 `;
 
-const MetaText = styled.span`
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  font-size: 14px;
-  font-weight: 480;
-`;
-
-const Divider = styled.span`
-  width: 1px;
-  height: 14px;
-  background: var(--border);
-`;
-
-const IngredientLine = styled.p`
+const TitleLine = styled.span`
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 6px;
+  gap: 6px 8px;
+`;
+
+const Name = styled.h3`
+  margin-right: 2px;
+  font-size: 17px;
+  font-weight: 700;
+  letter-spacing: -0.3px;
+  overflow-wrap: anywhere;
+`;
+
+const Badge = styled.span`
+  height: 22px;
+  border-radius: 6px;
+  background: var(--block-cream);
+  color: var(--text);
+  padding: 0 8px;
+  display: inline-flex;
+  align-items: center;
+  font-size: 12px;
+  font-weight: 600;
+  white-space: nowrap;
+`;
+
+const Meta = styled.span`
+  font-size: 13px;
+  color: var(--text-subtle);
+`;
+
+const Uses = styled.span`
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 6px;
   font-size: 14px;
-  font-weight: 330;
+  line-height: 1.5;
+  color: var(--text-muted);
 
   strong {
+    color: var(--text);
     font-weight: 700;
   }
+`;
+
+const UsesLabel = styled.span`
+  margin-right: 4px;
+  color: var(--text-subtle);
+`;
+
+const Chevron = styled(ChevronRight)`
+  flex: none;
+  align-self: center;
+  color: var(--text-subtle);
 `;

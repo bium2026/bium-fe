@@ -1,11 +1,11 @@
 /*
  * 냉장고 재료로 AI 레시피를 추천받는 화면이다.
- * 내 냉장고를 불러온 뒤 추천 카드 목록과 유통기한 임박 재료, 추천 생성 버튼을 보여 준다.
+ * 내 냉장고를 불러온 뒤 만들고 싶은 음식 입력칸, 곧 먹어야 할 재료, 추천 레시피 목록을 차례로 보여 준다.
  * 마지막 추천 결과는 스토어에 남겨 상세 화면에 다녀와도 다시 보여 준다.
- * 만들고 싶은 음식 이름으로 레시피를 만드는 입력 영역도 함께 둔다.
  */
-import { useEffect, useState } from "react";
+import { useEffect, useId, useState } from "react";
 import styled from "@emotion/styled";
+import { CircleAlert, RefreshCw } from "lucide-react";
 import { Link } from "react-router";
 import { ApiError } from "../../api/client";
 import { getMyFridge } from "../../api/fridge";
@@ -16,11 +16,12 @@ import RecipeCard from "./RecipeCard";
 import RecipeSkeletonCard from "./RecipeSkeletonCard";
 import TargetRecipeForm from "./TargetRecipeForm";
 import UrgentIngredientList from "./UrgentIngredientList";
+import { useFridgeItems } from "./urgentItems";
 import { playSound } from "../../sound/soundEffects";
 
 type FridgeState =
   | { status: "loading" }
-  | { status: "success"; fridgeId: number }
+  | { status: "success"; fridgeId: number; name: string }
   | { status: "error"; message: string };
 
 const skeletonKeys = ["s1", "s2", "s3", "s4"];
@@ -31,6 +32,8 @@ function getErrorInfo(error: unknown) {
 }
 
 function RecipePage() {
+  const resultTitleId = useId();
+  const urgentLabelId = useId();
   const [fridge, setFridge] = useState<FridgeState>({ status: "loading" });
   const [fridgeAttempt, setFridgeAttempt] = useState(0);
   const [prioritizeUrgent, setPrioritizeUrgent] = useState(true);
@@ -47,7 +50,7 @@ function RecipePage() {
         if (ignore) return;
         setFridge(
           myFridge
-            ? { status: "success", fridgeId: myFridge.id }
+            ? { status: "success", fridgeId: myFridge.id, name: myFridge.name }
             : { status: "error", message: "연결된 냉장고가 없어요." },
         );
       },
@@ -61,6 +64,8 @@ function RecipePage() {
   }, [fridgeAttempt]);
 
   const fridgeId = fridge.status === "success" ? fridge.fridgeId : null;
+  // 곧 먹어야 할 재료는 칩 줄과 추천 목록 배지가 함께 쓰므로 여기서 한 번만 불러온다.
+  const { view: itemsView, reload: reloadItems } = useFridgeItems(fridgeId);
   const recipes = fridgeId !== null && storedFridgeId === fridgeId ? storedRecipes : [];
   // 추천은 한 번에 하나만 보내므로 버튼은 어느 냉장고의 요청이든 기다리는 동안 막는다.
   const isGenerating = recommend.status === "loading";
@@ -69,9 +74,19 @@ function RecipePage() {
   const recommendError = recommend.status === "error" && recommend.fridgeId === fridgeId ? recommend : null;
   const isLoading = fridge.status === "loading" || isGeneratingHere;
 
+  // 같은 재료가 여러 개면 목록이 가까운 순서라 가장 급한 것만 남긴다.
+  const urgentDays = new Map<string, number>();
+  if (itemsView.status === "success") {
+    for (const item of itemsView.urgentItems) {
+      if (!urgentDays.has(item.name)) urgentDays.set(item.name, item.daysLeft);
+    }
+  }
+
   const reloadFridge = () => {
     setFridge({ status: "loading" });
     setFridgeAttempt((prev) => prev + 1);
+    // 냉장고를 다시 불러오면 fridgeId가 같아도 재료를 새로 받는다.
+    reloadItems();
   };
 
   const handleFridgeRetry = () => {
@@ -103,79 +118,107 @@ function RecipePage() {
 
   return (
     <Wrapper>
-      <Header>
-        <Title>AI 맞춤 레시피 추천: 냉장고 재료 활용</Title>
+      <TitleRow>
+        <Title>오늘 뭐 먹지?</Title>
+        {fridge.status === "success" && (
+          <FridgeMeta>
+            {fridge.name}
+            {itemsView.status === "success" && ` · 재료 ${itemsView.itemCount}개`}
+          </FridgeMeta>
+        )}
+      </TitleRow>
+
+      <TargetRecipeForm fridgeId={fridgeId} onFridgeRetry={reloadFridge} />
+
+      <UrgentRow>
+        <UrgentLabel id={urgentLabelId}>곧 먹어야 할 재료</UrgentLabel>
+        {fridgeId !== null ? (
+          <UrgentIngredientList
+            view={itemsView}
+            labelId={urgentLabelId}
+            onReload={reloadItems}
+            onFridgeRetry={reloadFridge}
+          />
+        ) : (
+          <UrgentEmpty>
+            {fridge.status === "loading" ? "곧 먹어야 할 재료를 불러오는 중이에요." : "냉장고 정보가 없어요."}
+          </UrgentEmpty>
+        )}
         <ToggleLabel>
           <ToggleInput
             type="checkbox"
+            role="switch"
             checked={prioritizeUrgent}
             onChange={(event) => setPrioritizeUrgent(event.target.checked)}
           />
           <ToggleTrack aria-hidden="true" $on={prioritizeUrgent} />
-          <ToggleText>임박 재료 우선 사용</ToggleText>
+          곧 먹어야 할 재료 먼저
         </ToggleLabel>
-      </Header>
+      </UrgentRow>
 
-      <TargetRecipeForm fridgeId={fridgeId} onFridgeRetry={reloadFridge} />
+      <ResultPanel aria-labelledby={resultTitleId}>
+        <PanelHeader>
+          <PanelTitle>
+            <h2 id={resultTitleId}>추천 레시피</h2>
+            {!isLoading && recipes.length > 0 && <span>{recipes.length}개</span>}
+          </PanelTitle>
+          <GenerateButton type="button" onClick={handleGenerate} disabled={fridgeId === null || isGenerating}>
+            <RefreshCw size={14} aria-hidden="true" />
+            {isGeneratingHere
+              ? "추천 생성 중"
+              : isGenerating
+                ? "다른 냉장고 추천 생성 중"
+                : recipes.length > 0
+                  ? "새로 추천받기"
+                  : "추천받기"}
+          </GenerateButton>
+        </PanelHeader>
 
-      <ContentGrid>
-        <RecipeGrid aria-busy={isLoading}>
-          {isLoading && skeletonKeys.map((key) => <RecipeSkeletonCard key={key} />)}
+        {fridge.status === "error" && (
+          <StatusLine role="alert">
+            <strong>
+              <CircleAlert size={16} aria-hidden="true" />
+              냉장고 정보를 불러오지 못했어요.
+            </strong>
+            <p>{fridge.message}</p>
+            <RetryButton type="button" onClick={handleFridgeRetry}>
+              다시 시도
+            </RetryButton>
+          </StatusLine>
+        )}
 
-          {fridge.status === "error" && (
-            <StatusBox role="alert">
-              <strong>냉장고 정보를 불러오지 못했어요.</strong>
-              <p>{fridge.message}</p>
+        {recommendError && (
+          <StatusLine role="alert">
+            <strong>
+              <CircleAlert size={16} aria-hidden="true" />
+              레시피를 추천하지 못했어요.
+            </strong>
+            <p>{recommendError.message}</p>
+            {recommendError.code === "NO_USABLE_INGREDIENT" ? (
+              <RetryLink to="/fridge">냉장고 확인하기</RetryLink>
+            ) : recommendError.code === "FRIDGE_NOT_FOUND" ? (
+              // 화면을 연 뒤 냉장고에서 나가졌으면 같은 fridgeId로는 계속 실패해서 냉장고부터 다시 불러온다.
               <RetryButton type="button" onClick={handleFridgeRetry}>
+                냉장고 다시 불러오기
+              </RetryButton>
+            ) : (
+              <RetryButton type="button" onClick={handleGenerate}>
                 다시 시도
               </RetryButton>
-            </StatusBox>
-          )}
-
-          {recommendError && (
-            <StatusBox role="alert">
-              <strong>레시피를 추천하지 못했어요.</strong>
-              <p>{recommendError.message}</p>
-              {recommendError.code === "NO_USABLE_INGREDIENT" ? (
-                <RetryLink to="/fridge">냉장고 확인하기</RetryLink>
-              ) : recommendError.code === "FRIDGE_NOT_FOUND" ? (
-                // 화면을 연 뒤 냉장고에서 나가졌으면 같은 fridgeId로는 계속 실패해서 냉장고부터 다시 불러온다.
-                <RetryButton type="button" onClick={handleFridgeRetry}>
-                  냉장고 다시 불러오기
-                </RetryButton>
-              ) : (
-                <RetryButton type="button" onClick={handleGenerate}>
-                  다시 시도
-                </RetryButton>
-              )}
-            </StatusBox>
-          )}
-
-          {fridge.status === "success" &&
-            !isGeneratingHere &&
-            !recommendError &&
-            recipes.length === 0 && (
-              <StatusBox>
-                <strong>아직 추천받은 레시피가 없어요.</strong>
-                <p>냉장고 재료를 바탕으로 AI가 바로 만들 수 있는 레시피를 추천해 드려요.</p>
-              </StatusBox>
             )}
+          </StatusLine>
+        )}
 
-          {!isLoading && recipes.map((recipe) => <RecipeCard key={recipe.id} recipe={recipe} />)}
-        </RecipeGrid>
+        {fridge.status === "success" && !isGeneratingHere && !recommendError && recipes.length === 0 && (
+          <EmptyLine>아직 추천받은 레시피가 없어요. 추천받기를 눌러 보세요.</EmptyLine>
+        )}
 
-        <UrgentBox>
-          <h2>내 냉장고 임박 재료</h2>
-          {fridgeId !== null ? (
-            <UrgentIngredientList fridgeId={fridgeId} onFridgeRetry={reloadFridge} />
-          ) : (
-            <Empty>{fridge.status === "loading" ? "임박 재료를 불러오는 중이에요." : "냉장고 정보가 없어요."}</Empty>
-          )}
-          <GenerateButton type="button" onClick={handleGenerate} disabled={fridgeId === null || isGenerating}>
-            {isGeneratingHere ? "추천 생성 중" : isGenerating ? "다른 냉장고 추천 생성 중" : "AI 추천 생성"}
-          </GenerateButton>
-        </UrgentBox>
-      </ContentGrid>
+        <RecipeList aria-busy={isLoading}>
+          {isLoading && skeletonKeys.map((key) => <RecipeSkeletonCard key={key} />)}
+          {!isLoading &&
+            recipes.map((recipe) => <RecipeCard key={recipe.id} recipe={recipe} urgentDays={urgentDays} />)}
+        </RecipeList>
+      </ResultPanel>
     </Wrapper>
   );
 }
@@ -183,42 +226,59 @@ function RecipePage() {
 export default RecipePage;
 
 const Wrapper = styled.section`
-  display: grid;
+  max-width: 1080px;
+  margin: 0 auto;
+  display: flex;
+  flex-direction: column;
   gap: 24px;
 `;
 
-const Header = styled.header`
-  display: grid;
-  justify-items: start;
-  gap: 14px;
-  border-radius: 16px;
-  background: var(--block-lilac);
-  padding: 24px 28px;
-
-  @media (max-width: 760px) {
-    border-radius: 0;
-    margin-inline: -12px;
-    padding: 22px 20px;
-  }
+const TitleRow = styled.div`
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px 16px;
 `;
 
 const Title = styled.h1`
-  max-width: 840px;
-  font-size: clamp(26px, 4vw, 38px);
-  line-height: 1.16;
-  font-weight: 480;
-  letter-spacing: -0.26px;
+  font-size: 28px;
+  font-weight: 700;
+  letter-spacing: -0.6px;
+`;
+
+const FridgeMeta = styled.span`
+  font-size: 14px;
+  color: var(--text-subtle);
+`;
+
+const UrgentRow = styled.div`
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px 16px;
+`;
+
+const UrgentLabel = styled.span`
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--text-muted);
+`;
+
+const UrgentEmpty = styled.p`
+  flex: 1 1 420px;
+  min-width: 0;
+  font-size: 14px;
+  color: var(--text-subtle);
 `;
 
 const ToggleLabel = styled.label`
-  min-height: 44px;
-  border-radius: 50px;
-  background: var(--surface);
+  position: relative;
   display: inline-flex;
   align-items: center;
-  gap: 7px;
-  padding: 6px 16px 6px 6px;
-  position: relative;
+  gap: 8px;
+  font-size: 14px;
+  font-weight: 500;
   cursor: pointer;
   user-select: none;
 `;
@@ -238,22 +298,23 @@ const ToggleInput = styled.input`
 `;
 
 const ToggleTrack = styled.span<{ $on: boolean }>`
-  width: 42px;
+  flex: none;
+  width: 40px;
   height: 24px;
-  border-radius: 999px;
-  background: ${(props) => (props.$on ? "var(--text)" : "var(--border)")};
+  border-radius: 9999px;
+  background: ${(props) => (props.$on ? "var(--primary)" : "var(--text-subtle)")};
   position: relative;
   transition: background 0.24s ease;
 
   &::after {
     content: "";
-    width: 18px;
-    height: 18px;
+    width: 20px;
+    height: 20px;
     border-radius: 50%;
-    background: var(--surface);
+    background: ${(props) => (props.$on ? "var(--on-primary)" : "var(--bg)")};
     position: absolute;
-    top: 3px;
-    left: ${(props) => (props.$on ? "21px" : "3px")};
+    top: 2px;
+    left: ${(props) => (props.$on ? "18px" : "2px")};
     transition: left 0.24s ease;
   }
 
@@ -266,65 +327,111 @@ const ToggleTrack = styled.span<{ $on: boolean }>`
   }
 `;
 
-const ToggleText = styled.span`
-  font-size: 16px;
-  font-weight: 480;
-`;
-
-const ContentGrid = styled.div`
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) 280px;
-  align-items: start;
-  gap: 28px;
-
-  @media (max-width: 900px) {
-    grid-template-columns: 1fr;
-  }
-`;
-
-const RecipeGrid = styled.div`
-  display: grid;
-  grid-template-columns: repeat(2, minmax(240px, 1fr));
-  gap: 22px;
+const ResultPanel = styled.section`
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  background: var(--surface);
+  padding: 4px 24px 8px;
 
   @media (max-width: 760px) {
-    grid-template-columns: 1fr;
+    padding: 4px 16px 8px;
   }
 `;
 
-const StatusBox = styled.div`
-  grid-column: 1 / -1;
-  min-height: 220px;
-  border: 1px solid var(--border);
-  border-radius: 8px;
+const PanelHeader = styled.div`
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 16px 0;
+`;
+
+const PanelTitle = styled.div`
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+
+  h2 {
+    font-size: 18px;
+    font-weight: 700;
+    letter-spacing: -0.3px;
+  }
+
+  span {
+    font-size: 14px;
+    color: var(--text-subtle);
+  }
+`;
+
+const GenerateButton = styled.button`
+  height: 36px;
+  border: 0;
+  border-radius: 9999px;
   background: var(--surface-soft);
-  padding: 28px;
-  display: grid;
-  align-content: center;
-  justify-items: start;
-  gap: 10px;
+  color: var(--text);
+  padding: 0 14px;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 14px;
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+
+  &:disabled {
+    cursor: default;
+    opacity: 0.5;
+  }
+`;
+
+const StatusLine = styled.div`
+  border-top: 1px solid var(--border);
+  padding: 20px 0;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 6px;
 
   strong {
-    font-size: 24px;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 16px;
     font-weight: 700;
   }
 
-  p {
-    max-width: 540px;
-    font-size: 15px;
-    line-height: 1.55;
+  svg {
+    flex: none;
+    color: var(--danger);
   }
+
+  p {
+    font-size: 14px;
+    line-height: 1.5;
+    color: var(--text-muted);
+  }
+`;
+
+const EmptyLine = styled.p`
+  border-top: 1px solid var(--border);
+  padding: 20px 0;
+  font-size: 15px;
+  color: var(--text-muted);
 `;
 
 const retryStyle = `
   margin-top: 6px;
-  border: 1px solid var(--text);
-  border-radius: 50px;
+  height: 36px;
+  border: 1px solid var(--border);
+  border-radius: 9999px;
   background: var(--surface);
   color: var(--text);
-  padding: 10px 18px;
-  font-size: 15px;
-  font-weight: 480;
+  padding: 0 14px;
+  display: inline-flex;
+  align-items: center;
+  font-size: 14px;
+  font-weight: 600;
   text-decoration: none;
   cursor: pointer;
 `;
@@ -337,36 +444,10 @@ const RetryLink = styled(Link)`
   ${retryStyle}
 `;
 
-const UrgentBox = styled.aside`
-  border-radius: 24px;
-  background: var(--block-lime);
-  padding: 24px;
-  display: grid;
-  gap: 18px;
+const RecipeList = styled.ul`
+  list-style: none;
 
-  h2 {
-    font-size: 24px;
-    font-weight: 540;
-    letter-spacing: -0.26px;
-  }
-`;
-
-const Empty = styled.p`
-  font-size: 14px;
-`;
-
-const GenerateButton = styled.button`
-  border: 0;
-  border-radius: 50px;
-  background: var(--text);
-  color: var(--surface);
-  padding: 12px 18px;
-  font-size: 16px;
-  font-weight: 480;
-  cursor: pointer;
-
-  &:disabled {
-    cursor: default;
-    opacity: 0.62;
+  &:empty {
+    display: none;
   }
 `;
