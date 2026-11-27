@@ -1,18 +1,17 @@
 /*
  * 피드에서 구경하는 냉장고를 내 냉장고 화면처럼 냉장고 모양으로 그린다. 내 냉장고보다 작고, 재료는 읽기만 한다.
- * 위의 화살표로 냉장실·냉동실·실온을 넘기고, 본체 선반과 양쪽 문칸에 재료 카드를 놓는다.
+ * 위의 구역 버튼으로 냉장실·냉동실·실온을 고르고, 본체 선반과 양쪽 문칸에 재료 카드를 놓는다.
  * 처음에는 재료가 있는 첫 구역을 보여 준다.
  */
 import { useId, useState } from "react";
 import { keyframes } from "@emotion/react";
 import styled from "@emotion/styled";
-import { ChevronLeft, ChevronRight } from "lucide-react";
 import type { FridgeContentsResponse } from "../../api/fridge";
 import IngredientItem from "../Fridge/IngredientItem";
 import ZoneAmbience from "../Fridge/ZoneAmbience";
 import { toFridgeContents } from "../Fridge/fridgeLayout";
 import type { FridgeIngredient, ZoneId, ZoneIngredients } from "../Fridge/fridgeTypes";
-import { adjacentZone, zoneMeta, zoneOrder, type ZoneDirection } from "../Fridge/fridgeZones";
+import { zoneMeta, zoneOrder, type ZoneDirection } from "../Fridge/fridgeZones";
 
 type FeedFridgeBoardProps = {
   contents: FridgeContentsResponse;
@@ -37,37 +36,30 @@ function FeedFridgeBoard({ contents }: FeedFridgeBoardProps) {
   const zoneContents = fridge[zoneId];
   const count = countItems(zoneContents);
 
-  const moveZone = (next: ZoneDirection) => {
-    setDirection(next);
-    setZoneId(adjacentZone(zoneId, next));
+  // 고른 구역이 지금 구역보다 앞이면 왼쪽에서, 뒤면 오른쪽에서 밀려 들어온다.
+  const pickZone = (next: ZoneId) => {
+    if (next === zoneId) return;
+    setDirection(zoneOrder.indexOf(next) < zoneOrder.indexOf(zoneId) ? "prev" : "next");
+    setZoneId(next);
   };
 
   return (
     <Wrapper aria-labelledby={titleId}>
-      <Pager>
-        <ArrowButton
-          type="button"
-          aria-label={`이전 구역, ${zoneMeta[adjacentZone(zoneId, "prev")].title} 보기`}
-          onClick={() => moveZone("prev")}
-        >
-          <ChevronLeft size={22} aria-hidden="true" />
-        </ArrowButton>
+      <Top>
         <Heading aria-live="polite">
-          <ZoneTitle id={titleId} $tone={zone.tone}>
-            {zone.title}
-          </ZoneTitle>
+          <ZoneTitle id={titleId}>{zone.title}</ZoneTitle>
           <ZoneSubtitle>
             {zone.subtitle} · 재료 {count}개
           </ZoneSubtitle>
         </Heading>
-        <ArrowButton
-          type="button"
-          aria-label={`다음 구역, ${zoneMeta[adjacentZone(zoneId, "next")].title} 보기`}
-          onClick={() => moveZone("next")}
-        >
-          <ChevronRight size={22} aria-hidden="true" />
-        </ArrowButton>
-      </Pager>
+        <ZoneTabs role="group" aria-label="보관 위치">
+          {zoneOrder.map((id) => (
+            <ZoneTab key={id} type="button" aria-pressed={id === zoneId} $active={id === zoneId} onClick={() => pickZone(id)}>
+              {zoneMeta[id].title} {countItems(fridge[id])}
+            </ZoneTab>
+          ))}
+        </ZoneTabs>
+      </Top>
 
       {/* 구역이 바뀔 때마다 key가 바뀌어 내 냉장고 화면처럼 옆으로 밀려 들어온다. */}
       <Stage key={zoneId} $direction={direction}>
@@ -137,57 +129,74 @@ const slideFromNext = keyframes`
 const BOARD_WIDTH = "880px";
 
 const Wrapper = styled.section`
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  background: var(--surface);
+  padding: 24px;
   display: grid;
   justify-items: center;
-  gap: 16px;
+  gap: 20px;
+
+  @media (max-width: 760px) {
+    padding: 16px;
+  }
 `;
 
-const Pager = styled.div`
-  width: min(${BOARD_WIDTH}, 100%);
-  display: grid;
-  grid-template-columns: 40px minmax(0, 1fr) 40px;
+const Top = styled.div`
+  width: 100%;
+  display: flex;
   align-items: center;
-  gap: 8px;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px;
 `;
 
-const ArrowButton = styled.button`
-  width: 40px;
-  height: 40px;
-  border: 0;
-  border-radius: 999px;
-  background: var(--surface-soft);
-  color: var(--text);
+const Heading = styled.div`
   display: grid;
-  place-items: center;
+  gap: 2px;
+`;
+
+const ZoneTitle = styled.h2`
+  font-size: 20px;
+  font-weight: 700;
+  letter-spacing: -0.4px;
+`;
+
+const ZoneSubtitle = styled.p`
+  font-size: 14px;
+  color: var(--text-subtle);
+`;
+
+// 회색 칸 안에서 고른 구역만 패널 색으로 띄운다.
+const ZoneTabs = styled.div`
+  border-radius: 9999px;
+  background: var(--surface-soft);
+  padding: 4px;
+  display: flex;
+  gap: 2px;
+`;
+
+const ZoneTab = styled.button<{ $active: boolean }>`
+  min-height: 36px;
+  border: 0;
+  border-radius: 9999px;
+  background: ${(props) => (props.$active ? "var(--surface)" : "transparent")};
+  box-shadow: ${(props) => (props.$active ? "var(--shadow-sm)" : "none")};
+  color: ${(props) => (props.$active ? "var(--text)" : "var(--text-muted)")};
+  padding: 0 16px;
+  font-size: 14px;
+  font-weight: ${(props) => (props.$active ? 700 : 500)};
+  white-space: nowrap;
   cursor: pointer;
 
   &:focus-visible {
     outline: 2px solid var(--text);
     outline-offset: 2px;
   }
-`;
 
-const Heading = styled.div`
-  display: grid;
-  justify-items: center;
-  gap: 6px;
-  text-align: center;
-`;
-
-const ZoneTitle = styled.h2<{ $tone: string }>`
-  min-width: 96px;
-  border: 1px solid color-mix(in srgb, ${(props) => props.$tone} 82%, var(--text));
-  border-radius: 50px;
-  background: color-mix(in srgb, ${(props) => props.$tone} 65%, var(--surface));
-  padding: 2px 16px;
-  font-size: 22px;
-  font-weight: 540;
-  letter-spacing: -0.26px;
-`;
-
-const ZoneSubtitle = styled.p`
-  font-size: 14px;
-  font-weight: 330;
+  @media (max-width: 760px) {
+    padding: 0 12px;
+  }
 `;
 
 const Stage = styled.div<{ $direction: ZoneDirection }>`

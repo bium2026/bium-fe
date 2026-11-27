@@ -1,132 +1,101 @@
 /*
- * 피드 카드와 내 냉장고 카드가 함께 쓰는 냉장고 칸 그림이다.
- * 흰 판에 냉장실·냉동실·실온 선반을 한 줄씩 두고, 선반마다 재료를 아이콘 타일로 앞에서부터 몇 개 보여 준다.
- * 아이콘이 없는 재료는 이름 첫 글자로 보여 주고, 화면 읽기 프로그램에는 재료 이름을 읽어 준다.
+ * 피드 카드와 내 냉장고 패널이 함께 쓰는 구역별 재료 줄이다.
+ * 냉장실·냉동실·실온을 한 줄씩 두고, 작은 구역 색 점과 재료 수, 앞에서부터 재료 이름 몇 개를 보여 준다.
+ * 다 못 보여 준 재료는 '+n'으로 센다.
  */
 import styled from "@emotion/styled";
 import type { FeedStorages } from "../../api/feed";
-import { feedStorages } from "./feedFormat";
+import { feedStorages, getZoneDotColor } from "./feedFormat";
 import { ScreenReaderText } from "./feedStyles";
-import IngredientIcon from "../Common/IngredientIcon";
 
 type FridgeShelvesProps = {
   storages: FeedStorages;
-  // 내 냉장고 카드처럼 좁은 자리에서는 선반마다 타일을 덜 보여 준다.
+  // 냉장고 이름. 화면 읽기 프로그램에 어느 냉장고의 재료인지 알려 준다.
+  label: string;
+  // 내 냉장고 패널처럼 좁은 자리에서는 줄마다 이름을 덜 보여 준다.
   compact?: boolean;
 };
 
-function FridgeShelves({ storages, compact = false }: FridgeShelvesProps) {
-  // 두 줄로 넘치지 않게 카드 폭에 맞춘 수다. 나머지는 '+n' 타일로 센다.
-  const maxTiles = compact ? 4 : 5;
+function FridgeShelves({ storages, label, compact = false }: FridgeShelvesProps) {
+  const maxNames = compact ? 3 : 4;
 
   return (
-    <Panel $compact={compact}>
+    <Rows aria-label={`${label} 구역별 재료`}>
       {feedStorages.map(({ key, meta }) => {
         const storage = storages[key];
-        const shown = storage.items.slice(0, maxTiles);
+        const shown = storage.items.slice(0, maxNames).map((item) => item.name);
         const hiddenCount = storage.count - shown.length;
         return (
-          <Shelf key={key}>
-            <ShelfLabel>
-              <Dot aria-hidden="true" $tone={meta.tone} />
-              {meta.title}
-              <strong>{storage.count}</strong>
-            </ShelfLabel>
-            {storage.count === 0 ? (
-              <EmptyShelf>비어 있어요</EmptyShelf>
-            ) : (
-              <Tiles aria-label={`${meta.title} 재료`} $compact={compact}>
-                {shown.map((item, index) => (
-                  <Tile key={`${index}-${item.name}`} title={item.name} $compact={compact}>
-                    <span aria-hidden="true">
-                      <IngredientIcon emoji={item.emoji} imageUrl={item.imageUrl} fallback={item.name.slice(0, 1)} />
-                    </span>
-                    <ScreenReaderText>{item.name}</ScreenReaderText>
-                  </Tile>
-                ))}
-                {hiddenCount > 0 && (
-                  <Tile $compact={compact} $more>
-                    <span aria-hidden="true">+{hiddenCount}</span>
-                    <ScreenReaderText>외 {hiddenCount}개</ScreenReaderText>
-                  </Tile>
-                )}
-              </Tiles>
+          <Row key={key}>
+            <Dot aria-hidden="true" $tone={meta.tone} />
+            <ZoneLabel>{meta.title}</ZoneLabel>
+            <Count>
+              <span aria-hidden="true">{storage.count}</span>
+              <ScreenReaderText>{storage.count}개</ScreenReaderText>
+            </Count>
+            <Names $empty={storage.count === 0}>{storage.count === 0 ? "비어 있어요" : shown.join(", ")}</Names>
+            {hiddenCount > 0 && storage.count > 0 && (
+              <More>
+                <span aria-hidden="true">+{hiddenCount}</span>
+                <ScreenReaderText>외 {hiddenCount}개</ScreenReaderText>
+              </More>
             )}
-          </Shelf>
+          </Row>
         );
       })}
-    </Panel>
+    </Rows>
   );
 }
 
 export default FridgeShelves;
 
-const Panel = styled.div<{ $compact: boolean }>`
-  border-radius: 16px;
-  background: var(--surface);
-  padding: ${(props) => (props.$compact ? "4px 12px" : "6px 16px")};
+const Rows = styled.ul`
+  list-style: none;
   display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  color: var(--text);
+  gap: 8px;
 `;
 
-const Shelf = styled.div`
-  min-height: 56px;
-  padding: 8px 0;
-  display: grid;
-  grid-template-columns: 72px minmax(0, 1fr);
-  align-items: center;
-  gap: 10px;
-
-  & + & {
-    border-top: 1px solid var(--border-soft);
-  }
-`;
-
-const ShelfLabel = styled.p`
+const Row = styled.li`
+  min-width: 0;
   display: flex;
   align-items: center;
-  gap: 6px;
+  gap: 8px;
   font-size: 14px;
-  font-weight: 480;
-  white-space: nowrap;
-
-  strong {
-    font-weight: 700;
-  }
 `;
 
 const Dot = styled.span<{ $tone: string }>`
-  width: 10px;
-  height: 10px;
+  width: 8px;
+  height: 8px;
   flex: none;
-  border-radius: 999px;
-  border: 1px solid var(--border);
-  background: ${(props) => props.$tone};
+  border-radius: 9999px;
+  background: ${(props) => getZoneDotColor(props.$tone)};
 `;
 
-const EmptyShelf = styled.p`
-  font-size: 14px;
-  font-weight: 330;
-  opacity: 0.55;
+const ZoneLabel = styled.span`
+  flex: none;
+  min-width: 36px;
+  color: var(--text-muted);
+  font-weight: 600;
 `;
 
-const Tiles = styled.ul<{ $compact: boolean }>`
-  display: flex;
-  flex-wrap: wrap;
-  gap: ${(props) => (props.$compact ? "4px" : "6px")};
-  list-style: none;
+const Count = styled.span`
+  flex: none;
+  min-width: 20px;
+  color: var(--text-subtle);
+  font-size: 13px;
 `;
 
-const Tile = styled.li<{ $compact: boolean; $more?: boolean }>`
-  width: ${(props) => (props.$compact ? "30px" : "36px")};
-  height: ${(props) => (props.$compact ? "30px" : "36px")};
-  border-radius: 10px;
-  background: ${(props) => (props.$more ? "var(--text)" : "var(--surface-soft)")};
-  color: ${(props) => (props.$more ? "var(--surface)" : "var(--text)")};
-  display: grid;
-  place-items: center;
-  font-size: ${(props) => (props.$more ? "13px" : props.$compact ? "17px" : "20px")};
-  font-weight: ${(props) => (props.$more ? 700 : 540)};
-  line-height: 1;
+const Names = styled.span<{ $empty: boolean }>`
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: ${(props) => (props.$empty ? "var(--text-subtle)" : "var(--text)")};
+`;
+
+const More = styled.span`
+  flex: none;
+  color: var(--text-subtle);
+  font-size: 13px;
 `;

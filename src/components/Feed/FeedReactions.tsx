@@ -20,13 +20,15 @@ type FeedReactionsProps = {
   onChange: (update: (prev: FeedReaction) => FeedReaction) => void;
   // 저장·저장 취소가 서버에 반영된 뒤에 부른다. 저장한 냉장고 목록에서 취소한 카드를 뺄 때 쓴다.
   onSaveSettled?: (saved: boolean) => void;
+  // card: 피드 카드 아래의 작은 아이콘 버튼, detail: 구경하기 화면 머리의 글자가 있는 테두리 알약
+  variant?: "card" | "detail";
 };
 
 function toggleLike(prev: FeedReaction): FeedReaction {
   return { ...prev, liked: !prev.liked, likeCount: Math.max(0, prev.likeCount + (prev.liked ? -1 : 1)) };
 }
 
-function FeedReactions({ fridgeId, fridgeName, reaction, onChange, onSaveSettled }: FeedReactionsProps) {
+function FeedReactions({ fridgeId, fridgeName, reaction, onChange, onSaveSettled, variant = "card" }: FeedReactionsProps) {
   const [pending, setPending] = useState<ReactionKind[]>([]);
   const [error, setError] = useState("");
 
@@ -59,31 +61,37 @@ function FeedReactions({ fridgeId, fridgeName, reaction, onChange, onSaveSettled
     }
   };
 
+  const isDetail = variant === "detail";
+
   return (
     <Wrapper>
-      <Buttons>
-        <LikeButton
+      <Buttons $detail={isDetail}>
+        <ReactionButton
           type="button"
           aria-pressed={reaction.liked}
           aria-disabled={pending.includes("like")}
           aria-label={`${fridgeName} 좋아요, 지금 ${reaction.likeCount}개`}
           onClick={() => handleToggle("like")}
-          $active={reaction.liked}
+          $detail={isDetail}
+          $liked={reaction.liked}
         >
-          <Heart size={20} aria-hidden="true" fill={reaction.liked ? "currentColor" : "none"} />
-          {reaction.likeCount}
-        </LikeButton>
-        <SaveButton
+          <Heart size={18} aria-hidden="true" fill={reaction.liked ? "currentColor" : "none"} />
+          <span>{isDetail ? `좋아요 ${reaction.likeCount}` : reaction.likeCount}</span>
+        </ReactionButton>
+        <ReactionButton
           type="button"
           aria-pressed={reaction.saved}
           aria-disabled={pending.includes("save")}
           aria-label={`${fridgeName} 저장`}
           title={reaction.saved ? "저장됨" : "저장"}
           onClick={() => handleToggle("save")}
-          $active={reaction.saved}
+          $detail={isDetail}
+          $saved={reaction.saved}
+          $iconOnly={!isDetail}
         >
-          <Bookmark size={20} aria-hidden="true" fill={reaction.saved ? "currentColor" : "none"} />
-        </SaveButton>
+          <Bookmark size={18} aria-hidden="true" fill={reaction.saved ? "currentColor" : "none"} />
+          {isDetail && <span>{reaction.saved ? "저장됨" : "저장"}</span>}
+        </ReactionButton>
       </Buttons>
       {error && <ReactionError role="alert">{error}</ReactionError>}
     </Wrapper>
@@ -97,24 +105,36 @@ const Wrapper = styled.div`
   gap: 8px;
 `;
 
-const Buttons = styled.div`
+const Buttons = styled.div<{ $detail: boolean }>`
   display: flex;
   align-items: center;
-  gap: 8px;
+  flex-wrap: wrap;
+  gap: ${(props) => (props.$detail ? "8px" : "4px")};
 `;
 
-// 색 블록 위에 놓이는 흰 버튼이다. 좋아요는 수를 함께 보여 주는 알약, 저장은 동그란 아이콘 버튼이다.
-const buttonBase = `
-  min-height: 42px;
-  border: 0;
-  border-radius: 999px;
-  background: var(--surface);
-  color: var(--text);
+// 카드에서는 테두리 없는 아이콘 버튼, 구경하기 화면에서는 테두리 알약이다. 누른 좋아요 하트만 위험 색으로 칠한다.
+const ReactionButton = styled.button<{ $detail: boolean; $liked?: boolean; $saved?: boolean; $iconOnly?: boolean }>`
+  min-width: ${(props) => (props.$iconOnly ? "36px" : "auto")};
+  min-height: ${(props) => (props.$detail ? "44px" : "36px")};
+  border: ${(props) => (props.$detail ? "1px solid var(--border)" : "0")};
+  border-radius: 9999px;
+  background: transparent;
+  color: ${(props) =>
+    props.$liked ? "var(--danger)" : props.$saved || props.$detail ? "var(--text)" : "var(--text-muted)"};
+  padding: ${(props) => (props.$iconOnly ? "0" : props.$detail ? "0 18px" : "0 10px")};
   display: inline-flex;
   align-items: center;
   justify-content: center;
+  gap: ${(props) => (props.$detail ? "8px" : "6px")};
+  font-size: ${(props) => (props.$detail ? "15px" : "14px")};
+  font-weight: 600;
+  white-space: nowrap;
   cursor: pointer;
   transition: transform 0.12s ease;
+
+  span {
+    color: ${(props) => (props.$detail ? "var(--text)" : "var(--text-muted)")};
+  }
 
   &:active {
     transform: scale(0.94);
@@ -134,32 +154,11 @@ const buttonBase = `
   }
 `;
 
-// 누른 좋아요 하트만 강조색으로 칠한다.
-const LikeButton = styled.button<{ $active: boolean }>`
-  ${buttonBase}
-  min-width: 64px;
-  padding: 8px 14px 8px 12px;
-  gap: 6px;
-  font-size: 16px;
-  font-weight: 540;
-
-  svg {
-    color: ${(props) => (props.$active ? "var(--accent-magenta)" : "var(--text)")};
-  }
-`;
-
-const SaveButton = styled.button<{ $active: boolean }>`
-  ${buttonBase}
-  width: 42px;
-  background: ${(props) => (props.$active ? "var(--text)" : "var(--surface)")};
-  color: ${(props) => (props.$active ? "var(--surface)" : "var(--text)")};
-`;
-
 const ReactionError = styled.p`
-  border-radius: 8px;
-  background: var(--block-pink);
+  border-radius: 12px;
+  background: color-mix(in srgb, var(--danger) 12%, transparent);
+  color: var(--text);
   padding: 8px 12px;
   font-size: 13px;
-  font-weight: 480;
   line-height: 1.45;
 `;

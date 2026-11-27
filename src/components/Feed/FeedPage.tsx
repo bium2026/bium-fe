@@ -1,17 +1,18 @@
 /*
  * 냉장고 피드 화면이다. 주인이 공개한 냉장고를 최근에 만든 순서로 10개씩 보여 주고, 저장한 냉장고만 골라 볼 수 있다.
- * 맨 위 내 냉장고 카드에서 지금 보고 있는 냉장고를 피드에 공개하거나 숨기고, 피드에 어떻게 보이는지 늘 미리 본다.
+ * 오른쪽 내 냉장고 패널에서 지금 보고 있는 냉장고를 피드에 공개하거나 숨기고, 피드에 어떻게 보이는지 늘 미리 본다.
  * 그래서 전체 목록에서는 그 냉장고를 빼서 두 번 보이지 않게 한다.
  */
 import { useEffect, useRef, useState } from "react";
 import styled from "@emotion/styled";
+import { ChevronDown } from "lucide-react";
 import { useSearchParams } from "react-router";
 import { getFeed, type FeedFridge, type FeedReaction } from "../../api/feed";
 import { pickFridge, useFridgeStore } from "../../store/fridgeStore";
 import FeedCard from "./FeedCard";
 import { getFeedErrorMessage } from "./feedFormat";
 import MyFridgeCard from "./MyFridgeCard";
-import { Hero, OutlineButton, ScreenReaderText, Skeleton, StatusBox, Wrapper } from "./feedStyles";
+import { OutlineButton, PageTitle, ScreenReaderText, Skeleton, StatusBox, Wrapper } from "./feedStyles";
 
 type FeedTab = "all" | "saved";
 
@@ -36,19 +37,11 @@ function FeedPage() {
 
   return (
     <Wrapper>
-      <Hero>
-        <h1>냉장고 피드</h1>
-        <p>다른 사람들이 공개한 냉장고를 구경하고, 마음에 드는 냉장고에 좋아요를 누르거나 저장해 보세요.</p>
-      </Hero>
+      <PageTitle>냉장고 피드</PageTitle>
 
       <Layout>
-        {/* 좁은 화면에서는 내 냉장고가 피드 위에, 넓은 화면에서는 오른쪽에 붙어 따라온다. */}
-        <MineArea>
-          <MyFridgeCard onChange={() => setReloadKey((prev) => prev + 1)} />
-        </MineArea>
-
         <FeedArea>
-          <Tabs aria-label="피드 보기">
+          <Tabs role="group" aria-label="피드 보기">
             {tabs.map((item) => (
               <TabButton
                 key={item.id}
@@ -67,8 +60,14 @@ function FeedPage() {
             key={`${tab}-${reloadKey}`}
             saved={tab === "saved"}
             hiddenFridgeId={tab === "all" ? myFridgeId : null}
+            onShowAll={() => changeTab("all")}
           />
         </FeedArea>
+
+        {/* 넓은 화면에서는 오른쪽에 붙어 따라오고, 좁은 화면에서는 피드 아래로 내려간다. */}
+        <MineArea>
+          <MyFridgeCard onChange={() => setReloadKey((prev) => prev + 1)} />
+        </MineArea>
       </Layout>
     </Wrapper>
   );
@@ -87,9 +86,10 @@ type FeedListProps = {
   saved: boolean;
   // 내 냉장고 카드에서 이미 보여 주는 냉장고. 저장한 냉장고 탭에서는 직접 저장한 것이라 빼지 않는다.
   hiddenFridgeId: number | null;
+  onShowAll: () => void;
 };
 
-function FeedList({ saved, hiddenFridgeId }: FeedListProps) {
+function FeedList({ saved, hiddenFridgeId, onShowAll }: FeedListProps) {
   const [feed, setFeed] = useState<FeedState>({ status: "loading" });
   const [attempt, setAttempt] = useState(0);
   const [more, setMore] = useState<MoreState>({ status: "idle" });
@@ -210,14 +210,15 @@ function FeedList({ saved, hiddenFridgeId }: FeedListProps) {
       <ScreenReaderText role="status">{announcement}</ScreenReaderText>
       {isEmpty && saved && (
         <StatusBox>
-          <strong>저장한 냉장고가 없어요.</strong>
-          <p>전체 피드에서 마음에 드는 냉장고를 저장하면 여기에서 다시 볼 수 있어요.</p>
+          <p>저장한 냉장고가 없어요.</p>
+          <OutlineButton type="button" onClick={onShowAll}>
+            전체 피드 보기
+          </OutlineButton>
         </StatusBox>
       )}
       {isEmpty && !saved && (
         <StatusBox>
-          <strong>아직 다른 사람이 공개한 냉장고가 없어요.</strong>
-          <p>위에서 내 냉장고를 피드에 공개하면 다른 사람이 구경할 수 있어요.</p>
+          <p>아직 다른 사람이 공개한 냉장고가 없어요.</p>
         </StatusBox>
       )}
       {!isEmpty && (
@@ -237,6 +238,7 @@ function FeedList({ saved, hiddenFridgeId }: FeedListProps) {
         <MoreRow>
           <OutlineButton type="button" aria-disabled={more.status === "loading"} onClick={handleLoadMore}>
             {more.status === "loading" ? "불러오는 중" : more.status === "error" ? "다시 시도" : "더 보기"}
+            {more.status === "idle" && <ChevronDown size={16} aria-hidden="true" />}
           </OutlineButton>
         </MoreRow>
       )}
@@ -248,27 +250,26 @@ function FeedList({ saved, hiddenFridgeId }: FeedListProps) {
 const ListRegion = styled.div`
   display: grid;
   grid-template-columns: minmax(0, 1fr);
-  gap: 20px;
+  gap: 16px;
 
   &:focus {
     outline: none;
   }
 `;
 
-// 헤더가 두 줄이 되는 폭(1094px 이하)부터는 내 냉장고 카드가 헤더 밑으로 들어가지 않게 한 줄로 쌓는다.
+// 헤더가 두 줄이 되는 폭(1094px 이하)부터는 붙어 따라오는 패널이 헤더 밑으로 들어가지 않게 피드 아래로 내린다.
 const Layout = styled.div`
   display: grid;
   grid-template-columns: minmax(0, 1fr) 340px;
   grid-template-areas: "feed mine";
   align-items: start;
-  gap: 28px;
+  gap: 24px;
 
   @media (max-width: 1094px) {
     grid-template-columns: minmax(0, 1fr);
     grid-template-areas:
-      "mine"
-      "feed";
-    gap: 20px;
+      "feed"
+      "mine";
   }
 `;
 
@@ -286,7 +287,7 @@ const FeedArea = styled.div`
   grid-area: feed;
   display: grid;
   grid-template-columns: minmax(0, 1fr);
-  gap: 20px;
+  gap: 16px;
 `;
 
 const Tabs = styled.div`
@@ -295,20 +296,17 @@ const Tabs = styled.div`
   gap: 8px;
 `;
 
-// 식재료 도감의 카테고리 탭과 같은 모양이다.
+// 고른 탭만 주요 색으로 채운 알약이다.
 const TabButton = styled.button<{ $active: boolean }>`
-  min-height: 40px;
-  border: 1px solid ${(props) => (props.$active ? "var(--text)" : "var(--border)")};
-  border-radius: 50px;
-  background: ${(props) => (props.$active ? "var(--text)" : "var(--surface)")};
-  color: ${(props) => (props.$active ? "var(--surface)" : "var(--text)")};
-  padding: 8px 18px 10px;
-  font-size: 16px;
-  font-weight: 480;
+  min-height: 36px;
+  border: 1px solid ${(props) => (props.$active ? "var(--primary)" : "var(--border)")};
+  border-radius: 9999px;
+  background: ${(props) => (props.$active ? "var(--primary)" : "transparent")};
+  color: ${(props) => (props.$active ? "var(--on-primary)" : "var(--text)")};
+  padding: 0 16px;
+  font-size: 14px;
+  font-weight: ${(props) => (props.$active ? 700 : 500)};
   cursor: pointer;
-  transition:
-    background 0.18s ease,
-    color 0.18s ease;
 
   &:focus-visible {
     outline: 2px solid var(--text);
@@ -316,24 +314,24 @@ const TabButton = styled.button<{ $active: boolean }>`
   }
 `;
 
-// 카드가 380px보다 좁아지면 한 줄에 하나씩 놓는다.
+// 카드가 340px보다 좁아지면 한 줄에 하나씩 놓는다.
 const CardGrid = styled.div`
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(min(380px, 100%), 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(min(340px, 100%), 1fr));
   align-items: start;
-  gap: 20px;
+  gap: 16px;
 `;
 
 const MoreRow = styled.div`
+  padding-top: 8px;
   display: flex;
   justify-content: center;
 `;
 
 const MoreError = styled.p`
   justify-self: center;
-  border-radius: 8px;
-  background: var(--block-pink);
+  border-radius: 12px;
+  background: color-mix(in srgb, var(--danger) 12%, transparent);
   padding: 10px 14px;
   font-size: 14px;
-  font-weight: 480;
 `;

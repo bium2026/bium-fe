@@ -2,12 +2,10 @@
  * 피드 옆의 내 냉장고 카드다. 지금 보고 있는 냉장고를 피드에 공개하거나 숨기고,
  * 공개 여부와 상관없이 그 냉장고가 피드에 어떻게 보이는지(재료 수, 좋아요 수, 냉장고 칸) 늘 보여 준다.
  * 공개하면 다른 사용자가 재료와 주인 닉네임을 볼 수 있어서, 냉장고 주인만 공개 여부를 바꿀 수 있다.
- * 목록의 파스텔 카드와 구분되게 진한 남색 블록으로 칠한다.
  */
 import { useEffect, useId, useState } from "react";
 import styled from "@emotion/styled";
-import { lightTokens } from "../../styles/themeTokens";
-import { ArrowRight } from "lucide-react";
+import { ChevronRight } from "lucide-react";
 import { Link } from "react-router";
 import { ApiError } from "../../api/client";
 import { getFeedFridge, type FeedFridge } from "../../api/feed";
@@ -15,7 +13,7 @@ import { changeFridgeVisibility, type Fridge } from "../../api/fridge";
 import { pickFridge, useFridgeStore } from "../../store/fridgeStore";
 import FridgeShelves from "./FridgeShelves";
 import { getFeedErrorMessage } from "./feedFormat";
-import { Skeleton } from "./feedStyles";
+import { OutlineButton, Skeleton } from "./feedStyles";
 import { playSound } from "../../sound/soundEffects";
 
 type MyFridgeCardProps = {
@@ -40,14 +38,14 @@ function MyFridgeCard({ onChange }: MyFridgeCardProps) {
     if (list.status !== "error") return <Skeleton aria-hidden="true" $height={240} />;
     return (
       <Card aria-labelledby={titleId}>
-        <Eyebrow>내 냉장고</Eyebrow>
-        <TitleRow>
-          <h2 id={titleId}>냉장고 목록을 불러오지 못했어요.</h2>
-        </TitleRow>
-        <Note role="alert">잠시 후 다시 시도해 주세요. 목록을 불러오면 공개 여부를 바꿀 수 있어요.</Note>
-        <LightButton type="button" onClick={() => loadFridges()}>
+        <Title id={titleId}>내 냉장고</Title>
+        <Note role="alert">
+          <strong>냉장고 목록을 불러오지 못했어요.</strong>
+          잠시 후 다시 시도해 주세요. 목록을 불러오면 공개 여부를 바꿀 수 있어요.
+        </Note>
+        <SmallButton type="button" onClick={() => loadFridges()}>
           다시 시도
-        </LightButton>
+        </SmallButton>
       </Card>
     );
   }
@@ -56,11 +54,11 @@ function MyFridgeCard({ onChange }: MyFridgeCardProps) {
   if (!fridge) {
     return (
       <Card aria-labelledby={titleId}>
-        <Eyebrow>내 냉장고</Eyebrow>
-        <TitleRow>
-          <h2 id={titleId}>아직 속한 냉장고가 없어요.</h2>
-        </TitleRow>
-        <Note>헤더 오른쪽 냉장고 버튼에서 받은 초대 코드로 참여할 수 있어요.</Note>
+        <Title id={titleId}>내 냉장고</Title>
+        <Note>
+          <strong>아직 속한 냉장고가 없어요.</strong>
+          헤더 오른쪽 냉장고 버튼에서 받은 초대 코드로 참여할 수 있어요.
+        </Note>
       </Card>
     );
   }
@@ -100,34 +98,31 @@ function MyFridgeCard({ onChange }: MyFridgeCardProps) {
 
   return (
     <Card aria-labelledby={titleId}>
-      <Eyebrow>내 냉장고</Eyebrow>
-      <TitleRow>
-        <h2 id={titleId}>{fridge.name}</h2>
-        <StatusPill $public={fridge.isPublic}>{fridge.isPublic ? "공개 중" : "나만 보기"}</StatusPill>
-      </TitleRow>
+      <Title id={titleId}>내 냉장고</Title>
+      <NameRow>
+        <strong>{fridge.name}</strong>
+        <StatusPill $public={fridge.isPublic}>
+          <span aria-hidden="true" />
+          {fridge.isPublic ? "공개 중" : "나만 보기"}
+        </StatusPill>
+      </NameRow>
 
       {/* 공개 여부가 바뀌면 미리보기를 다시 불러와 바뀐 모습을 보여 준다. */}
       <MyFridgePreview key={`${fridge.id}-${fridge.isPublic}`} fridge={fridge} onFridgeRetry={loadFridges} />
 
       <Controls>
-        <ControlRow>
-          <Switch
-            type="button"
-            role="switch"
-            aria-checked={fridge.isPublic}
-            aria-disabled={isDisabled}
-            aria-describedby={descriptionId}
-            onClick={handleToggle}
-            $on={fridge.isPublic}
-          >
-            <span aria-hidden="true" className="track" />
-            {isSaving ? "바꾸는 중" : "피드에 공개"}
-          </Switch>
-          <LightLink to={`/feed/${fridge.id}`} aria-label={`${fridge.name} 구경하기`}>
-            {fridge.isPublic ? "보이는 모습" : "미리보기"}
-            <ArrowRight size={16} aria-hidden="true" />
-          </LightLink>
-        </ControlRow>
+        <Switch
+          type="button"
+          role="switch"
+          aria-checked={fridge.isPublic}
+          aria-disabled={isDisabled}
+          aria-describedby={descriptionId}
+          onClick={handleToggle}
+          $on={fridge.isPublic}
+        >
+          {isSaving ? "바꾸는 중" : "피드에 공개"}
+          <span aria-hidden="true" className="track" />
+        </Switch>
         <p id={descriptionId}>{description}</p>
       </Controls>
       {message && (
@@ -135,6 +130,10 @@ function MyFridgeCard({ onChange }: MyFridgeCardProps) {
           {message.text}
         </Feedback>
       )}
+      <PreviewLink to={`/feed/${fridge.id}`} aria-label={`${fridge.name} 구경하기`}>
+        {fridge.isPublic ? "보이는 모습" : "미리보기"}
+        <ChevronRight size={18} aria-hidden="true" />
+      </PreviewLink>
     </Card>
   );
 }
@@ -178,7 +177,7 @@ function MyFridgePreview({ fridge, onFridgeRetry }: { fridge: Fridge; onFridgeRe
     return (
       <PreviewError role="alert">
         <p>{preview.message}</p>
-        <LightButton
+        <SmallButton
           type="button"
           onClick={async () => {
             setPreview({ status: "loading" });
@@ -189,7 +188,7 @@ function MyFridgePreview({ fridge, onFridgeRetry }: { fridge: Fridge; onFridgeRe
           }}
         >
           다시 시도
-        </LightButton>
+        </SmallButton>
       </PreviewError>
     );
   }
@@ -208,229 +207,185 @@ function MyFridgePreview({ fridge, onFridgeRetry }: { fridge: Fridge; onFridgeRe
         </div>
         <div>
           <dt>3일 안에</dt>
-          <dd>{summary.expiringCount}</dd>
+          <dd className={summary.expiringCount > 0 ? "danger" : undefined}>{summary.expiringCount}</dd>
         </div>
       </Stats>
-      {/* 좁은 화면에서는 피드를 밀어내지 않게 냉장고 칸 그림을 빼고 숫자만 남긴다. 미리보기 링크로 볼 수 있다. */}
-      <ShelvesArea>
-        {summary.itemCount === 0 ? (
-          <EmptyFridge>아직 비어 있어요. 재료를 넣으면 여기에 보여요.</EmptyFridge>
-        ) : (
-          <FridgeShelves storages={summary.storages} compact />
-        )}
-      </ShelvesArea>
+      <FridgeShelves storages={summary.storages} label={summary.name} compact />
     </>
   );
 }
 
-// 남색 카드는 두 테마에서 같은 모습이다. 안쪽 선반 그림·버튼이 쓰는 토큰을 라이트 값으로 다시 건다.
 const Card = styled.section`
-  ${lightTokens}
-  border-radius: 24px;
-  background: var(--block-navy);
-  color: var(--surface);
-  padding: 24px;
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  background: var(--surface);
+  padding: 20px;
   display: grid;
   grid-template-columns: minmax(0, 1fr);
-  gap: 14px;
+  gap: 16px;
 
   @media (max-width: 760px) {
-    border-radius: 20px;
-    padding: 18px;
+    padding: 16px;
   }
 `;
 
-const Eyebrow = styled.p`
-  font-size: 13px;
-  font-weight: 540;
-  letter-spacing: 0.6px;
-  opacity: 0.75;
+const Title = styled.h2`
+  border-bottom: 1px solid var(--border);
+  padding-bottom: 14px;
+  font-size: 18px;
+  font-weight: 700;
+  letter-spacing: -0.3px;
 `;
 
-const TitleRow = styled.div`
+const NameRow = styled.div`
   display: flex;
   align-items: center;
-  flex-wrap: wrap;
-  gap: 8px 10px;
+  justify-content: space-between;
+  gap: 8px;
 
-  h2 {
+  strong {
     min-width: 0;
-    font-size: 24px;
-    line-height: 1.3;
+    font-size: 16px;
     font-weight: 700;
-    letter-spacing: -0.26px;
     overflow-wrap: anywhere;
   }
 `;
 
 const Note = styled.p`
+  display: grid;
+  gap: 4px;
   font-size: 14px;
-  font-weight: 330;
   line-height: 1.5;
-  opacity: 0.85;
+  color: var(--text-muted);
+
+  strong {
+    font-size: 15px;
+    font-weight: 600;
+    color: var(--text);
+  }
 `;
 
+// 공개 중이면 점을 성공 색으로, 나만 보기면 회색으로 칠한다.
 const StatusPill = styled.span<{ $public: boolean }>`
-  border-radius: 999px;
-  border: 1px solid ${(props) => (props.$public ? "var(--block-lime)" : "var(--surface)")};
-  background: ${(props) => (props.$public ? "var(--block-lime)" : "transparent")};
-  color: ${(props) => (props.$public ? "var(--text)" : "var(--surface)")};
-  padding: 3px 10px;
+  flex: none;
+  min-height: 26px;
+  border-radius: 9999px;
+  background: var(--surface-soft);
+  color: var(--text-muted);
+  padding: 0 10px;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
   font-size: 13px;
-  font-weight: 540;
+  font-weight: 600;
   white-space: nowrap;
+
+  span {
+    width: 6px;
+    height: 6px;
+    border-radius: 9999px;
+    background: ${(props) => (props.$public ? "var(--success)" : "var(--text-subtle)")};
+  }
 `;
 
 const Stats = styled.dl`
+  margin: 0;
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 8px;
 
   div {
-    border-radius: 14px;
-    background: color-mix(in srgb, var(--surface) 12%, transparent);
-    padding: 10px 12px;
+    border-radius: 12px;
+    background: var(--surface-soft);
+    padding: 12px;
     display: grid;
     gap: 2px;
   }
 
   dt {
-    font-size: 12px;
-    font-weight: 480;
-    opacity: 0.75;
+    font-size: 13px;
+    color: var(--text-muted);
   }
 
   dd {
     margin: 0;
     font-size: 22px;
     font-weight: 700;
+    letter-spacing: -0.4px;
+  }
+
+  dd.danger {
+    color: var(--danger);
   }
 
   @media (max-width: 760px) {
-    div {
-      padding: 8px 10px;
-    }
-
     dd {
       font-size: 18px;
     }
   }
 `;
 
-const ShelvesArea = styled.div`
-  display: grid;
-
-  @media (max-width: 760px) {
-    display: none;
-  }
-`;
-
-const EmptyFridge = styled.p`
-  min-height: 64px;
-  border: 1px dashed var(--surface);
-  border-radius: 16px;
-  padding: 12px;
-  display: grid;
-  place-items: center;
-  text-align: center;
+const SmallButton = styled(OutlineButton)`
+  width: fit-content;
+  min-height: 36px;
+  padding: 0 16px;
   font-size: 14px;
-  font-weight: 480;
-  opacity: 0.8;
-`;
-
-const lightControl = `
-  min-height: 42px;
-  border: 0;
-  border-radius: 999px;
-  background: var(--surface);
-  color: var(--text);
-  padding: 8px 18px;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 6px;
-  font-size: 15px;
-  font-weight: 480;
-  text-decoration: none;
-  cursor: pointer;
-
-  &:focus-visible {
-    outline: 2px solid var(--surface);
-    outline-offset: 2px;
-  }
-`;
-
-const LightLink = styled(Link)`
-  ${lightControl}
-  width: fit-content;
-`;
-
-const LightButton = styled.button`
-  ${lightControl}
-  width: fit-content;
 `;
 
 const Controls = styled.div`
-  border-top: 1px solid color-mix(in srgb, var(--surface) 20%, transparent);
-  padding-top: 14px;
+  border-top: 1px solid var(--border);
+  padding-top: 8px;
   display: grid;
-  gap: 8px;
+  gap: 4px;
 
   p {
-    font-size: 14px;
-    font-weight: 330;
+    font-size: 13px;
     line-height: 1.5;
-    opacity: 0.85;
+    color: var(--text-muted);
   }
 `;
 
-const ControlRow = styled.div`
+// 줄 전체가 눌리는 스위치다. 글자는 왼쪽, 손잡이가 움직이는 막대는 오른쪽에 둔다.
+const Switch = styled.button<{ $on: boolean }>`
+  width: 100%;
+  min-height: 44px;
+  border: 0;
+  background: transparent;
+  color: var(--text);
+  padding: 0;
   display: flex;
   align-items: center;
   justify-content: space-between;
-  flex-wrap: wrap;
-  gap: 8px;
-`;
-
-// 레시피 화면의 '임박 재료 우선 사용' 토글과 같은 모양을 남색 블록 위에 맞게 뒤집었다.
-const Switch = styled.button<{ $on: boolean }>`
-  min-height: 44px;
-  border: 1px solid color-mix(in srgb, var(--surface) 35%, transparent);
-  border-radius: 50px;
-  background: transparent;
-  color: var(--surface);
-  padding: 6px 16px 6px 6px;
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  font-size: 16px;
-  font-weight: 480;
-  white-space: nowrap;
+  gap: 12px;
+  font-size: 15px;
+  font-weight: 600;
+  text-align: left;
   cursor: pointer;
 
   .track {
-    width: 42px;
-    height: 24px;
-    border-radius: 999px;
-    background: ${(props) => (props.$on ? "var(--block-lime)" : "color-mix(in srgb, var(--surface) 30%, transparent)")};
+    width: 44px;
+    height: 26px;
+    flex: none;
+    border-radius: 9999px;
+    background: ${(props) => (props.$on ? "var(--success)" : "var(--text-subtle)")};
     position: relative;
     transition: background 0.24s ease;
   }
 
   .track::after {
     content: "";
-    width: 18px;
-    height: 18px;
+    width: 22px;
+    height: 22px;
     border-radius: 50%;
-    background: ${(props) => (props.$on ? "var(--block-navy)" : "var(--surface)")};
+    background: var(--surface);
     position: absolute;
-    top: 3px;
-    left: ${(props) => (props.$on ? "21px" : "3px")};
+    top: 2px;
+    left: ${(props) => (props.$on ? "20px" : "2px")};
     transition: left 0.24s ease;
   }
 
   &:focus-visible {
-    outline: 2px solid var(--surface);
+    outline: 2px solid var(--text);
     outline-offset: 2px;
   }
 
@@ -449,12 +404,32 @@ const Switch = styled.button<{ $on: boolean }>`
 
 const Feedback = styled.p<{ $error: boolean }>`
   border-radius: 12px;
-  background: ${(props) => (props.$error ? "var(--block-pink)" : "var(--block-mint)")};
+  background: color-mix(in srgb, ${(props) => (props.$error ? "var(--danger)" : "var(--success)")} 12%, transparent);
   color: var(--text);
   padding: 10px 14px;
   font-size: 14px;
-  font-weight: 480;
   line-height: 1.5;
+`;
+
+const PreviewLink = styled(Link)`
+  border-top: 1px solid var(--border);
+  padding-top: 14px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  color: var(--text);
+  font-size: 15px;
+  font-weight: 600;
+  text-decoration: none;
+
+  svg {
+    color: var(--text-subtle);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--text);
+    outline-offset: 2px;
+  }
 `;
 
 const PreviewError = styled.div`
@@ -462,4 +437,5 @@ const PreviewError = styled.div`
   justify-items: start;
   gap: 8px;
   font-size: 14px;
+  color: var(--text-muted);
 `;
