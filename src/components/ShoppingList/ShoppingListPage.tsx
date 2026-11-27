@@ -1,14 +1,15 @@
 /*
  * 장보기 목록 화면이다.
  * 헤더에서 고른 냉장고의 장보기 목록을 불러와 살 것과 산 것으로 나눠 보여 준다.
+ * 왼쪽 흰 패널에 살 것(담기 입력칸 포함)과 접을 수 있는 산 것을, 오른쪽 패널에 다음 구매 예상과 달력을 둔다.
  * 장보기 목록은 냉장고에 묶여 있어, 냉장고 멤버 누구나 같은 목록을 보고 담기·체크·빼기를 할 수 있다.
  * 체크와 빼기는 화면에 먼저 반영하고 서버 요청이 실패하면 되돌린다. 이미 빠졌거나 그사이 바뀐 재료면 목록을 새로 불러온다.
  * 담기와 이름 고치기는 서버에 저장된 뒤 응답으로 받은 재료로 바꾼다.
  */
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import { keyframes } from "@emotion/react";
 import styled from "@emotion/styled";
-import { Refrigerator, X } from "lucide-react";
+import { ChevronDown, X } from "lucide-react";
 import { ApiError, NETWORK_ERROR } from "../../api/client";
 import { getMyFridge } from "../../api/fridge";
 import type { Fridge } from "../../api/fridge";
@@ -87,6 +88,11 @@ function ShoppingListPage() {
   // 담기·체크·빼기 결과를 스크린 리더에 알려 준다. 화면에는 보이지 않는다.
   const [announcement, setAnnouncement] = useState("");
   const checkboxRefs = useRef(new Map<number, HTMLInputElement>());
+  const toBuyTitleId = useId();
+  const boughtListId = useId();
+  // 산 것은 다 산 뒤에야 다시 볼 일이 많아 접어 둘 수 있게 한다. 처음에는 펼쳐 둔다.
+  const [isBoughtOpen, setIsBoughtOpen] = useState(true);
+  const boughtToggleRef = useRef<HTMLButtonElement>(null);
   // 서로 다른 재료에서 동시에 다시 불러오면 늦게 온 이전 응답이 새 목록을 덮지 않게 요청마다 번호를 매긴다.
   const refreshIdRef = useRef(0);
 
@@ -176,7 +182,12 @@ function ShoppingListPage() {
     playSound(checked ? "toggleOn" : "toggleOff");
     // 체크하면 재료가 다른 묶음으로 옮겨 새로 그려져 포커스를 잃으므로, 옮긴 재료의 체크 상자로 돌려놓는다.
     // 마우스로 여러 재료를 이어서 체크할 때 화면이 산 것 쪽으로 튀지 않게 스크롤은 하지 않는다.
-    requestAnimationFrame(() => checkboxRefs.current.get(item.id)?.focus({ preventScroll: true }));
+    // 산 것을 접어 둬서 체크 상자가 그려지지 않으면 산 것 접기 버튼으로 옮긴다.
+    requestAnimationFrame(() => {
+      const checkbox = checkboxRefs.current.get(item.id);
+      if (checkbox) checkbox.focus({ preventScroll: true });
+      else boughtToggleRef.current?.focus({ preventScroll: true });
+    });
     try {
       const updated = await setShoppingListItemChecked(item.id, checked);
       updateItems((prev) => prev.map((prevItem) => (prevItem.id === item.id ? updated : prevItem)));
@@ -243,39 +254,48 @@ function ShoppingListPage() {
       return (
         <Board aria-busy="true">
           <ScreenReaderOnly role="status">장보기 목록을 불러오는 중이에요.</ScreenReaderOnly>
-          <Skeleton aria-hidden="true" />
-          <Skeleton aria-hidden="true" />
+          <ListSkeleton aria-hidden="true" />
+          <SideSkeleton aria-hidden="true" />
         </Board>
       );
     }
 
     if (page.status === "error") {
       return (
-        <StatusBox role="alert">
+        <StatusPanel role="alert">
           <strong>{page.isFridgeGone ? "이 냉장고의 장보기 목록을 볼 수 없어요." : "장보기 목록을 불러오지 못했어요."}</strong>
           <p>{page.message}</p>
           <OutlineButton type="button" onClick={handleRetry}>
             {page.isFridgeGone ? "냉장고 다시 불러오기" : "다시 시도"}
           </OutlineButton>
-        </StatusBox>
+        </StatusPanel>
       );
     }
 
     if (page.status === "noFridge") {
       return (
-        <StatusBox>
+        <StatusPanel>
           <strong>아직 속한 냉장고가 없어요.</strong>
           <p>헤더 오른쪽 냉장고 버튼에서 초대 코드로 참여할 수 있어요.</p>
-        </StatusBox>
+        </StatusPanel>
       );
     }
 
-    // 살 것 목록이 이 화면의 본업이라 먼저 두고, 달력은 옆(좁은 화면에서는 아래)에 둔다.
+    // 살 것 목록이 이 화면의 본업이라 먼저 두고, 다음 구매 예상과 달력은 옆(좁은 화면에서는 아래)에 둔다.
     return (
       <Board>
-        <Memo>
+        <ListPanel aria-labelledby={toBuyTitleId}>
+          <PanelHeader>
+            <h2 id={toBuyTitleId}>살 것</h2>
+            <Count>
+              {toBuy.length}
+              <ScreenReaderOnly as="span">개</ScreenReaderOnly>
+            </Count>
+          </PanelHeader>
+          <AddArea>
+            <ShoppingAddForm onAdd={handleAdd} />
+          </AddArea>
           <ShoppingSection
-            title="살 것"
             items={toBuy}
             emptyText={items.length === 0 ? "아직 담은 재료가 없어요" : "살 재료를 모두 샀어요"}
             pendingIds={pendingIds}
@@ -284,45 +304,65 @@ function ShoppingListPage() {
             onToggle={handleToggle}
             onRemove={handleRemove}
             onRename={handleRename}
-          >
-            <ShoppingAddForm onAdd={handleAdd} />
-          </ShoppingSection>
-          <ShoppingSection
-            title="산 것"
-            items={bought}
-            emptyText="체크한 재료가 여기로 옮겨져요"
-            pendingIds={pendingIds}
-            itemErrors={itemErrors}
-            checkboxRefs={checkboxRefs}
-            muted
-            onToggle={handleToggle}
-            onRemove={handleRemove}
-            onRename={handleRename}
           />
-        </Memo>
-        {/* 냉장고가 바뀌면 key로 새로 그려, 이전 냉장고의 일정과 늦게 온 응답이 남지 않게 한다. */}
-        <PurchaseCalendar key={page.fridge.id} fridgeId={page.fridge.id} />
+          {hasMarketPrice && <PriceNote>시세는 KAMIS 소매가 기준이라 실제 판매 가격과 다를 수 있어요.</PriceNote>}
+
+          <BoughtBar>
+            <FoldButton
+              ref={boughtToggleRef}
+              type="button"
+              aria-expanded={isBoughtOpen}
+              aria-controls={boughtListId}
+              $open={isBoughtOpen}
+              onClick={() => setIsBoughtOpen((prev) => !prev)}
+            >
+              <span>산 것</span>
+              <Count>
+                {bought.length}
+                <ScreenReaderOnly as="span">개</ScreenReaderOnly>
+              </Count>
+              <ChevronDown size={18} aria-hidden="true" />
+            </FoldButton>
+          </BoughtBar>
+          {isBoughtOpen && (
+            <div id={boughtListId}>
+              <ShoppingSection
+                items={bought}
+                emptyText="체크한 재료가 여기로 옮겨져요"
+                pendingIds={pendingIds}
+                itemErrors={itemErrors}
+                checkboxRefs={checkboxRefs}
+                muted
+                onToggle={handleToggle}
+                onRemove={handleRemove}
+                onRename={handleRename}
+              />
+            </div>
+          )}
+        </ListPanel>
+
+        <SidePanel aria-label="다음 구매">
+          {/* 냉장고가 바뀌면 key로 새로 그려, 이전 냉장고의 일정과 늦게 온 응답이 남지 않게 한다. */}
+          <PurchaseCalendar
+            key={page.fridge.id}
+            fridgeId={page.fridge.id}
+            toBuyNames={toBuy.map((item) => item.name)}
+            onAdd={handleAdd}
+          />
+        </SidePanel>
       </Board>
     );
   };
 
-  // 시세 안내는 두 묶음 모두에 붙이면 두 번 보이므로, 시세가 있는 재료가 하나라도 있을 때 한 번만 보여 준다.
-  const hasMarketPrice = items.some((item) => item.marketPrice !== null);
+  // 산 것은 시세를 보여 주지 않으므로, 살 것 중 시세가 있는 재료가 있을 때만 안내를 한 번 보여 준다.
+  const hasMarketPrice = toBuy.some((item) => item.marketPrice !== null);
 
   return (
     <Wrapper>
-      <Hero>
-        <HeroTitle>
-          <h1>장보기 목록</h1>
-          {page.status === "success" && (
-            <FridgeLine>
-              <Refrigerator size={16} aria-hidden="true" />
-              <strong>{page.fridge.name}</strong>
-            </FridgeLine>
-          )}
-        </HeroTitle>
+      <TitleRow>
+        <h1>장보기 목록</h1>
         {page.status === "success" && <ShoppingDayCard />}
-      </Hero>
+      </TitleRow>
 
       {notice && (
         <Notice role="status">
@@ -335,8 +375,6 @@ function ShoppingListPage() {
 
       {renderContent()}
 
-      {hasMarketPrice && <PriceNote>시세는 KAMIS 소매가 기준이라 실제 판매 가격과 다를 수 있어요.</PriceNote>}
-
       <ScreenReaderOnly role="status">{announcement}</ScreenReaderOnly>
     </Wrapper>
   );
@@ -344,71 +382,36 @@ function ShoppingListPage() {
 
 export default ShoppingListPage;
 
-const shimmer = keyframes`
-  from { background-position: 100% 0; }
-  to { background-position: -100% 0; }
+const pulse = keyframes`
+  from { opacity: 1; }
+  to { opacity: 0.5; }
 `;
 
 const Wrapper = styled.section`
+  max-width: 1120px;
+  margin: 0 auto;
   display: grid;
   gap: 24px;
 `;
 
-// 페이지에서 파스텔 블록은 이 머리 하나만 쓴다. 장보는 날도 여기에 함께 둬 색 상자가 겹겹이 쌓이지 않게 한다.
-const Hero = styled.header`
-  border-radius: 16px;
-  background: var(--block-lime);
-  padding: 24px 28px;
+// 제목은 색 상자 없이 흰 바탕 위 글자로 두고, 장보는 날은 같은 줄 오른쪽에 둔다.
+const TitleRow = styled.header`
   display: flex;
   flex-wrap: wrap;
-  align-items: flex-end;
+  align-items: center;
   justify-content: space-between;
-  gap: 16px 32px;
-
-  @media (max-width: 760px) {
-    border-radius: 0;
-    margin-inline: -12px;
-    padding: 20px;
-  }
-`;
-
-const HeroTitle = styled.div`
-  min-width: 0;
-  display: grid;
-  justify-items: start;
-  gap: 10px;
+  gap: 12px 16px;
 
   h1 {
-    font-size: clamp(26px, 4vw, 38px);
-    line-height: 1.16;
-    font-weight: 480;
-    letter-spacing: -0.26px;
-  }
-`;
-
-const FridgeLine = styled.div`
-  max-width: 100%;
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-
-  svg {
-    flex-shrink: 0;
-  }
-
-  strong {
-    min-width: 0;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-    font-size: 15px;
-    font-weight: 480;
+    font-size: 28px;
+    font-weight: 700;
+    line-height: 1.3;
+    letter-spacing: -0.6px;
   }
 `;
 
 const Notice = styled.div`
-  border: 1px solid var(--border);
-  border-radius: 8px;
+  border-radius: 12px;
   background: var(--surface-soft);
   padding: 8px 8px 8px 16px;
   display: flex;
@@ -416,7 +419,6 @@ const Notice = styled.div`
   justify-content: space-between;
   gap: 12px;
   font-size: 14px;
-  font-weight: 480;
   line-height: 1.5;
   word-break: keep-all;
 `;
@@ -426,66 +428,140 @@ const NoticeClose = styled.button`
   width: 36px;
   height: 36px;
   border: 0;
-  border-radius: 999px;
+  border-radius: 9999px;
   background: transparent;
+  color: var(--text-muted);
   display: grid;
   place-items: center;
   cursor: pointer;
 
   &:hover {
-    background: var(--surface);
+    background: var(--border);
+    color: var(--text);
   }
 `;
 
-// 달력 칸에 재료 이름이 보여야 해서 달력 쪽을 더 넓게 준다. 둘이 나란히 서기 좁으면 목록 먼저 위아래로 쌓는다.
+// 목록 패널이 남는 폭을 모두 쓰고 오른쪽 패널은 340px를 지킨다. 둘이 나란히 서기 좁으면 오른쪽 패널이 아래로 내려간다.
 const Board = styled.div`
-  display: grid;
-  grid-template-columns: minmax(0, 4fr) minmax(0, 8fr);
-  align-items: start;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
   gap: 24px;
 
-  @media (max-width: 1100px) {
-    grid-template-columns: minmax(0, 1fr);
+  @media (max-width: 760px) {
     gap: 16px;
   }
 `;
 
-// 살 것과 산 것을 한 장의 메모처럼 묶는다.
-const Memo = styled.div`
+const panelStyle = `
   min-width: 0;
   border: 1px solid var(--border);
   border-radius: 16px;
   background: var(--surface);
-  padding: 24px;
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  gap: 28px;
+`;
+
+const ListPanel = styled.section`
+  ${panelStyle}
+  flex: 999 1 480px;
+  padding: 8px 0;
+`;
+
+const SidePanel = styled.aside`
+  ${panelStyle}
+  flex: 1 1 340px;
+  padding: 8px 0 20px;
+`;
+
+const PanelHeader = styled.div`
+  padding: 16px 24px 12px;
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+
+  h2 {
+    font-size: 20px;
+    font-weight: 700;
+    letter-spacing: -0.3px;
+  }
+
+  > span {
+    font-size: 20px;
+  }
 
   @media (max-width: 760px) {
-    padding: 20px 16px;
+    padding-inline: 16px;
+  }
+`;
+
+const Count = styled.span`
+  font-weight: 700;
+  color: var(--text-subtle);
+`;
+
+const AddArea = styled.div`
+  padding: 0 24px 8px;
+
+  @media (max-width: 760px) {
+    padding-inline: 16px;
   }
 `;
 
 const PriceNote = styled.p`
-  font-size: 12px;
-  font-weight: 330;
+  padding: 4px 24px 12px;
+  font-size: 13px;
   line-height: 1.5;
+  color: var(--text-subtle);
   word-break: keep-all;
+
+  @media (max-width: 760px) {
+    padding-inline: 16px;
+  }
 `;
 
-const StatusBox = styled.div`
-  min-height: 220px;
-  border: 1px solid var(--border);
-  border-radius: 8px;
-  background: var(--surface-soft);
-  padding: 28px;
+const BoughtBar = styled.div`
+  margin-top: 8px;
+  border-top: 1px solid var(--border);
+  padding: 12px 16px 4px;
+
+  @media (max-width: 760px) {
+    padding-inline: 8px;
+  }
+`;
+
+const FoldButton = styled.button<{ $open: boolean }>`
+  height: 40px;
+  border: 0;
+  border-radius: 12px;
+  background: transparent;
+  color: var(--text);
+  padding: 0 8px;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 17px;
+  font-weight: 700;
+  cursor: pointer;
+
+  svg {
+    color: var(--text-subtle);
+    transform: rotate(${(props) => (props.$open ? "180deg" : "0deg")});
+  }
+
+  &:hover {
+    background: var(--surface-soft);
+  }
+`;
+
+// 오류·빈 상태는 회색 상자 대신 흰 패널 안에 글자 한 줄과 행동 버튼만 둔다.
+const StatusPanel = styled.div`
+  ${panelStyle}
+  padding: 24px;
   display: grid;
-  align-content: center;
   justify-items: start;
-  gap: 10px;
+  gap: 8px;
 
   strong {
-    font-size: 24px;
+    font-size: 18px;
     font-weight: 700;
     word-break: keep-all;
   }
@@ -494,29 +570,51 @@ const StatusBox = styled.div`
     max-width: 540px;
     font-size: 15px;
     line-height: 1.55;
+    color: var(--text-muted);
     word-break: keep-all;
+  }
+
+  @media (max-width: 760px) {
+    padding: 20px 16px;
   }
 `;
 
 const OutlineButton = styled.button`
-  margin-top: 6px;
-  min-height: 42px;
-  border: 1px solid var(--text);
-  border-radius: 999px;
-  background: var(--surface);
+  margin-top: 8px;
+  height: 44px;
+  border: 1px solid var(--border);
+  border-radius: 9999px;
+  background: transparent;
   color: var(--text);
-  padding: 10px 18px;
+  padding: 0 20px;
   font-size: 15px;
-  font-weight: 480;
+  font-weight: 600;
   cursor: pointer;
 `;
 
-const Skeleton = styled.div`
-  height: 280px;
+// 불러오는 동안 두 패널 자리를 같은 크기로 잡아 두어 다 불러온 뒤 화면이 덜 흔들리게 한다.
+const skeletonStyle = `
+  min-width: 0;
   border-radius: 16px;
-  background: linear-gradient(90deg, var(--surface-soft) 25%, var(--border-soft) 50%, var(--surface-soft) 75%);
-  background-size: 200% 100%;
-  animation: ${shimmer} 1.2s linear infinite;
+  background: var(--surface-soft);
+`;
+
+const ListSkeleton = styled.div`
+  ${skeletonStyle}
+  flex: 999 1 480px;
+  height: 420px;
+  animation: ${pulse} 0.9s ease-in-out infinite alternate;
+
+  @media (prefers-reduced-motion: reduce) {
+    animation: none;
+  }
+`;
+
+const SideSkeleton = styled.div`
+  ${skeletonStyle}
+  flex: 1 1 340px;
+  height: 520px;
+  animation: ${pulse} 0.9s ease-in-out infinite alternate;
 
   @media (prefers-reduced-motion: reduce) {
     animation: none;
