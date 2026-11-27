@@ -5,13 +5,14 @@
  */
 import type { FormEvent, ReactNode } from "react";
 import styled from "@emotion/styled";
-import { CircleAlert, CircleCheck } from "lucide-react";
+import { CircleAlert, CircleCheck, Clock } from "lucide-react";
 
 type AuthFormProps = {
   submitLabel: string;
   canSubmit: boolean;
   onSubmit: () => void;
-  notice?: string;
+  // success는 가입 완료처럼 끝난 일을, warning은 로그인 만료처럼 다시 해야 할 일을 알린다.
+  notice?: { tone: "success" | "warning"; text: string };
   error?: string;
   children: ReactNode;
 };
@@ -27,15 +28,19 @@ function AuthForm({ submitLabel, canSubmit, onSubmit, notice, error, children }:
     // 브라우저 기본 검증 말풍선 대신 각 입력 칸 아래에 직접 메시지를 보여 준다.
     <Form noValidate onSubmit={handleSubmit}>
       {notice && (
-        <FormMessage role="status" $tone="notice">
-          <CircleCheck size={16} aria-hidden="true" />
-          {notice}
+        <FormMessage role="status" $iconColor={notice.tone === "success" ? "var(--success)" : "var(--warning)"}>
+          {notice.tone === "success" ? (
+            <CircleCheck size={18} aria-hidden="true" />
+          ) : (
+            <Clock size={18} aria-hidden="true" />
+          )}
+          {notice.text}
         </FormMessage>
       )}
       {children}
       {error && (
-        <FormMessage role="alert" $tone="error">
-          <CircleAlert size={16} aria-hidden="true" />
+        <FormMessage role="alert" $iconColor="var(--danger)">
+          <CircleAlert size={18} aria-hidden="true" />
           {error}
         </FormMessage>
       )}
@@ -53,34 +58,36 @@ const Form = styled.form`
   gap: 16px;
 `;
 
-const FormMessage = styled.p<{ $tone: "notice" | "error" }>`
+// 색은 아이콘에만 쓰고 바탕은 회색 칸으로 둬서 안내와 오류가 화면에서 튀지 않게 한다.
+const FormMessage = styled.p<{ $iconColor: string }>`
   display: flex;
   align-items: flex-start;
-  gap: 6px;
-  border-radius: 8px;
-  background: ${(props) => (props.$tone === "error" ? "var(--block-pink)" : "var(--block-mint)")};
-  padding: 12px 14px;
-  font-size: 13px;
-  font-weight: 540;
+  gap: 8px;
+  border-radius: 12px;
+  background: var(--surface-soft);
+  padding: 12px 16px;
+  font-size: 14px;
+  font-weight: 500;
   line-height: 1.4;
   color: var(--text);
 
   svg {
     flex-shrink: 0;
     margin-top: 1px;
+    color: ${(props) => props.$iconColor};
   }
 `;
 
 const SubmitButton = styled.button`
   margin-top: 8px;
-  min-height: 48px;
+  height: 48px;
   border: 0;
-  border-radius: 50px;
-  background: var(--text);
-  color: var(--surface);
-  padding: 12px 18px;
-  font-size: 16px;
-  font-weight: 480;
+  border-radius: 9999px;
+  background: var(--primary);
+  color: var(--on-primary);
+  padding: 0 20px;
+  font-size: 15px;
+  font-weight: 600;
   cursor: pointer;
   transition: transform 0.12s ease;
 

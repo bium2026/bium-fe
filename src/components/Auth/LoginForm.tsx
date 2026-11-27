@@ -65,9 +65,9 @@ function LoginForm({ signedUpEmail }: LoginFormProps) {
       onSubmit={handleSubmit}
       notice={
         signedUpEmail
-          ? "회원가입이 완료되었어요. 로그인해 주세요."
+          ? { tone: "success", text: "회원가입이 완료되었어요. 로그인해 주세요." }
           : isExpired
-            ? "로그인이 만료됐어요. 다시 로그인해 주세요."
+            ? { tone: "warning", text: "로그인이 만료됐어요. 다시 로그인해 주세요." }
             : undefined
       }
       error={error}
