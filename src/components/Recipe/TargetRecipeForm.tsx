@@ -1,5 +1,5 @@
 /*
- * AI 레시피 화면 맨 위에서 만들고 싶은 음식 이름을 받아 레시피를 만드는 알약 모양 입력칸이다.
+ * AI 레시피 화면의 "먹고 싶은 음식으로 레시피 만들기" 카드 안에서 음식 이름을 받아 레시피를 만드는 입력칸과 버튼이다.
  * 만들면 레시피 상세 화면으로 보내고, 상세 화면이 냉장고에 없는 재료를 알려 준다.
  * 요청 상태는 스토어에 두어 다른 화면에 다녀와도 같은 요청을 다시 보내지 않는다.
  */
@@ -125,7 +125,7 @@ function TargetRecipeForm({ fridgeId, onFridgeRetry }: TargetRecipeFormProps) {
   return (
     <Section>
       <Form onSubmit={handleSubmit} noValidate aria-label="만들고 싶은 음식으로 레시피 만들기">
-        <Pill>
+        <InputBox>
           <Search size={20} aria-hidden="true" />
           <HiddenLabel htmlFor={inputId}>만들고 싶은 음식 이름</HiddenLabel>
           <Input
@@ -144,14 +144,7 @@ function TargetRecipeForm({ fridgeId, onFridgeRetry }: TargetRecipeFormProps) {
             readOnly={targetLoading !== null}
             aria-describedby={hintId}
           />
-          <SubmitButton
-            type="submit"
-            disabled={!isLoading && (fridgeId === null || !dishName)}
-            aria-disabled={isLoading || undefined}
-          >
-            {targetLoading ? "레시피 만드는 중" : isLoading ? "다른 냉장고 레시피 만드는 중" : "레시피 만들기"}
-          </SubmitButton>
-        </Pill>
+        </InputBox>
         <Hint id={hintId}>
           {inputMessage ? <strong role="status">{inputMessage}</strong> : null}
           {value.length > 0 && (
@@ -160,6 +153,13 @@ function TargetRecipeForm({ fridgeId, onFridgeRetry }: TargetRecipeFormProps) {
             </span>
           )}
         </Hint>
+        <SubmitButton
+          type="submit"
+          disabled={!isLoading && (fridgeId === null || !dishName)}
+          aria-disabled={isLoading || undefined}
+        >
+          {targetLoading ? "레시피 만드는 중" : isLoading ? "다른 냉장고 레시피 만드는 중" : "레시피 만들기"}
+        </SubmitButton>
       </Form>
 
       {targetLoading && (
@@ -207,44 +207,45 @@ function TargetRecipeForm({ fridgeId, onFridgeRetry }: TargetRecipeFormProps) {
 
 export default TargetRecipeForm;
 
-const Section = styled.section`
+// 카드 안에서 남은 높이를 채워, 옆 카드와 주요 버튼의 높이를 맞춘다.
+const Section = styled.div`
+  flex: 1;
   display: flex;
   flex-direction: column;
   gap: 12px;
 `;
 
 const Form = styled.form`
+  flex: 1;
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  gap: 8px;
 `;
 
-const Pill = styled.div`
-  height: 56px;
-  border-radius: 9999px;
+const InputBox = styled.div`
+  height: 52px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
   background: var(--surface-soft);
   color: var(--text-subtle);
-  padding: 0 6px 0 20px;
+  padding: 0 16px;
   display: flex;
   align-items: center;
   gap: 10px;
+  transition: border-color 0.16s ease;
 
-  /* 입력칸만 테두리를 그리면 알약 안에서 어색해서 알약 전체에 포커스 테두리를 그린다. */
+  /* 입력칸만 테두리를 그리면 상자 안에서 어색해서 상자 전체에 포커스 테두리를 그린다. */
   &:has(input:focus-visible) {
-    outline: 2px solid var(--text);
-    outline-offset: 2px;
+    border-color: var(--text);
+    outline: 1px solid var(--text);
   }
 
   > svg {
     flex: none;
   }
 
-  @media (max-width: 760px) {
-    padding-left: 16px;
-
-    > svg {
-      display: none;
-    }
+  @media (prefers-reduced-motion: reduce) {
+    transition: none;
   }
 `;
 
@@ -279,32 +280,46 @@ const Input = styled.input`
   }
 `;
 
+// 막혀 있을 때도 버튼 모양이 보이도록 흐리게 하지 않고 바탕을 옅게 섞는다. 냉장고 추천 버튼과 같은 모양이다.
 const SubmitButton = styled.button`
-  flex: none;
-  height: 44px;
+  margin-top: auto;
+  width: 100%;
+  height: 52px;
   border: 0;
   border-radius: 9999px;
   background: var(--primary);
   color: var(--on-primary);
   padding: 0 20px;
-  font-size: 15px;
-  font-weight: 600;
+  font-size: 16px;
+  font-weight: 700;
   white-space: nowrap;
   cursor: pointer;
+  transition: transform 0.12s ease;
 
+  &:not(:disabled):not([aria-disabled="true"]):active {
+    transform: scale(0.98);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--text);
+    outline-offset: 3px;
+  }
+
+  /* 음식 이름을 적기 전에는 회색 칸으로 조용히 두고, 적으면 검은 주요 버튼으로 바뀐다. */
   &:disabled,
   &[aria-disabled="true"] {
     cursor: not-allowed;
-    opacity: 0.5;
+    background: var(--surface-soft);
+    color: var(--text-subtle);
   }
 
-  @media (max-width: 760px) {
-    padding: 0 16px;
+  @media (prefers-reduced-motion: reduce) {
+    transition: none;
   }
 `;
 
 const Hint = styled.p`
-  padding: 0 20px;
+  padding: 0 4px;
   display: flex;
   justify-content: flex-end;
   gap: 8px;

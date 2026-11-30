@@ -1,11 +1,13 @@
 /*
  * 냉장고 재료로 AI 레시피를 추천받는 화면이다.
- * 내 냉장고를 불러온 뒤 만들고 싶은 음식 입력칸, 곧 먹어야 할 재료, 이 냉장고의 레시피 목록을 차례로 보여 준다.
+ * 내 냉장고를 불러온 뒤 맨 위에 두 가지 주요 행동(냉장고 재료로 추천받기, 먹고 싶은 음식으로 레시피 만들기)을 나란히 두고,
+ * 그 아래 이 냉장고의 레시피 목록을 보여 준다.
  * 레시피 목록은 서버에서 최신순으로 받아, 추천받은 레시피와 만들고 싶은 음식 레시피를 다른 기기·멤버도 함께 본다.
  */
 import { useEffect, useId, useState } from "react";
 import styled from "@emotion/styled";
-import { CircleAlert, RefreshCw } from "lucide-react";
+import { keyframes } from "@emotion/react";
+import { ChefHat, CircleAlert, LoaderCircle, RefreshCw, Sparkles } from "lucide-react";
 import { Link } from "react-router";
 import { ApiError } from "../../api/client";
 import { getMyFridge } from "../../api/fridge";
@@ -43,6 +45,8 @@ function getErrorInfo(error: unknown) {
 function RecipePage() {
   const resultTitleId = useId();
   const urgentLabelId = useId();
+  const recommendTitleId = useId();
+  const targetTitleId = useId();
   const [fridge, setFridge] = useState<FridgeState>({ status: "loading" });
   const [fridgeAttempt, setFridgeAttempt] = useState(0);
   const [prioritizeUrgent, setPrioritizeUrgent] = useState(true);
@@ -202,43 +206,51 @@ function RecipePage() {
         )}
       </TitleRow>
 
-      <TargetRecipeForm fridgeId={fridgeId} onFridgeRetry={reloadFridge} />
+      <ActionGrid>
+        <ActionCard aria-labelledby={recommendTitleId}>
+          <CardHead>
+            <CardIcon $tone="lime" aria-hidden="true">
+              <Sparkles size={20} />
+            </CardIcon>
+            <div>
+              <CardTitle id={recommendTitleId}>냉장고 재료로 추천받기</CardTitle>
+              <CardHint>지금 있는 재료로 만들 수 있는 레시피를 골라 드려요.</CardHint>
+            </div>
+          </CardHead>
 
-      <UrgentRow>
-        <UrgentLabel id={urgentLabelId}>곧 먹어야 할 재료</UrgentLabel>
-        {fridgeId !== null ? (
-          <UrgentIngredientList
-            view={itemsView}
-            labelId={urgentLabelId}
-            onReload={reloadItems}
-            onFridgeRetry={reloadFridge}
-          />
-        ) : (
-          <UrgentEmpty>
-            {fridge.status === "loading" ? "곧 먹어야 할 재료를 불러오는 중이에요." : "냉장고 정보가 없어요."}
-          </UrgentEmpty>
-        )}
-        <ToggleLabel>
-          <ToggleInput
-            type="checkbox"
-            role="switch"
-            checked={prioritizeUrgent}
-            onChange={(event) => setPrioritizeUrgent(event.target.checked)}
-          />
-          <ToggleTrack aria-hidden="true" $on={prioritizeUrgent} />
-          곧 먹어야 할 재료 먼저
-        </ToggleLabel>
-      </UrgentRow>
+          <UrgentBlock>
+            <UrgentLabel id={urgentLabelId}>곧 먹어야 할 재료</UrgentLabel>
+            {fridgeId !== null ? (
+              <UrgentIngredientList
+                view={itemsView}
+                labelId={urgentLabelId}
+                onReload={reloadItems}
+                onFridgeRetry={reloadFridge}
+              />
+            ) : (
+              <UrgentEmpty>
+                {fridge.status === "loading" ? "곧 먹어야 할 재료를 불러오는 중이에요." : "냉장고 정보가 없어요."}
+              </UrgentEmpty>
+            )}
+          </UrgentBlock>
 
-      <ResultPanel aria-labelledby={resultTitleId}>
-        <PanelHeader>
-          <PanelTitle>
-            <h2 id={resultTitleId}>레시피 목록</h2>
-            {/* 다음 페이지가 남아 있으면 받은 개수가 전체 개수가 아니라서 세지 않는다. */}
-            {!isLoading && recipes.length > 0 && nextCursor === null && <span>{recipes.length}개</span>}
-          </PanelTitle>
+          <ToggleLabel>
+            <ToggleInput
+              type="checkbox"
+              role="switch"
+              checked={prioritizeUrgent}
+              onChange={(event) => setPrioritizeUrgent(event.target.checked)}
+            />
+            <ToggleTrack aria-hidden="true" $on={prioritizeUrgent} />
+            곧 먹어야 할 재료 먼저
+          </ToggleLabel>
+
           <GenerateButton type="button" onClick={handleGenerate} disabled={fridgeId === null || isGenerating}>
-            <RefreshCw size={14} aria-hidden="true" />
+            {isGeneratingHere ? (
+              <Spinner size={18} aria-hidden="true" />
+            ) : (
+              <RefreshCw size={18} aria-hidden="true" />
+            )}
             {isGeneratingHere
               ? "추천 생성 중"
               : isGenerating
@@ -247,6 +259,51 @@ function RecipePage() {
                   ? "새로 추천받기"
                   : "추천받기"}
           </GenerateButton>
+
+          {recommendError && (
+            <CardStatus role="alert">
+              <strong>
+                <CircleAlert size={16} aria-hidden="true" />
+                레시피를 추천하지 못했어요.
+              </strong>
+              <p>{recommendError.message}</p>
+              {recommendError.code === "NO_USABLE_INGREDIENT" ? (
+                <RetryLink to="/fridge">냉장고 확인하기</RetryLink>
+              ) : recommendError.code === "FRIDGE_NOT_FOUND" ? (
+                // 화면을 연 뒤 냉장고에서 나가졌으면 같은 fridgeId로는 계속 실패해서 냉장고부터 다시 불러온다.
+                <RetryButton type="button" onClick={handleFridgeRetry}>
+                  냉장고 다시 불러오기
+                </RetryButton>
+              ) : (
+                <RetryButton type="button" onClick={handleGenerate}>
+                  다시 시도
+                </RetryButton>
+              )}
+            </CardStatus>
+          )}
+        </ActionCard>
+
+        <ActionCard aria-labelledby={targetTitleId}>
+          <CardHead>
+            <CardIcon $tone="lilac" aria-hidden="true">
+              <ChefHat size={20} />
+            </CardIcon>
+            <div>
+              <CardTitle id={targetTitleId}>먹고 싶은 음식으로 레시피 만들기</CardTitle>
+              <CardHint>음식 이름을 적으면 냉장고 재료와 비교해 레시피를 만들어 드려요.</CardHint>
+            </div>
+          </CardHead>
+          <TargetRecipeForm fridgeId={fridgeId} onFridgeRetry={reloadFridge} />
+        </ActionCard>
+      </ActionGrid>
+
+      <ResultPanel aria-labelledby={resultTitleId}>
+        <PanelHeader>
+          <PanelTitle>
+            <h2 id={resultTitleId}>레시피 목록</h2>
+            {/* 다음 페이지가 남아 있으면 받은 개수가 전체 개수가 아니라서 세지 않는다. */}
+            {!isLoading && recipes.length > 0 && nextCursor === null && <span>{recipes.length}개</span>}
+          </PanelTitle>
         </PanelHeader>
 
         {fridge.status === "error" && (
@@ -281,30 +338,8 @@ function RecipePage() {
           </StatusLine>
         )}
 
-        {recommendError && (
-          <StatusLine role="alert">
-            <strong>
-              <CircleAlert size={16} aria-hidden="true" />
-              레시피를 추천하지 못했어요.
-            </strong>
-            <p>{recommendError.message}</p>
-            {recommendError.code === "NO_USABLE_INGREDIENT" ? (
-              <RetryLink to="/fridge">냉장고 확인하기</RetryLink>
-            ) : recommendError.code === "FRIDGE_NOT_FOUND" ? (
-              // 화면을 연 뒤 냉장고에서 나가졌으면 같은 fridgeId로는 계속 실패해서 냉장고부터 다시 불러온다.
-              <RetryButton type="button" onClick={handleFridgeRetry}>
-                냉장고 다시 불러오기
-              </RetryButton>
-            ) : (
-              <RetryButton type="button" onClick={handleGenerate}>
-                다시 시도
-              </RetryButton>
-            )}
-          </StatusLine>
-        )}
-
         {/* 받은 레시피를 모두 지워도 다음 페이지가 남아 있으면 빈 목록이 아니다. */}
-        {shownList?.status === "success" && !isGeneratingHere && !recommendError && recipes.length === 0 && nextCursor === null && (
+        {shownList?.status === "success" && !isGeneratingHere && recipes.length === 0 && nextCursor === null && (
           <EmptyLine>아직 레시피가 없어요. 추천받기를 누르거나 만들고 싶은 음식을 입력해 보세요.</EmptyLine>
         )}
 
@@ -357,11 +392,89 @@ const FridgeMeta = styled.span`
   color: var(--text-subtle);
 `;
 
-const UrgentRow = styled.div`
+// 이 화면의 두 가지 주요 행동. 큰 화면에서는 나란히, 760px 이하에서는 위아래로 쌓는다.
+const ActionGrid = styled.div`
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+
+  @media (max-width: 760px) {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 12px;
+  }
+`;
+
+const ActionCard = styled.section`
+  min-width: 0;
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  background: var(--surface);
+  padding: 24px;
   display: flex;
-  flex-wrap: wrap;
+  flex-direction: column;
+  gap: 20px;
+
+  @media (max-width: 760px) {
+    padding: 20px;
+    gap: 16px;
+  }
+`;
+
+const CardHead = styled.div`
+  display: flex;
+  align-items: flex-start;
+  gap: 14px;
+
+  > div {
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+`;
+
+// 파스텔은 작은 타일에만 쓴다(DESIGN.md 원칙 6).
+const CardIcon = styled.span<{ $tone: "lime" | "lilac" }>`
+  flex: none;
+  width: 44px;
+  height: 44px;
+  border-radius: 12px;
+  background: ${(props) => (props.$tone === "lime" ? "var(--block-lime)" : "var(--block-lilac)")};
+  color: var(--text);
+  display: inline-flex;
   align-items: center;
-  gap: 12px 16px;
+  justify-content: center;
+`;
+
+const CardTitle = styled.h2`
+  font-size: 20px;
+  font-weight: 700;
+  letter-spacing: -0.4px;
+  line-height: 1.35;
+  word-break: keep-all;
+
+  @media (max-width: 760px) {
+    font-size: 18px;
+  }
+`;
+
+const CardHint = styled.p`
+  font-size: 14px;
+  line-height: 1.5;
+  color: var(--text-subtle);
+  word-break: keep-all;
+`;
+
+const UrgentBlock = styled.div`
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+
+  /* 칩 줄과 안내 문구는 가로 줄에 맞춘 flex-basis를 가지고 있어 세로로 쌓을 때는 풀어 준다. */
+  > ul,
+  > p {
+    flex: none;
+  }
 `;
 
 const UrgentLabel = styled.span`
@@ -371,14 +484,13 @@ const UrgentLabel = styled.span`
 `;
 
 const UrgentEmpty = styled.p`
-  flex: 1 1 420px;
-  min-width: 0;
   font-size: 14px;
   color: var(--text-subtle);
 `;
 
 const ToggleLabel = styled.label`
   position: relative;
+  align-self: flex-start;
   display: inline-flex;
   align-items: center;
   gap: 8px;
@@ -469,24 +581,82 @@ const PanelTitle = styled.div`
   }
 `;
 
+// 카드의 주요 버튼. 막혀 있을 때도 버튼 모양이 보이도록 흐리게 하지 않고 바탕을 옅게 섞는다.
 const GenerateButton = styled.button`
-  height: 36px;
+  margin-top: auto;
+  width: 100%;
+  height: 52px;
   border: 0;
   border-radius: 9999px;
-  background: var(--surface-soft);
-  color: var(--text);
-  padding: 0 14px;
+  background: var(--primary);
+  color: var(--on-primary);
+  padding: 0 20px;
   display: inline-flex;
   align-items: center;
-  gap: 6px;
-  font-size: 14px;
-  font-weight: 600;
+  justify-content: center;
+  gap: 8px;
+  font-size: 16px;
+  font-weight: 700;
   white-space: nowrap;
   cursor: pointer;
+  transition: transform 0.12s ease;
+
+  &:not(:disabled):active {
+    transform: scale(0.98);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--text);
+    outline-offset: 3px;
+  }
 
   &:disabled {
-    cursor: default;
-    opacity: 0.5;
+    cursor: not-allowed;
+    background: color-mix(in srgb, var(--primary) 50%, var(--surface));
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    transition: none;
+  }
+`;
+
+const spin = keyframes`
+  to { transform: rotate(360deg); }
+`;
+
+const Spinner = styled(LoaderCircle)`
+  flex: none;
+  animation: ${spin} 1s linear infinite;
+
+  @media (prefers-reduced-motion: reduce) {
+    animation: none;
+  }
+`;
+
+// 추천 오류는 버튼 바로 아래에서 알려 준다.
+const CardStatus = styled.div`
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+
+  strong {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 15px;
+    font-weight: 700;
+  }
+
+  svg {
+    flex: none;
+    color: var(--danger);
+  }
+
+  p {
+    font-size: 14px;
+    line-height: 1.5;
+    color: var(--text-muted);
   }
 `;
 
