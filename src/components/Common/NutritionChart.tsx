@@ -24,9 +24,9 @@ type Macro = {
 };
 
 const MACROS: Omit<Macro, "grams">[] = [
-  { key: "carbohydrate", label: "탄수화물", kcalPerGram: 4, color: "var(--block-coral)" },
-  { key: "protein", label: "단백질", kcalPerGram: 4, color: "var(--block-lilac)" },
-  { key: "fat", label: "지방", kcalPerGram: 9, color: "var(--block-lime)" },
+  { key: "carbohydrate", label: "탄수화물", kcalPerGram: 4, color: "var(--chart-carbohydrate)" },
+  { key: "protein", label: "단백질", kcalPerGram: 4, color: "var(--chart-protein)" },
+  { key: "fat", label: "지방", kcalPerGram: 9, color: "var(--chart-fat)" },
 ];
 
 const EMPTY = "-";
@@ -315,6 +315,7 @@ const Percent = styled.span`
 `;
 
 const Note = styled.p`
-  font-size: 12px;
+  font-size: 13px;
+  color: var(--text-muted);
   text-align: center;
 `;

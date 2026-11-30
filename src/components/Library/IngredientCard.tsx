@@ -382,7 +382,7 @@ const BasicBadge = styled.span`
 const Meta = styled.span`
   font-size: 13px;
   line-height: 1.4;
-  color: var(--text-subtle);
+  color: var(--text-muted);
   overflow-wrap: anywhere;
 `;
 

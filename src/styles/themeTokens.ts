@@ -38,6 +38,10 @@ export const lightTokens = css`
   --block-coral: #f3c9b6;
   --block-navy: #1f1d3d;
   --accent-magenta: #ff3d8b;
+  /* 영양 도넛 차트(NutritionChart)의 탄수화물·단백질·지방 조각. 라이트는 파스텔을 그대로 쓴다 */
+  --chart-carbohydrate: #f3c9b6;
+  --chart-protein: #c5b0f4;
+  --chart-fat: #dceeb1;
   --shadow-sm: 0 4px 16px rgba(0, 0, 0, 0.06);
   --shadow-md: 0 18px 38px rgba(0, 0, 0, 0.09);
   --selection: rgba(26, 28, 32, 0.12);
@@ -102,6 +106,10 @@ export const darkTokens = css`
   --block-coral: #55392e;
   --block-navy: #29274f;
   --accent-magenta: #ff5f9e;
+  /* 다크의 --block-* 는 바탕과 밝기가 비슷해 도넛 조각이 묻히므로, 같은 색 이름의 밝은 톤으로 따로 둔다 */
+  --chart-carbohydrate: #ec9a7c;
+  --chart-protein: #a792ee;
+  --chart-fat: #b2cf72;
   --shadow-sm: 0 0 0 1px rgba(255, 255, 255, 0.03), 0 4px 14px rgba(0, 0, 0, 0.32);
   --shadow-md: 0 0 0 1px rgba(255, 255, 255, 0.04), 0 16px 36px rgba(0, 0, 0, 0.44);
   --selection: rgba(236, 238, 241, 0.2);

@@ -337,7 +337,7 @@ const Badge = styled.span<MotionProps>`
   background: ${(props) => badgeBackground[props.$freshness]};
   color: ${(props) => (props.$freshness === "expired" ? "var(--surface)" : "var(--text)")};
   padding: 2px 6px;
-  font-size: 10px;
+  font-size: 11px;
   font-weight: 700;
   line-height: 1.2;
   white-space: nowrap;
@@ -345,7 +345,7 @@ const Badge = styled.span<MotionProps>`
 
   @media (max-width: 760px) {
     padding: 1px 5px;
-    font-size: 9px;
+    font-size: 10px;
   }
 `;
 

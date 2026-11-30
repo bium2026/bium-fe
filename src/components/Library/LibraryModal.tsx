@@ -224,7 +224,7 @@ const Header = styled.div`
 
 const Heading = styled.h2`
   font-size: 24px;
-  font-weight: 540;
+  font-weight: 700;
   letter-spacing: -0.26px;
 
   @media (max-width: 760px) {
@@ -257,7 +257,7 @@ const Input = styled.input<{ $invalid: boolean }>`
   width: 100%;
   min-height: 48px;
   border: 1px solid ${(props) => (props.$invalid ? "var(--block-pink)" : "var(--border)")};
-  border-radius: 8px;
+  border-radius: 12px;
   padding: 12px 14px;
   font-size: 16px;
   color: var(--text);
@@ -275,7 +275,7 @@ const Message = styled.p<{ $error: boolean }>`
   align-items: flex-start;
   gap: 4px;
   font-size: 13px;
-  font-weight: ${(props) => (props.$error ? 540 : 330)};
+  font-weight: ${(props) => (props.$error ? 540 : 400)};
   line-height: 1.4;
   color: var(--text-muted);
   word-break: keep-all;

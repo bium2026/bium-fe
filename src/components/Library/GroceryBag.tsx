@@ -139,7 +139,7 @@ const Count = styled.span`
 const Message = styled.p`
   font-size: 15px;
   line-height: 1.5;
-  color: var(--text-subtle);
+  color: var(--text-muted);
   word-break: keep-all;
 `;
 
@@ -216,7 +216,7 @@ const ItemText = styled.div`
 
   span {
     font-size: 13px;
-    color: var(--text-subtle);
+    color: var(--text-muted);
   }
 `;
 

@@ -124,9 +124,10 @@ const Panel = styled.aside`
   position: sticky;
   top: 80px;
   width: 100%;
-  border-radius: 24px;
+  border-radius: 16px;
   border: 1px solid var(--border);
-  background: var(--block-cream);
+  background: var(--surface);
+  box-shadow: var(--shadow-sm);
   padding: 20px;
   display: grid;
   gap: 12px;
@@ -148,8 +149,8 @@ const Title = styled.h2`
   display: inline-flex;
   align-items: center;
   gap: 8px;
-  font-size: 20px;
-  font-weight: 540;
+  font-size: 18px;
+  font-weight: 700;
   letter-spacing: -0.14px;
   white-space: nowrap;
 `;
@@ -159,25 +160,32 @@ const CloseButton = styled.button`
   height: 36px;
   border: 0;
   border-radius: 999px;
-  background: var(--surface);
+  background: transparent;
+  color: var(--text-muted);
   display: grid;
   place-items: center;
   cursor: pointer;
+
+  &:hover {
+    background: var(--surface-soft);
+    color: var(--text);
+  }
 `;
 
 const Description = styled.p`
   font-size: 14px;
-  font-weight: 330;
+  font-weight: 400;
+  color: var(--text-muted);
   line-height: 1.45;
   word-break: keep-all;
 `;
 
 const Message = styled.p`
   border-radius: 8px;
-  background: var(--surface);
+  background: var(--surface-soft);
   padding: 18px;
   font-size: 14px;
-  font-weight: 330;
+  font-weight: 400;
   line-height: 1.55;
   word-break: keep-all;
 
@@ -188,13 +196,13 @@ const Message = styled.p`
 
 const ErrorBox = styled.div`
   border-radius: 8px;
-  background: var(--surface);
+  background: var(--surface-soft);
   padding: 18px;
   display: grid;
   justify-items: start;
   gap: 10px;
   font-size: 14px;
-  font-weight: 330;
+  font-weight: 400;
   line-height: 1.55;
 `;
 
@@ -251,25 +259,30 @@ const ItemText = styled.div`
   }
 
   span {
-    font-size: 12px;
-    font-weight: 330;
+    font-size: 13px;
+    font-weight: 400;
+    color: var(--text-muted);
   }
 `;
 
 const PutButton = styled.button`
   min-height: 36px;
   border: 0;
-  border-radius: 50px;
-  background: var(--text);
-  color: var(--surface);
+  border-radius: 9999px;
+  background: var(--surface-soft);
+  color: var(--text);
   padding: 0 14px;
-  font-size: 13px;
-  font-weight: 480;
+  font-size: 14px;
+  font-weight: 600;
   white-space: nowrap;
   cursor: pointer;
 
+  &:hover:not(:disabled) {
+    background: var(--border);
+  }
+
   &:disabled {
     cursor: not-allowed;
-    opacity: 0.3;
+    opacity: 0.4;
   }
 `;
