@@ -12,6 +12,7 @@ import AccountMenu from "./AccountMenu";
 import FridgeSwitcher from "./FridgeSwitcher";
 import SoundToggle from "./SoundToggle";
 import ThemeToggle from "./ThemeToggle";
+import BiumLogo from "../Common/BiumLogo";
 
 const menus = [
   { to: "/fridge", label: "내 냉장고", icon: Refrigerator },
@@ -40,7 +41,7 @@ function AppHeader() {
   return (
     <Header>
       <Brand to="/fridge" aria-label="Bium 홈, 내 냉장고로 이동">
-        <LogoMark aria-hidden="true">B</LogoMark>
+        <BiumLogo size={26} />
         <BrandName>Bium</BrandName>
       </Brand>
 
@@ -123,19 +124,6 @@ const Brand = styled(Link)`
     outline: 2px solid var(--text);
     outline-offset: 2px;
   }
-`;
-
-const LogoMark = styled.span`
-  width: 23px;
-  height: 23px;
-  border-radius: 999px;
-  background: var(--text);
-  color: var(--surface);
-  display: grid;
-  place-items: center;
-  font-size: 11px;
-  font-weight: 700;
-  line-height: 1;
 `;
 
 const BrandName = styled.span`

@@ -10,6 +10,7 @@ import { BookOpen, Bot, Refrigerator } from "lucide-react";
 import { useAuthStore } from "../../store/authStore";
 import LoginForm from "./LoginForm";
 import SignupForm from "./SignupForm";
+import BiumLogo from "../Common/BiumLogo";
 
 type AuthMode = "login" | "signup";
 
@@ -70,7 +71,7 @@ function AuthPage() {
     <>
       <LogoBar>
         <Brand>
-          <LogoMark aria-hidden="true">B</LogoMark>
+          <BiumLogo size={30} />
           <BrandName>Bium</BrandName>
         </Brand>
       </LogoBar>
@@ -155,19 +156,6 @@ const Brand = styled.div`
   align-items: center;
   gap: 8px;
   color: var(--text);
-`;
-
-const LogoMark = styled.span`
-  width: 28px;
-  height: 28px;
-  border-radius: 9999px;
-  background: var(--primary);
-  color: var(--on-primary);
-  display: grid;
-  place-items: center;
-  font-size: 13px;
-  font-weight: 800;
-  line-height: 1;
 `;
 
 const BrandName = styled.span`
