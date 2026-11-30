@@ -41,6 +41,8 @@ export const lightTokens = css`
   --shadow-sm: 0 4px 16px rgba(0, 0, 0, 0.06);
   --shadow-md: 0 18px 38px rgba(0, 0, 0, 0.09);
   --selection: rgba(26, 28, 32, 0.12);
+  /* 모달 뒤를 덮는 막. 글자색(#1a1c20)을 55% 비치게 한 값이다 */
+  --scrim: rgba(26, 28, 32, 0.55);
   /* 냉장고 선반 판 */
   --shelf-plank: #ffffff;
   /* 냉장고 구역 색을 바탕(--surface)·글자(--text)와 섞는 비율. 몸체 색과 테두리 색을 만든다(FridgeBoard) */
@@ -71,56 +73,60 @@ export const lightTokens = css`
   color-scheme: light;
 `;
 
-// 다크 테마. 당근 웹 다크 모드에서 잰 값(#000, #16171b, #1d2025, #2b2e35, 글자 #f3f4f5·#dcdee3·#868b94).
-// 파스텔은 같은 색의 짙은 톤으로 바꿔 그 위 밝은 글자가 읽히게 한다.
+// 다크 테마. 순수한 검정 대신 살짝 띄운 차가운 회색(#111215)을 바탕으로 두고, 패널·칩·테두리를 한 단계씩 밝혀 층을 나눈다.
+// 글자 단계는 --surface 위에서 WCAG AA(4.5:1)를 넘긴다. 파스텔은 채도를 낮춘 중간 어두운 톤으로 바꾸되 색 이름이 보이게 하고,
+// 그 위 밝은 글자(--text)가 7:1 이상으로 읽히게 한다. 냉장고 구역은 냉장(하늘)·냉동(보라)·실온(나무색)이 서로 다른 색으로 보여야 한다.
 export const darkTokens = css`
-  --bg: #000000;
-  --bg-ivory: #000000;
-  --surface: #16171b;
-  --surface-soft: #2b2e35;
-  --text: #f3f4f5;
-  --text-muted: #dcdee3;
-  --text-subtle: #868b94;
-  --border: #2b2e35;
-  --border-soft: #1d2025;
-  --primary: #f3f4f5;
-  --on-primary: #16171b;
-  --accent: #f3f4f5;
+  --bg: #111215;
+  --bg-ivory: #111215;
+  --surface: #1a1c20;
+  --surface-soft: #26282e;
+  --text: #eceef1;
+  --text-muted: #b4b9c2;
+  --text-subtle: #8b919b;
+  --border: #2e3138;
+  --border-soft: #23252a;
+  --primary: #eceef1;
+  --on-primary: #15161a;
+  --accent: #eceef1;
   --accent-strong: #ffffff;
-  --accent-soft: #2f3a19;
+  --accent-soft: #3e4c27;
   --danger: #ff6b6b;
   --warning: #ffa24d;
   --success: #3ccf91;
-  --block-lime: #2f3a19;
-  --block-lilac: #2c2743;
-  --block-cream: #322c1d;
-  --block-pink: #3f2527;
-  --block-mint: #1b3324;
-  --block-coral: #3e291e;
-  --block-navy: #25234b;
+  --block-lime: #3e4c27;
+  --block-lilac: #3c3566;
+  --block-cream: #574531;
+  --block-pink: #4f3540;
+  --block-mint: #1f4a3c;
+  --block-coral: #55392e;
+  --block-navy: #29274f;
   --accent-magenta: #ff5f9e;
-  --shadow-sm: 0 0 0 1px rgba(255, 255, 255, 0.04), 0 4px 14px rgba(0, 0, 0, 0.4);
-  --shadow-md: 0 0 0 1px rgba(255, 255, 255, 0.05), 0 16px 36px rgba(0, 0, 0, 0.5);
-  --selection: rgba(243, 244, 245, 0.2);
-  --shelf-plank: rgba(255, 255, 255, 0.07);
-  /* 짙은 구역 색을 덜 흐리고 테두리는 밝게 해, 검은 바탕 위에서 냉장고 윤곽이 보이게 한다 */
+  --shadow-sm: 0 0 0 1px rgba(255, 255, 255, 0.03), 0 4px 14px rgba(0, 0, 0, 0.32);
+  --shadow-md: 0 0 0 1px rgba(255, 255, 255, 0.04), 0 16px 36px rgba(0, 0, 0, 0.44);
+  --selection: rgba(236, 238, 241, 0.2);
+  /* 밝은 글자색으로 덮으면 화면이 뿌옇게 떠서, 다크에서는 검게 가라앉힌다 */
+  --scrim: rgba(0, 0, 0, 0.6);
+  --shelf-plank: rgba(255, 255, 255, 0.08);
+  /* 구역 색을 거의 그대로 문 안쪽 판에 쓰고, 테두리·찬 바람 장식은 밝은 글자색을 조금 섞어 바탕 위에서 보이게 한다 */
   --fridge-tone-mix: 85%;
-  --fridge-frame-mix: 72%;
-  /* 바탕색(--surface)으로 그리면 검은 얼룩이 되어 옅은 흰빛으로 그린다 */
-  --fridge-glow: rgba(255, 255, 255, 0.14);
-  --zone-fridge: #1a2d41;
-  --zone-freezer: #2c2744;
-  --zone-pantry: #332c1c;
-  /* 검은 바탕에서 흰 냉장고는 눈부셔서 따뜻한 짙은 회색 클레이로 그린다 */
-  --fridge-body: #2a2726;
-  --fridge-body-light: rgba(255, 255, 255, 0.09);
-  --fridge-body-shade: rgba(0, 0, 0, 0.45);
-  --fridge-shadow: rgba(0, 0, 0, 0.6);
-  --fridge-ink: #000000;
-  --fridge-shelf-edge: rgba(255, 255, 255, 0.22);
+  --fridge-frame-mix: 70%;
+  /* 바탕색(--surface)으로 그리면 짙은 얼룩이 되어 옅은 흰빛으로 그린다 */
+  --fridge-glow: rgba(255, 255, 255, 0.12);
+  /* 냉장고 구역 색. 파스텔과 같은 밝기의 중간 어두운 톤으로, 냉장은 하늘색·냉동은 보라·실온은 따뜻한 나무색이 보이게 한다 */
+  --zone-fridge: #24455f;
+  --zone-freezer: #3c3566;
+  --zone-pantry: #574531;
+  /* 짙은 바탕에서 흰 냉장고는 눈부셔서 따뜻한 짙은 회색 클레이로 그린다. 바탕(#111215)보다 두 단계 밝혀 윤곽이 보이게 한다 */
+  --fridge-body: #2e2b2b;
+  --fridge-body-light: rgba(255, 255, 255, 0.1);
+  --fridge-body-shade: rgba(0, 0, 0, 0.42);
+  --fridge-shadow: rgba(0, 0, 0, 0.55);
+  --fridge-ink: #07080a;
+  --fridge-shelf-edge: rgba(255, 255, 255, 0.24);
   --fridge-gold: #c4973f;
   --fridge-gold-light: #e2bf72;
   --fridge-gold-shade: #7a5519;
-  --fridge-item-shadow: 0 0 0 1px rgba(255, 255, 255, 0.04), 0 6px 14px -6px rgba(0, 0, 0, 0.6);
+  --fridge-item-shadow: 0 0 0 1px rgba(255, 255, 255, 0.04), 0 6px 14px -6px rgba(0, 0, 0, 0.55);
   color-scheme: dark;
 `;
