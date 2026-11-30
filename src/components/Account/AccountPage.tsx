@@ -4,7 +4,7 @@
  */
 import { useEffect } from "react";
 import styled from "@emotion/styled";
-import { ArrowLeft } from "lucide-react";
+import { ChevronLeft } from "lucide-react";
 import { Link } from "react-router";
 import { useProfileStore } from "../../store/profileStore";
 import { OutlineButton } from "./accountStyles";
@@ -22,12 +22,13 @@ function AccountPage() {
   return (
     <Wrapper>
       <BackLink to="/fridge">
-        <ArrowLeft size={18} aria-hidden="true" />내 냉장고
+        <ChevronLeft size={16} aria-hidden="true" />내 냉장고
       </BackLink>
-      <Hero>
+      {/* 다른 화면처럼 색 상자 없이 제목과 설명만 둔다. */}
+      <Heading>
         <h1>계정 설정</h1>
         <p>로그인한 계정의 정보를 확인하고 닉네임을 바꿀 수 있어요.</p>
-      </Hero>
+      </Heading>
 
       {(me.status === "idle" || me.status === "loading") && (
         <Skeleton aria-busy="true" aria-label="계정 정보를 불러오는 중이에요." />
@@ -55,18 +56,20 @@ const Wrapper = styled.section`
   gap: 24px;
 `;
 
+// 레시피 상세처럼 테두리 없는 작은 글자 링크로 둔다.
 const BackLink = styled(Link)`
   width: fit-content;
-  min-height: 42px;
-  border: 1px solid var(--border);
-  border-radius: 50px;
-  background: var(--surface);
-  color: var(--text);
-  padding: 0 16px;
+  color: var(--text-muted);
   display: inline-flex;
   align-items: center;
-  gap: 7px;
+  gap: 4px;
+  font-size: 14px;
+  font-weight: 480;
   text-decoration: none;
+
+  &:hover {
+    color: var(--text);
+  }
 
   &:focus-visible {
     outline: 2px solid var(--text);
@@ -74,30 +77,21 @@ const BackLink = styled(Link)`
   }
 `;
 
-const Hero = styled.header`
-  border-radius: 24px;
-  background: var(--block-lilac);
-  padding: 28px;
+const Heading = styled.header`
   display: grid;
-  gap: 10px;
+  gap: 6px;
 
   h1 {
-    font-size: clamp(28px, 4.4vw, 40px);
-    line-height: 1.15;
-    font-weight: 540;
-    letter-spacing: -0.4px;
+    font-size: 28px;
+    line-height: 1.3;
+    font-weight: 700;
+    letter-spacing: -0.6px;
   }
 
   p {
+    color: var(--text-muted);
     font-size: 15px;
-    font-weight: 330;
     line-height: 1.55;
-  }
-
-  @media (max-width: 760px) {
-    border-radius: 0;
-    margin-inline: -12px;
-    padding: 22px 20px;
   }
 `;
 
