@@ -305,10 +305,12 @@ const SubmitButton = styled.button`
     outline-offset: 3px;
   }
 
+  /* 음식 이름을 적기 전에는 회색 칸으로 조용히 두고, 적으면 검은 주요 버튼으로 바뀐다. */
   &:disabled,
   &[aria-disabled="true"] {
     cursor: not-allowed;
-    background: color-mix(in srgb, var(--primary) 50%, var(--surface));
+    background: var(--surface-soft);
+    color: var(--text-subtle);
   }
 
   @media (prefers-reduced-motion: reduce) {
