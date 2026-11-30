@@ -85,13 +85,6 @@ function FridgeBoard({
           </SortableContext>
           {isEmpty && <EmptyMessage>{zone.title}에 보관 중인 재료가 없어요.</EmptyMessage>}
         </ShelfArea>
-
-        {zone.id !== "fridge" && (
-          <Bins aria-hidden="true">
-            <Bin />
-            <Bin />
-          </Bins>
-        )}
       </Cabinet>
 
       <Door
@@ -174,7 +167,7 @@ function Door({ side, items, loading, dragDisabled, highlighted, onSelectIngredi
           {!loading &&
             Array.from({ length: emptySlotCount }, (_, index) => (
               <li key={`empty-${index}`} aria-hidden="true">
-                <EmptySlot $highlighted={highlighted}>빈 칸</EmptySlot>
+                <EmptySlot $highlighted={highlighted} />
               </li>
             ))}
         </DoorSlots>
@@ -190,10 +183,10 @@ const shimmer = keyframes`
 
 // 하위 요소는 --zone-tone(구역 색에 흰색을 섞은 밝은 배경색)과 --zone-frame(구역 색을 조금 어둡게 한 테두리 색)만 보고 칠한다.
 // --shelf-height는 선반 높이다. 화면 높이에서 헤더·구역 제목·도구 막대·냉장고 테두리만큼 뺀 만큼 키워 냉장고가 화면을 채우고,
-// 낮은 화면(1366×768)에서도 서랍이 있는 냉동실까지 화면 안에 들어오도록 최소 높이를 둔다. 문칸 한 칸의 높이도 이 값에 맞춰 늘어난다.
+// 낮은 화면(1366×768)에서도 냉장고가 화면 안에 들어오도록 최소 높이를 둔다. 문칸 한 칸의 높이도 이 값에 맞춰 늘어난다.
 const Shell = styled.section<{ $tone: string }>`
-  --zone-tone: color-mix(in srgb, ${(props) => props.$tone} 65%, var(--surface));
-  --zone-frame: color-mix(in srgb, ${(props) => props.$tone} 82%, var(--text));
+  --zone-tone: color-mix(in srgb, ${(props) => props.$tone} var(--fridge-tone-mix), var(--surface));
+  --zone-frame: color-mix(in srgb, ${(props) => props.$tone} var(--fridge-frame-mix), var(--text));
   --shelf-height: clamp(342px, calc(100dvh - 460px), 760px);
 
   width: min(1240px, 100%);
@@ -255,21 +248,15 @@ const DoorSlots = styled.ul`
   }
 `;
 
-// 끌고 있는 재료가 이 문칸에 놓일 때 빈 칸을 라임색으로 칠해 놓일 자리를 보여 준다.
+// 빈 칸은 글자 없이 옅은 자리만 보여 문칸이 어수선하지 않게 한다.
+// 끌고 있는 재료가 이 문칸에 놓일 때는 라임색으로 칠해 놓일 자리를 보여 준다.
 const EmptySlot = styled.div<{ $highlighted: boolean }>`
   height: 100%;
-  border: 1px dashed ${(props) => (props.$highlighted ? "var(--text)" : "var(--zone-frame)")};
+  border: 1px dashed
+    ${(props) => (props.$highlighted ? "var(--text)" : "color-mix(in srgb, var(--zone-frame) 45%, transparent)")};
   border-radius: 8px;
   background: ${(props) =>
-    props.$highlighted ? "var(--block-lime)" : "color-mix(in srgb, var(--surface) 50%, transparent)"};
-  display: grid;
-  place-items: center;
-  font-size: 11px;
-  font-weight: 480;
-
-  @media (max-width: 760px) {
-    font-size: 10px;
-  }
+    props.$highlighted ? "var(--block-lime)" : "color-mix(in srgb, var(--surface) 30%, transparent)"};
 `;
 
 const Cabinet = styled.div`
@@ -289,7 +276,7 @@ const Cabinet = styled.div`
   }
 `;
 
-// 구역 배경 장식(ZoneAmbience) 위에 선반과 서랍이 오도록 쌓는 순서를 올린다.
+// 구역 배경 장식(ZoneAmbience) 위에 선반이 오도록 쌓는 순서를 올린다.
 const ShelfArea = styled.div<{ $highlighted: boolean }>`
   position: relative;
   z-index: 1;
@@ -366,24 +353,4 @@ const EmptyMessage = styled.p`
   font-size: 15px;
   font-weight: 480;
   text-align: center;
-`;
-
-const Bins = styled.div`
-  position: relative;
-  z-index: 1;
-  height: 56px;
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 10px;
-
-  @media (max-width: 760px) {
-    height: 40px;
-    gap: 6px;
-  }
-`;
-
-const Bin = styled.div`
-  border: 1px solid var(--zone-frame);
-  border-radius: 10px 10px 14px 14px;
-  background: color-mix(in srgb, var(--surface) 40%, transparent);
 `;

@@ -9,7 +9,7 @@
  * 유통기한 지난 재료는 모든 구역에서 모아 확인 모달을 거쳐 한 번에 지운다.
  * 속한 냉장고가 하나도 없으면 새 냉장고를 만들 수 있다.
  */
-import { Fragment, useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import {
   DndContext,
   DragOverlay,
@@ -658,7 +658,7 @@ function FridgePage() {
           />
           <ZoneCenter>
             <ZoneHeading aria-live="polite">
-              <ZoneTitle ref={zoneTitleRef} tabIndex={-1} $tone={zone.tone}>
+              <ZoneTitle ref={zoneTitleRef} tabIndex={-1}>
                 {zone.title}
               </ZoneTitle>
               <ZoneSubtitle>
@@ -674,25 +674,23 @@ function FridgePage() {
             </ZoneHeading>
             {/* 재료 수가 바뀔 때마다 읽어 주지 않도록 구역 이름 알림 영역 밖에 둔다. */}
             <ZoneShortcuts role="group" aria-label="구역 바로 가기">
-              {zoneOrder.map((id, index) => {
+              {zoneOrder.map((id) => {
                 const count = load.status === "success" ? countZoneItems(fridgeContents[id]) : null;
                 return (
-                  <Fragment key={id}>
-                    {index > 0 && <ZoneShortcutDivider aria-hidden="true">·</ZoneShortcutDivider>}
-                    <ZoneShortcut
-                      type="button"
-                      aria-pressed={id === zoneId}
-                      aria-label={
-                        count === null ? `${zoneMeta[id].title} 보기` : `${zoneMeta[id].title} 재료 ${count}개 보기`
-                      }
-                      onClick={() => selectZone(id)}
-                      $current={id === zoneId}
-                    >
-                      <ZoneDot aria-hidden="true" $tone={zoneMeta[id].tone} />
-                      {zoneShortTitle[id]}
-                      {count !== null && ` ${count}`}
-                    </ZoneShortcut>
-                  </Fragment>
+                  <ZoneShortcut
+                    key={id}
+                    type="button"
+                    aria-pressed={id === zoneId}
+                    aria-label={
+                      count === null ? `${zoneMeta[id].title} 보기` : `${zoneMeta[id].title} 재료 ${count}개 보기`
+                    }
+                    onClick={() => selectZone(id)}
+                    $current={id === zoneId}
+                  >
+                    <ZoneDot aria-hidden="true" $tone={zoneMeta[id].tone} />
+                    {zoneShortTitle[id]}
+                    {count !== null && <ZoneCount>{count}</ZoneCount>}
+                  </ZoneShortcut>
                 );
               })}
             </ZoneShortcuts>
@@ -981,76 +979,82 @@ const ZoneCenter = styled.div`
   min-width: 0;
   display: grid;
   justify-items: center;
-  gap: 8px;
+  gap: 14px;
 `;
 
 const ZoneHeading = styled.div`
   display: grid;
   justify-items: center;
-  gap: 8px;
+  gap: 4px;
   text-align: center;
 `;
 
+// 세 구역을 한 줄 탭 묶음으로 두고, 보고 있는 구역만 흰 칸으로 띄운다.
 const ZoneShortcuts = styled.div`
-  display: flex;
+  border-radius: 999px;
+  background: var(--surface-soft);
+  padding: 4px;
+  display: inline-flex;
   align-items: center;
-  justify-content: center;
-  flex-wrap: wrap;
   gap: 2px;
 `;
 
 const ZoneShortcut = styled.button<{ $current: boolean }>`
-  height: 32px;
+  height: 34px;
   border: 0;
   border-radius: 999px;
-  background: ${(props) => (props.$current ? "var(--surface-soft)" : "transparent")};
-  padding: 0 12px;
+  background: ${(props) => (props.$current ? "var(--surface)" : "transparent")};
+  box-shadow: ${(props) => (props.$current ? "var(--shadow-sm)" : "none")};
+  padding: 0 14px;
   display: inline-flex;
   align-items: center;
   gap: 6px;
   color: ${(props) => (props.$current ? "var(--text)" : "var(--text-muted)")};
   font-size: 14px;
-  font-weight: ${(props) => (props.$current ? 700 : 480)};
+  font-weight: ${(props) => (props.$current ? 600 : 480)};
   cursor: pointer;
+  transition:
+    background 0.15s ease,
+    color 0.15s ease;
 
   &:hover {
     color: var(--text);
   }
 
   @media (max-width: 760px) {
-    padding: 0 8px;
+    padding: 0 10px;
   }
 `;
 
-// 다크 테마의 짙은 구역 색도 바탕에 묻히지 않게 구역 제목과 같은 테두리를 두른다.
+const ZoneCount = styled.span`
+  color: var(--text-subtle);
+  font-variant-numeric: tabular-nums;
+`;
+
+// 다크 테마의 짙은 구역 색도 바탕에 묻히지 않게 구역 테두리와 같은 색으로 두른다.
 const ZoneDot = styled.span<{ $tone: string }>`
   flex-shrink: 0;
   width: 8px;
   height: 8px;
-  border: 1px solid color-mix(in srgb, ${(props) => props.$tone} 82%, var(--text));
+  border: 1px solid color-mix(in srgb, ${(props) => props.$tone} var(--fridge-frame-mix), var(--text));
   border-radius: 999px;
   background: ${(props) => props.$tone};
 `;
 
-const ZoneShortcutDivider = styled.span`
-  color: var(--text-subtle);
-  font-size: 14px;
-`;
+const ZoneTitle = styled.h1`
+  font-size: clamp(24px, 3vw, 30px);
+  font-weight: 700;
+  letter-spacing: -0.4px;
 
-const ZoneTitle = styled.h1<{ $tone: string }>`
-  min-width: 120px;
-  border: 1px solid color-mix(in srgb, ${(props) => props.$tone} 82%, var(--text));
-  border-radius: 50px;
-  background: color-mix(in srgb, ${(props) => props.$tone} 65%, var(--surface));
-  padding: 2px 20px;
-  font-size: clamp(24px, 3vw, 32px);
-  font-weight: 540;
-  letter-spacing: -0.26px;
+  &:focus {
+    outline: none;
+  }
 `;
 
 const ZoneSubtitle = styled.p`
-  font-size: 15px;
-  font-weight: 330;
+  color: var(--text-muted);
+  font-size: 14px;
+  font-weight: 400;
 `;
 
 const SlidingStage = styled.div<{ $direction: SlideDirection }>`

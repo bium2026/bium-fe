@@ -43,6 +43,11 @@ export const lightTokens = css`
   --selection: rgba(26, 28, 32, 0.12);
   /* 냉장고 선반 판 */
   --shelf-plank: #ffffff;
+  /* 냉장고 구역 색을 바탕(--surface)·글자(--text)와 섞는 비율. 몸체 색과 테두리 색을 만든다(FridgeBoard) */
+  --fridge-tone-mix: 65%;
+  --fridge-frame-mix: 82%;
+  /* 냉장고 안 찬 공기·눈송이·서리 빛 */
+  --fridge-glow: #ffffff;
   color-scheme: light;
 `;
 
@@ -77,6 +82,11 @@ export const darkTokens = css`
   --shadow-sm: 0 0 0 1px rgba(255, 255, 255, 0.04), 0 4px 14px rgba(0, 0, 0, 0.4);
   --shadow-md: 0 0 0 1px rgba(255, 255, 255, 0.05), 0 16px 36px rgba(0, 0, 0, 0.5);
   --selection: rgba(243, 244, 245, 0.2);
-  --shelf-plank: rgba(255, 255, 255, 0.14);
+  --shelf-plank: rgba(255, 255, 255, 0.07);
+  /* 짙은 구역 색을 덜 흐리고 테두리는 밝게 해, 검은 바탕 위에서 냉장고 윤곽이 보이게 한다 */
+  --fridge-tone-mix: 85%;
+  --fridge-frame-mix: 72%;
+  /* 바탕색(--surface)으로 그리면 검은 얼룩이 되어 옅은 흰빛으로 그린다 */
+  --fridge-glow: rgba(255, 255, 255, 0.14);
   color-scheme: dark;
 `;
