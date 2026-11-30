@@ -81,11 +81,12 @@ const Header = styled.header`
   padding: 0 max(32px, calc((100vw - 1280px) / 2));
   display: grid;
   /* 메뉴가 가운데에서 벗어나는 정도는 (왼쪽 칸 - 오른쪽 칸) / 2라서, 왼쪽 칸을 오른쪽 칸에 되도록 가깝게 둔다.
-     오른쪽 칸 294px = 이름 100px + 냉장고 버튼의 나머지 68px(테두리·여백·아이콘 둘·간격) + (간격 6px + 버튼 36px) × 3(효과음·알림·계정).
-     왼쪽 칸(브랜드는 86px)은 100% - (오른쪽 칸 294 + 칸 사이 간격 둘 + 메뉴 폭)만큼 남겨 둔다.
+     오른쪽 칸 376px = 이름 140px + 냉장고 버튼의 나머지 68px(테두리·여백·아이콘 둘·간격) + (간격 6px + 버튼 36px) × 4(테마·효과음·알림·계정).
+     왼쪽 칸(브랜드는 86px)은 100% - (오른쪽 칸 376 + 칸 사이 간격 둘 + 메뉴 폭)만큼 남겨 둔다.
      메뉴 폭은 글자 폭 621px + 항목 좌우 여백 24px + 항목 사이 간격 5개라서, 여기서는 621 + 24 + 10 × 5 = 695px이다.
-     헤더 본문 폭이 1265px(세로 스크롤바 15px을 뺀 폭)이면 왼쪽 칸 260px로 메뉴가 17px, 1280px이면 275px로 9.5px 왼쪽에 온다. */
-  grid-template-columns: clamp(86px, calc(100% - 1005px), 294px) minmax(0, 1fr) 294px;
+     헤더 본문 폭이 1265px(세로 스크롤바 15px을 뺀 폭)이면 왼쪽 칸 178px로 메뉴가 99px, 1280px이면 193px로 91.5px 왼쪽에 온다.
+     냉장고 이름이 잘리지 않는 쪽을 메뉴가 정가운데 오는 것보다 앞에 둔다. */
+  grid-template-columns: clamp(86px, calc(100% - 1087px), 376px) minmax(0, 1fr) 376px;
   align-items: center;
   column-gap: 8px;
 
@@ -94,15 +95,15 @@ const Header = styled.header`
     padding: 0 16px;
   }
 
-  /* 메뉴 폭 671px(항목 사이 간격 10px, 항목 좌우 여백 없음). 1095px에서 브랜드 86px, 오른쪽 칸 294px, 칸 사이 간격 둘 12px이 들어간다. */
+  /* 메뉴 폭 671px(항목 사이 간격 10px, 항목 좌우 여백 없음). 1169px에서 브랜드 86px, 오른쪽 칸 376px, 칸 사이 간격 둘 12px, 좌우 여백 24px이 들어간다. */
   @media (max-width: 1218px) {
     padding: 0 12px;
-    grid-template-columns: clamp(86px, calc(100% - 977px), 294px) minmax(0, 1fr) 294px;
+    grid-template-columns: clamp(86px, calc(100% - 1059px), 376px) minmax(0, 1fr) 376px;
     column-gap: 6px;
   }
 
   /* 메뉴 여섯 개가 한 줄에 들어가지 않는 폭부터는 첫 줄에 브랜드와 냉장고 바꾸기, 둘째 줄에 메뉴를 둔다. */
-  @media (max-width: 1094px) {
+  @media (max-width: 1168px) {
     height: auto;
     padding: 8px 14px 0;
     grid-template-columns: minmax(0, 1fr) auto;
@@ -156,7 +157,7 @@ const Menu = styled.nav`
   gap: 10px;
   min-width: 0;
 
-  @media (max-width: 1094px) {
+  @media (max-width: 1168px) {
     grid-column: 1 / -1;
     grid-row: 2;
     justify-content: flex-start;
@@ -190,11 +191,11 @@ const MenuLink = styled(NavLink)`
     outline-offset: -2px;
   }
 
-  @media (min-width: 1095px) and (max-width: 1218px) {
+  @media (min-width: 1169px) and (max-width: 1218px) {
     padding: 0;
   }
 
-  @media (max-width: 1094px) {
+  @media (max-width: 1168px) {
     height: 42px;
   }
 `;

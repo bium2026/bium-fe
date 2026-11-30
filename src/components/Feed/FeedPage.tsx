@@ -257,7 +257,7 @@ const ListRegion = styled.div`
   }
 `;
 
-// 헤더가 두 줄이 되는 폭(1094px 이하)부터는 붙어 따라오는 패널이 헤더 밑으로 들어가지 않게 피드 아래로 내린다.
+// 헤더가 두 줄이 되는 폭(1168px 이하)부터는 붙어 따라오는 패널이 헤더 밑으로 들어가지 않게 피드 아래로 내린다.
 const Layout = styled.div`
   display: grid;
   grid-template-columns: minmax(0, 1fr) 340px;
@@ -265,7 +265,7 @@ const Layout = styled.div`
   align-items: start;
   gap: 24px;
 
-  @media (max-width: 1094px) {
+  @media (max-width: 1168px) {
     grid-template-columns: minmax(0, 1fr);
     grid-template-areas:
       "feed"
@@ -278,7 +278,7 @@ const MineArea = styled.aside`
   position: sticky;
   top: 80px;
 
-  @media (max-width: 1094px) {
+  @media (max-width: 1168px) {
     position: static;
   }
 `;
