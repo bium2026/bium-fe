@@ -90,7 +90,7 @@ const Layer = styled.div<{ $zoneId: ZoneId }>`
   pointer-events: none;
   container-type: size;
   box-shadow: ${(props) =>
-    props.$zoneId === "freezer" ? "inset 0 0 28px 6px color-mix(in srgb, var(--surface) 85%, transparent)" : "none"};
+    props.$zoneId === "freezer" ? "inset 0 0 28px 6px color-mix(in srgb, var(--fridge-glow) 85%, transparent)" : "none"};
 `;
 
 const fall = keyframes`
@@ -105,7 +105,7 @@ const Mist = styled.span`
   top: 0;
   height: 40%;
   border-radius: 50%;
-  background: radial-gradient(ellipse at center, var(--surface) 10%, transparent 70%);
+  background: radial-gradient(ellipse at center, var(--fridge-glow) 10%, transparent 70%);
   opacity: 0;
   animation: ${fall} ease-in-out infinite;
 
@@ -152,7 +152,7 @@ const Flake = styled.span`
   position: absolute;
   top: 0;
   display: block;
-  color: var(--surface);
+  color: var(--fridge-glow);
   line-height: 0;
   animation: ${snow} linear infinite;
 

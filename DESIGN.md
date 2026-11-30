@@ -36,5 +36,5 @@
 - 간격은 4의 배수, 형제 사이는 `gap`.
 
 ## 4. 테마
-- 기본은 기기 설정을 따르고, 헤더의 해·달 버튼으로 고르면 `<html data-theme>`과 `localStorage`의 `bium-theme`에 남는다.
+- 기본은 기기 설정과 상관없이 라이트이고, 헤더의 해·달 버튼으로 고르면 `<html data-theme>`과 `localStorage`의 `bium-theme`에 남는다.
 - 새 화면은 라이트·다크 두 테마와 390px 모바일에서 모두 확인한다.

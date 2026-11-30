@@ -1,7 +1,7 @@
 /*
  * 전역 스타일과 색상 토큰을 정의한다. 기준은 DESIGN.md의 'Bium 디자인 시스템'이다.
  * 컴포넌트는 색을 직접 쓰지 않고 아래 토큰만 쓴다. 그래서 토큰 값만 바꾸면 라이트·다크 테마가 앱 전체에 적용된다.
- * 테마는 기본으로 기기 설정(prefers-color-scheme)을 따르고, 헤더에서 고르면 <html data-theme>이 그 값을 덮어쓴다.
+ * 기본은 기기 설정과 상관없이 라이트 테마이고, 헤더에서 다크를 고르면 <html data-theme="dark">이 토큰을 바꾼다.
  */
 import { Global, css } from "@emotion/react";
 import { darkTokens, lightTokens } from "./themeTokens";
@@ -9,12 +9,6 @@ import { darkTokens, lightTokens } from "./themeTokens";
 const globalStyles = css`
   :root {
     ${lightTokens}
-  }
-
-  @media (prefers-color-scheme: dark) {
-    :root:not([data-theme="light"]) {
-      ${darkTokens}
-    }
   }
 
   :root[data-theme="dark"] {

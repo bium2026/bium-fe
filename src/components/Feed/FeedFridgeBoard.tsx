@@ -48,9 +48,6 @@ function FeedFridgeBoard({ contents }: FeedFridgeBoardProps) {
       <Top>
         <Heading aria-live="polite">
           <ZoneTitle id={titleId}>{zone.title}</ZoneTitle>
-          <ZoneSubtitle>
-            {zone.subtitle} · 재료 {count}개
-          </ZoneSubtitle>
         </Heading>
         <ZoneTabs role="group" aria-label="보관 위치">
           {zoneOrder.map((id) => (
@@ -77,12 +74,6 @@ function FeedFridgeBoard({ contents }: FeedFridgeBoardProps) {
               </ShelfList>
               {count === 0 && <EmptyMessage>{zone.title}에 보관 중인 재료가 없어요.</EmptyMessage>}
             </ShelfArea>
-            {zoneId !== "fridge" && (
-              <Bins aria-hidden="true">
-                <Bin />
-                <Bin />
-              </Bins>
-            )}
           </Cabinet>
           <Door side="right" items={zoneContents.rightDoor} />
         </Shell>
@@ -107,7 +98,7 @@ function Door({ side, items }: { side: DoorSide; items: FridgeIngredient[] }) {
         ))}
         {Array.from({ length: emptySlotCount }, (_, index) => (
           <li key={`empty-${index}`} aria-hidden="true">
-            <EmptySlot>빈 칸</EmptySlot>
+            <EmptySlot />
           </li>
         ))}
       </DoorSlots>
@@ -162,11 +153,6 @@ const ZoneTitle = styled.h2`
   letter-spacing: -0.4px;
 `;
 
-const ZoneSubtitle = styled.p`
-  font-size: 14px;
-  color: var(--text-subtle);
-`;
-
 // 회색 칸 안에서 고른 구역만 패널 색으로 띄운다.
 const ZoneTabs = styled.div`
   border-radius: 9999px;
@@ -213,8 +199,8 @@ const Stage = styled.div<{ $direction: ZoneDirection }>`
 // 하위 요소는 --zone-tone(밝은 배경색)과 --zone-frame(테두리 색)만 보고 칠한다. 내 냉장고 화면과 같은 방식이다.
 // 화면 높이를 따라 커지는 내 냉장고와 달리 선반 높이를 정해 두고, 재료가 많으면 선반 안에서 스크롤한다.
 const Shell = styled.div<{ $tone: string }>`
-  --zone-tone: color-mix(in srgb, ${(props) => props.$tone} 65%, var(--surface));
-  --zone-frame: color-mix(in srgb, ${(props) => props.$tone} 82%, var(--text));
+  --zone-tone: color-mix(in srgb, ${(props) => props.$tone} var(--fridge-tone-mix), var(--surface));
+  --zone-frame: color-mix(in srgb, ${(props) => props.$tone} var(--fridge-frame-mix), var(--text));
   --shelf-height: 300px;
 
   width: min(${BOARD_WIDTH}, 100%);
@@ -275,19 +261,12 @@ const DoorSlots = styled.ul`
   }
 `;
 
+// 빈 칸은 글자 없이 옅은 자리만 보여 문칸이 어수선하지 않게 한다.
 const EmptySlot = styled.div`
   height: 100%;
-  border: 1px dashed var(--zone-frame);
+  border: 1px dashed color-mix(in srgb, var(--zone-frame) 45%, transparent);
   border-radius: 8px;
-  background: color-mix(in srgb, var(--surface) 50%, transparent);
-  display: grid;
-  place-items: center;
-  font-size: 11px;
-  font-weight: 480;
-
-  @media (max-width: 760px) {
-    font-size: 10px;
-  }
+  background: color-mix(in srgb, var(--surface) 30%, transparent);
 `;
 
 const Cabinet = styled.div`
@@ -307,7 +286,7 @@ const Cabinet = styled.div`
   }
 `;
 
-// 구역 배경 장식(ZoneAmbience) 위에 선반과 서랍이 오도록 쌓는 순서를 올린다.
+// 구역 배경 장식(ZoneAmbience) 위에 선반이 오도록 쌓는 순서를 올린다.
 const ShelfArea = styled.div`
   position: relative;
   z-index: 1;
@@ -362,24 +341,4 @@ const EmptyMessage = styled.p`
   font-size: 15px;
   font-weight: 480;
   text-align: center;
-`;
-
-const Bins = styled.div`
-  position: relative;
-  z-index: 1;
-  height: 44px;
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 10px;
-
-  @media (max-width: 760px) {
-    height: 36px;
-    gap: 6px;
-  }
-`;
-
-const Bin = styled.div`
-  border: 1px solid var(--zone-frame);
-  border-radius: 10px 10px 14px 14px;
-  background: color-mix(in srgb, var(--surface) 40%, transparent);
 `;
