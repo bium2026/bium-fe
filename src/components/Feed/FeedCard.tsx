@@ -56,6 +56,7 @@ function FeedCard({ fridge, onReactionChange, onSaveSettled }: FeedCardProps) {
             fridgeId={fridge.fridgeId}
             fridgeName={fridge.name}
             reaction={fridge}
+            mine={fridge.mine}
             onChange={(update) => onReactionChange(fridge.fridgeId, update)}
             onSaveSettled={onSaveSettled && ((saved) => onSaveSettled(fridge.fridgeId, saved))}
           />

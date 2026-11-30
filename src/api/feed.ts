@@ -78,7 +78,8 @@ export function getFeedFridge(fridgeId: number) {
   return request<FeedFridgeDetail>(`/api/feed/fridges/${fridgeId}`);
 }
 
-// 좋아요·저장은 여러 번 보내도 결과가 같다. 실패: FRIDGE_NOT_FOUND(404, 공개를 멈춘 냉장고 포함)
+// 좋아요·저장은 여러 번 보내도 결과가 같다. 내 냉장고(주인·멤버)는 liked·saved가 늘 false다.
+// 실패: OWN_FRIDGE_REACTION_FORBIDDEN(403, 내가 주인이나 멤버인 냉장고), FRIDGE_NOT_FOUND(404, 공개를 멈춘 냉장고 포함)
 export function setFeedLike(fridgeId: number, liked: boolean) {
   return request<FeedReaction>(`/api/feed/fridges/${fridgeId}/like`, { method: liked ? "PUT" : "DELETE" });
 }

@@ -162,6 +162,7 @@ function FeedFridgePage() {
             fridgeId={fridge.fridgeId}
             fridgeName={fridge.name}
             reaction={fridge}
+            mine={fridge.mine}
             onChange={(update) => handleReactionChange(fridge.fridgeId, update)}
           />
         ) : (
