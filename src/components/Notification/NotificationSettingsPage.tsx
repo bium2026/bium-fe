@@ -53,6 +53,12 @@ function formatDate(value: string) {
   return `${month}월 ${day}일`;
 }
 
+// 서버 시각 "YYYY-MM-DDTHH:mm:ss"를 브라우저 시간대로 바꾸지 않고 그대로 읽는다.
+function formatDateTime(value: string) {
+  const [date, time] = value.split("T");
+  return `${formatDate(date)} ${time.slice(0, 5)}`;
+}
+
 function NotificationSettingsPage() {
   const [load, setLoad] = useState<LoadState>({ status: "loading" });
   const [attempt, setAttempt] = useState(0);
@@ -332,7 +338,20 @@ function SettingsForm({ saved, onSaved }: SettingsFormProps) {
       </SettingsPanel>
 
       <Footer>
-        {saved.lastSentDate && <LastSent>마지막으로 보낸 날 {formatDate(saved.lastSentDate)}</LastSent>}
+        {(saved.lastSentDate || saved.lastFailedAt) && (
+          <SendStatus>
+            {saved.lastSentDate && <LastSent>마지막으로 보낸 날 {formatDate(saved.lastSentDate)}</LastSent>}
+            {saved.lastFailedAt && (
+              <LastFailed>
+                <CircleAlert size={16} aria-hidden="true" />
+                <span>
+                  <strong>{formatDateTime(saved.lastFailedAt)}에 알림 메일을 보내지 못했어요.</strong>
+                  보내지 못하면 그날 안에 몇 번 더 보내 봐요. 계속 오지 않으면 받을 이메일을 확인하고 테스트 메일을 보내 보세요.
+                </span>
+              </LastFailed>
+            )}
+          </SendStatus>
+        )}
         <Actions>
           <SecondaryButton
             type="button"
@@ -825,9 +844,42 @@ const Footer = styled.div`
   gap: 12px;
 `;
 
+// 보낸 날과 보내지 못한 때를 버튼 옆에 모아, 좁으면 버튼 위로 내려가게 한다.
+const SendStatus = styled.div`
+  flex: 1 1 260px;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+`;
+
 const LastSent = styled.p`
   font-size: 14px;
   color: var(--text-muted);
+`;
+
+const LastFailed = styled.p`
+  border-radius: 12px;
+  background: color-mix(in srgb, var(--danger) 12%, transparent);
+  padding: 10px 14px;
+  display: flex;
+  align-items: flex-start;
+  gap: 6px;
+  font-size: 14px;
+  line-height: 1.5;
+  color: var(--text);
+  word-break: keep-all;
+
+  svg {
+    flex: none;
+    margin-top: 2px;
+    color: var(--danger);
+  }
+
+  strong {
+    display: block;
+    font-weight: 600;
+  }
 `;
 
 const Actions = styled.div`

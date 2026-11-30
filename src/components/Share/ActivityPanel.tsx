@@ -3,10 +3,22 @@
  * 요리로 줄이거나 되돌린 기록은 재료마다 한 줄씩 오는데, 되돌리기는 요리 단위라서 같은 요리는 한 줄로 묶는다.
  * 재료를 줄인 줄의 되돌리기 버튼으로 그 요리에서 뺀 재료를 모두 냉장고로 되돌린다.
  * 받은 기록을 종류별로 골라 보고, 날짜별로 나눠 보여 준다.
+ * 서버는 기록을 50개씩 나눠 주고, 더 보기를 누르면 더 오래된 기록을 이어 붙인다. 종류 고르기는 지금까지 받은 기록에서 한다.
  */
 import { useEffect, useId, useRef, useState } from "react";
 import styled from "@emotion/styled";
-import { ArrowRightLeft, CookingPot, LogIn, LogOut, Pencil, Plus, RotateCcw, Trash2, UserMinus } from "lucide-react";
+import {
+  ArrowRightLeft,
+  CookingPot,
+  Crown,
+  LogIn,
+  LogOut,
+  Pencil,
+  Plus,
+  RotateCcw,
+  Trash2,
+  UserMinus,
+} from "lucide-react";
 import type { LucideIcon } from "lucide-react";
 import type { Activity, ActivityAction } from "../../api/fridgeShare";
 import {
@@ -16,11 +28,14 @@ import {
   getObjectParticle,
   getShareErrorMessage,
 } from "./shareFormat";
-import { Avatar, OutlineButton, Panel, SmallButton, getAvatarTone } from "./shareStyles";
+import { Avatar, Feedback, OutlineButton, Panel, SmallButton, getAvatarTone } from "./shareStyles";
 import { playSound } from "../../sound/soundEffects";
 
 type ActivityPanelProps = {
   activities: Activity[];
+  // 더 오래된 기록이 남아 있으면 true
+  hasMore: boolean;
+  onLoadMore: () => Promise<void>;
   onUndoCooking: (cookingLogId: number) => Promise<void>;
 };
 
@@ -51,9 +66,11 @@ const actionMeta: Record<ActivityAction, { icon: LucideIcon; verb: string; filte
   JOIN: { icon: LogIn, verb: "냉장고에 참여했어요", filter: "member" },
   LEAVE: { icon: LogOut, verb: "냉장고에서 나갔어요", filter: "member" },
   REMOVE: { icon: UserMinus, verb: "내보냈어요", filter: "member" },
+  TRANSFER_OWNER: { icon: Crown, verb: "주인을 넘겼어요", filter: "member" },
 };
 
 // 같은 요리의 같은 동작을 맨 처음(가장 최근) 줄에 모은다. 서버는 재료를 넣은 반대 순서로 주므로 이름 순서를 되돌린다.
+// 더 보기로 이어 붙인 기록까지 한꺼번에 묶어서, 같은 요리가 페이지 사이에서 나뉘어 와도 한 줄로 보인다.
 function groupActivities(activities: Activity[]) {
   const rows: ActivityRow[] = [];
   const cookingRows = new Map<string, ActivityRow>();
@@ -98,11 +115,11 @@ function getItemNamesText(itemNames: string[]) {
 
 function ActivityText({ nickname, action, itemNames, targetNickname }: ActivityRow) {
   const { verb } = actionMeta[action];
-  // 내보낸 기록은 재료가 아니라 내보내진 멤버를 알려 준다.
+  // 내보낸 기록과 주인을 넘긴 기록은 재료가 아니라 대상 멤버를 알려 준다.
   if (targetNickname) {
     return (
       <>
-        <b>{nickname}</b> 님이 <b>{targetNickname}</b> 님을 {verb}
+        <b>{nickname}</b> 님이 <b>{targetNickname}</b> 님{action === "TRANSFER_OWNER" ? "에게" : "을"} {verb}
       </>
     );
   }
@@ -122,7 +139,7 @@ function ActivityText({ nickname, action, itemNames, targetNickname }: ActivityR
   );
 }
 
-function ActivityPanel({ activities, onUndoCooking }: ActivityPanelProps) {
+function ActivityPanel({ activities, hasMore, onLoadMore, onUndoCooking }: ActivityPanelProps) {
   const [filter, setFilter] = useState<ActivityFilter>("all");
   // 되돌리는 중인 요리와, 되돌리지 못한 요리의 오류를 요리마다 따로 둔다.
   const [undoingIds, setUndoingIds] = useState<number[]>([]);
@@ -132,6 +149,8 @@ function ActivityPanel({ activities, onUndoCooking }: ActivityPanelProps) {
   // 되돌리면 버튼이 "되돌림" 글자로 바뀌며 사라져 키보드 초점을 잃는다.
   // 되돌리는 요리를 기억해 두었다가 바뀐 글자가 그려지면 그쪽으로 초점을 옮긴다.
   const focusAfterUndoRef = useRef<number | null>(null);
+  const [isLoadingMore, setIsLoadingMore] = useState(false);
+  const [moreError, setMoreError] = useState("");
 
   useEffect(() => {
     const cookingLogId = focusAfterUndoRef.current;
@@ -169,6 +188,19 @@ function ActivityPanel({ activities, onUndoCooking }: ActivityPanelProps) {
     requestAnimationFrame(() => allChipRef.current?.focus());
   };
 
+  const handleLoadMore = async () => {
+    if (isLoadingMore) return;
+    setIsLoadingMore(true);
+    setMoreError("");
+    try {
+      await onLoadMore();
+    } catch (error) {
+      setMoreError(getShareErrorMessage(error, "기록을 더 불러오지 못했어요. 다시 시도해 주세요."));
+    } finally {
+      setIsLoadingMore(false);
+    }
+  };
+
   const rows = groupActivities(activities);
   const shownRows = filter === "all" ? rows : rows.filter((row) => actionMeta[row.action].filter === filter);
   const days = groupByDay(shownRows);
@@ -199,7 +231,8 @@ function ActivityPanel({ activities, onUndoCooking }: ActivityPanelProps) {
 
           {days.length === 0 ? (
             <Empty>
-              <p>이 종류의 기록은 아직 없어요.</p>
+              {/* 종류 고르기는 받은 기록에서만 하므로, 더 오래된 기록이 남아 있으면 더 보기로 찾을 수 있다고 알린다. */}
+              <p>{hasMore ? "지금까지 불러온 기록에는 이 종류가 없어요." : "이 종류의 기록은 아직 없어요."}</p>
               <OutlineButton type="button" onClick={showAll}>
                 전체 기록 보기
               </OutlineButton>
@@ -255,6 +288,19 @@ function ActivityPanel({ activities, onUndoCooking }: ActivityPanelProps) {
             ))
           )}
         </>
+      )}
+
+      {hasMore && (
+        <MoreArea>
+          <OutlineButton type="button" onClick={handleLoadMore} aria-disabled={isLoadingMore || undefined}>
+            {isLoadingMore ? "불러오는 중..." : moreError ? "다시 시도" : "더 보기"}
+          </OutlineButton>
+          {moreError && (
+            <Feedback $error role="alert">
+              {moreError}
+            </Feedback>
+          )}
+        </MoreArea>
       )}
     </Panel>
   );
@@ -394,4 +440,13 @@ const Empty = styled.div`
     font-size: 15px;
     line-height: 22px;
   }
+`;
+
+// 목록 맨 아래 줄. 위 기록과 옅은 선으로 나눈다.
+const MoreArea = styled.div`
+  border-top: 1px solid var(--border-soft);
+  padding-top: 16px;
+  display: grid;
+  justify-items: center;
+  gap: 8px;
 `;

@@ -4,17 +4,19 @@
  * 다음 구매일이 이미 지난 재료는 목록에서 "N일 지났어요"로 알린다.
  * 같은 날 산 재료들의 구매 주기가 다시 겹치는 날은 피버타임으로 표시한다.
  * 달력에는 날짜마다 점으로 구매 예상·피버타임을 표시하고, 날짜를 누르면 그날 살 재료를 아래에 보여 준다.
+ * 고른 날 살 재료는 장보기 목록에 한 번에 담을 수 있다. 이미 목록에 있는 재료는 서버가 건너뛴다.
  * 날짜는 모두 지역 날짜 "yyyy-MM-dd" 문자열로 다뤄 시간대 때문에 하루씩 어긋나지 않게 한다.
  * 부르는 쪽이 냉장고마다 key를 바꿔 새로 그리므로, 냉장고를 바꿔도 이전 냉장고 응답이 남지 않는다.
  */
 import { useEffect, useId, useState } from "react";
 import { keyframes } from "@emotion/react";
 import styled from "@emotion/styled";
-import { ChevronDown, ChevronLeft, ChevronRight, Flame } from "lucide-react";
+import { ChevronDown, ChevronLeft, ChevronRight, Flame, ListPlus } from "lucide-react";
 import { ApiError, NETWORK_ERROR } from "../../api/client";
 import type { DayOfWeek } from "../../api/fridge";
 import { getPurchaseSchedule } from "../../api/purchaseSchedule";
 import type { PurchaseScheduleItem } from "../../api/purchaseSchedule";
+import type { ShoppingListItem } from "../../api/shoppingList";
 import { pickFridge, useFridgeStore } from "../../store/fridgeStore";
 import { playSound } from "../../sound/soundEffects";
 import { getDaysLeft } from "../Fridge/fridgeLayout";
@@ -26,7 +28,11 @@ type PurchaseCalendarProps = {
   toBuyNames: string[];
   // 실패하면 그 재료 아래에 오류를 보여 주도록 던진다.
   onAdd: (name: string) => Promise<void>;
+  // 고른 날 재료를 한 번에 담는다. 장보기 목록을 가진 화면이 담고 목록을 바꾼다. 새로 담은 재료를 돌려주고, 실패하면 던진다.
+  onAddToList: (names: string[]) => Promise<ShoppingListItem[]>;
 };
+
+type AddResult = { date: string; text: string; error: boolean };
 
 type ScheduleState =
   | { status: "loading" }
@@ -139,7 +145,19 @@ function getAddErrorMessage(error: unknown) {
   return error instanceof ApiError && error.code === NETWORK_ERROR ? error.message : "담지 못했어요. 다시 눌러 주세요.";
 }
 
-function PurchaseCalendar({ fridgeId, toBuyNames, onAdd }: PurchaseCalendarProps) {
+// 한 번에 담기는 이름 수(1~30개) 같은 입력 오류도 서버 문구가 이유를 알려 주므로 그대로 보여 준다.
+function getAddAllErrorMessage(error: unknown) {
+  if (error instanceof ApiError && (error.status === 400 || error.code === NETWORK_ERROR)) return error.message;
+  return "장보기 목록에 담지 못했어요. 다시 눌러 주세요.";
+}
+
+function getAddResultText(addedCount: number, total: number) {
+  if (addedCount === 0) return "이미 장보기 목록에 모두 있어요.";
+  if (addedCount === total) return `${addedCount}개를 장보기 목록에 담았어요.`;
+  return `${addedCount}개를 장보기 목록에 담았어요. ${total - addedCount}개는 이미 목록에 있어요.`;
+}
+
+function PurchaseCalendar({ fridgeId, toBuyNames, onAdd, onAddToList }: PurchaseCalendarProps) {
   const baseId = useId();
   // 장보는 요일은 제목 줄의 장보는 날 버튼이 바꾸므로 그 버튼과 같이 스토어에서 읽어야 바로 따라 바뀐다.
   const shoppingDay = useFridgeStore((state) =>
@@ -154,6 +172,9 @@ function PurchaseCalendar({ fridgeId, toBuyNames, onAdd }: PurchaseCalendarProps
   // 여러 재료를 이어서 담을 수 있게 담는 중인 재료와 실패한 재료의 오류를 이름마다 따로 둔다.
   const [addingNames, setAddingNames] = useState<string[]>([]);
   const [addErrors, setAddErrors] = useState<Record<string, string>>({});
+  // 고른 날 재료 한 번에 담기. 담은 결과는 그 날짜를 보고 있을 때만 보여 준다.
+  const [isAddingAll, setIsAddingAll] = useState(false);
+  const [addResult, setAddResult] = useState<AddResult | null>(null);
 
   useEffect(() => {
     let ignore = false;
@@ -268,6 +289,24 @@ function PurchaseCalendar({ fridgeId, toBuyNames, onAdd }: PurchaseCalendarProps
   const moveMonth = (offset: number) => {
     const moved = new Date(viewMonth.year, viewMonth.month + offset, 1);
     setViewMonth({ year: moved.getFullYear(), month: moved.getMonth() });
+  };
+
+  const handleAddAll = async () => {
+    if (isAddingAll || selectedItems.length === 0) return;
+    const date = selectedDate;
+    const names = selectedItems.map((item) => item.name);
+    setIsAddingAll(true);
+    setAddResult(null);
+    try {
+      const added = await onAddToList(names);
+      playSound(added.length > 0 ? "success" : "toggleOff");
+      setAddResult({ date, text: getAddResultText(added.length, names.length), error: false });
+    } catch (error) {
+      playSound("error");
+      setAddResult({ date, text: getAddAllErrorMessage(error), error: true });
+    } finally {
+      setIsAddingAll(false);
+    }
   };
 
   const showFeverDate = (dateKey: string) => {
@@ -447,6 +486,20 @@ function PurchaseCalendar({ fridgeId, toBuyNames, onAdd }: PurchaseCalendarProps
                 </li>
               ))}
             </ul>
+          )}
+          {selectedItems.length > 0 && (
+            <AddAllButton
+              type="button"
+              // 요청 중에도 포커스가 빠지지 않게 disabled 대신 aria-disabled로 막는다.
+              aria-disabled={isAddingAll || undefined}
+              onClick={handleAddAll}
+            >
+              <ListPlus size={16} aria-hidden="true" />
+              {isAddingAll ? "담는 중..." : "장보기 목록에 담기"}
+            </AddAllButton>
+          )}
+          {addResult?.date === selectedDate && (
+            <AddMessage role={addResult.error ? "alert" : "status"}>{addResult.text}</AddMessage>
           )}
         </Selected>
       </CalendarSection>
@@ -872,6 +925,40 @@ const FeverLine = styled.p`
 const EmptyLine = styled.p`
   font-size: 14px;
   color: var(--text-subtle);
+`;
+
+// 보조 버튼이라 테두리 알약으로 둔다.
+const AddAllButton = styled.button`
+  justify-self: start;
+  height: 40px;
+  border: 1px solid var(--border);
+  border-radius: 9999px;
+  background: transparent;
+  color: var(--text);
+  padding: 0 16px;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 14px;
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+
+  &:hover {
+    background: var(--surface-soft);
+  }
+
+  &[aria-disabled="true"] {
+    cursor: wait;
+    opacity: 0.45;
+  }
+`;
+
+const AddMessage = styled.p`
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.5;
+  word-break: keep-all;
 `;
 
 const StatusArea = styled.div`

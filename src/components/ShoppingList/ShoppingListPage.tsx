@@ -5,16 +5,19 @@
  * 장보기 목록은 냉장고에 묶여 있어, 냉장고 멤버 누구나 같은 목록을 보고 담기·체크·빼기를 할 수 있다.
  * 체크와 빼기는 화면에 먼저 반영하고 서버 요청이 실패하면 되돌린다. 이미 빠졌거나 그사이 바뀐 재료면 목록을 새로 불러온다.
  * 담기와 이름 고치기는 서버에 저장된 뒤 응답으로 받은 재료로 바꾼다.
+ * 산 것 비우기는 화면 안에서 한 번 더 확인한 뒤, 화면에서 먼저 빼고 실패하면 되돌린다.
  */
 import { useEffect, useId, useRef, useState } from "react";
 import { keyframes } from "@emotion/react";
 import styled from "@emotion/styled";
-import { ChevronDown, X } from "lucide-react";
+import { ChevronDown, Trash2, X } from "lucide-react";
 import { ApiError, NETWORK_ERROR } from "../../api/client";
 import { getMyFridge } from "../../api/fridge";
 import type { Fridge } from "../../api/fridge";
 import {
   addShoppingListItem,
+  addShoppingListItems,
+  clearCheckedShoppingListItems,
   getShoppingListItems,
   removeShoppingListItem,
   renameShoppingListItem,
@@ -93,6 +96,10 @@ function ShoppingListPage() {
   // 산 것은 다 산 뒤에야 다시 볼 일이 많아 접어 둘 수 있게 한다. 처음에는 펼쳐 둔다.
   const [isBoughtOpen, setIsBoughtOpen] = useState(true);
   const boughtToggleRef = useRef<HTMLButtonElement>(null);
+  // 산 것 비우기: 확인을 한 번 더 받고(confirm), 요청 중(clearing)에는 다시 누를 수 없다.
+  const [clearState, setClearState] = useState<"idle" | "confirm" | "clearing">("idle");
+  const [clearError, setClearError] = useState("");
+  const clearButtonRef = useRef<HTMLButtonElement>(null);
   // 서로 다른 재료에서 동시에 다시 불러오면 늦게 온 이전 응답이 새 목록을 덮지 않게 요청마다 번호를 매긴다.
   const refreshIdRef = useRef(0);
 
@@ -204,6 +211,20 @@ function ShoppingListPage() {
     }
   };
 
+  // 달력에서 고른 날의 재료를 담는다. 서버가 이미 안 산 상태로 있는 재료를 건너뛰고 새로 담은 것만 주므로 그것만 넣는다.
+  // 실패하면 달력이 오류를 보여 주도록 그대로 던진다.
+  const handleAddMany = async (names: string[]) => {
+    if (page.status !== "success") return [];
+    try {
+      const added = await addShoppingListItems(page.fridge.id, names);
+      updateItems((prev) => [...added, ...prev.filter((item) => !added.some((addedItem) => addedItem.id === item.id))]);
+      return added;
+    } catch (error) {
+      if (isFridgeGone(error)) setPage(getErrorState(error));
+      throw error;
+    }
+  };
+
   // 실패하면 입력칸이 오류를 보여 주도록 그대로 던진다. 이미 빠졌거나 그사이 바뀐 재료면 목록을 새로 불러오고 입력칸을 닫는다.
   const handleRename = async (item: ShoppingListItem, name: string) => {
     try {
@@ -236,6 +257,33 @@ function ShoppingListPage() {
       setItemError(item.id, "빼지 못했어요. 다시 눌러 주세요.");
     } finally {
       setPending(item.id, false);
+    }
+  };
+
+  const handleClearChecked = async () => {
+    if (page.status !== "success" || clearState === "clearing") return;
+    const removed = page.items.filter((item) => item.checked);
+    setClearState("clearing");
+    setClearError("");
+    updateItems((prev) => prev.filter((item) => !item.checked));
+    playSound("delete");
+    // 산 것이 비면 확인 줄이 사라져 포커스를 잃으므로 산 것 접기 버튼으로 옮긴다.
+    requestAnimationFrame(() => boughtToggleRef.current?.focus({ preventScroll: true }));
+    try {
+      await clearCheckedShoppingListItems(page.fridge.id);
+      // 기다리는 사이 다른 재료 때문에 목록을 새로 불러왔으면 지운 재료가 다시 들어 있을 수 있어 한 번 더 뺀다.
+      updateItems((prev) => prev.filter((item) => !removed.some((removedItem) => removedItem.id === item.id)));
+      setAnnouncement(`산 것 ${removed.length}개를 장보기 목록에서 뺐어요.`);
+    } catch (error) {
+      playSound("error");
+      if (isFridgeGone(error)) {
+        setPage(getErrorState(error));
+      } else {
+        updateItems((prev) => [...prev, ...removed.filter((removedItem) => !prev.some((item) => item.id === removedItem.id))]);
+        setClearError("산 것을 비우지 못했어요. 다시 눌러 주세요.");
+      }
+    } finally {
+      setClearState("idle");
     }
   };
 
@@ -323,7 +371,45 @@ function ShoppingListPage() {
               </Count>
               <ChevronDown size={18} aria-hidden="true" />
             </FoldButton>
+            {bought.length > 0 && clearState !== "confirm" && (
+              <ClearButton
+                ref={clearButtonRef}
+                type="button"
+                // 체크 요청이 남아 있으면 무엇이 지워질지 바뀔 수 있어 끝난 뒤에 누르게 한다.
+                aria-disabled={clearState === "clearing" || pendingIds.length > 0 || undefined}
+                onClick={() => {
+                  if (clearState === "clearing" || pendingIds.length > 0) return;
+                  setClearError("");
+                  setClearState("confirm");
+                }}
+              >
+                <Trash2 size={15} aria-hidden="true" />
+                {clearState === "clearing" ? "비우는 중..." : "산 것 비우기"}
+              </ClearButton>
+            )}
           </BoughtBar>
+          {bought.length > 0 && clearState === "confirm" && (
+            <ClearConfirm role="group" aria-label="산 것 비우기 확인">
+              <span>산 것 {bought.length}개를 장보기 목록에서 모두 뺄까요?</span>
+              <ClearButtons>
+                <ConfirmButton type="button" $primary onClick={handleClearChecked}>
+                  모두 빼기
+                </ConfirmButton>
+                <ConfirmButton
+                  type="button"
+                  autoFocus
+                  onClick={() => {
+                    setClearState("idle");
+                    // 확인 줄이 사라져 포커스를 잃으므로 다시 나타난 산 것 비우기 버튼으로 돌려놓는다.
+                    requestAnimationFrame(() => clearButtonRef.current?.focus({ preventScroll: true }));
+                  }}
+                >
+                  취소
+                </ConfirmButton>
+              </ClearButtons>
+            </ClearConfirm>
+          )}
+          {clearError && <ClearError role="alert">{clearError}</ClearError>}
           {isBoughtOpen && (
             <div id={boughtListId}>
               <ShoppingSection
@@ -348,6 +434,7 @@ function ShoppingListPage() {
             fridgeId={page.fridge.id}
             toBuyNames={toBuy.map((item) => item.name)}
             onAdd={handleAdd}
+            onAddToList={handleAddMany}
           />
         </SidePanel>
       </Board>
@@ -518,10 +605,16 @@ const PriceNote = styled.p`
   }
 `;
 
+// 접기 버튼 오른쪽에 산 것 비우기를 보조 버튼으로 둔다.
 const BoughtBar = styled.div`
   margin-top: 8px;
   border-top: 1px solid var(--border);
   padding: 12px 16px 4px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
 
   @media (max-width: 760px) {
     padding-inline: 8px;
@@ -549,6 +642,85 @@ const FoldButton = styled.button<{ $open: boolean }>`
 
   &:hover {
     background: var(--surface-soft);
+  }
+`;
+
+const ClearButton = styled.button`
+  height: 36px;
+  border: 1px solid var(--border);
+  border-radius: 9999px;
+  background: transparent;
+  color: var(--text-muted);
+  padding: 0 12px;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 14px;
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+
+  &:hover {
+    background: var(--surface-soft);
+    color: var(--text);
+  }
+
+  &[aria-disabled="true"] {
+    cursor: not-allowed;
+    opacity: 0.45;
+  }
+`;
+
+// 위 안내 줄(Notice)과 같은 옅은 바탕으로, 무엇을 지울지 한 번 더 묻는다.
+const ClearConfirm = styled.div`
+  margin: 4px 16px 8px;
+  border-radius: 12px;
+  background: var(--surface-soft);
+  padding: 8px 8px 8px 16px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 12px;
+
+  > span {
+    font-size: 14px;
+    line-height: 1.5;
+    word-break: keep-all;
+  }
+
+  @media (max-width: 760px) {
+    margin-inline: 8px;
+  }
+`;
+
+const ClearButtons = styled.div`
+  display: flex;
+  gap: 6px;
+`;
+
+const ConfirmButton = styled.button<{ $primary?: boolean }>`
+  height: 36px;
+  border: 1px solid ${(props) => (props.$primary ? "var(--primary)" : "var(--border)")};
+  border-radius: 9999px;
+  background: ${(props) => (props.$primary ? "var(--primary)" : "var(--surface)")};
+  color: ${(props) => (props.$primary ? "var(--on-primary)" : "var(--text)")};
+  padding: 0 14px;
+  font-size: 14px;
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+`;
+
+const ClearError = styled.p`
+  padding: 0 24px 8px;
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.4;
+  word-break: keep-all;
+
+  @media (max-width: 760px) {
+    padding-inline: 16px;
   }
 `;
 

@@ -8,7 +8,7 @@ import type { StorageType } from "./fridge";
 
 export type IngredientCategory = "VEGETABLE" | "MEAT" | "DAIRY" | "FRUIT" | "ETC";
 
-// 내 재료는 추가할 때 모든 값이 필수이고, 기본 재료도 모든 값을 채워 넣어 두어서 null이 오지 않는다.
+// 내 재료는 추가할 때 구매 주기 말고는 모든 값이 필수이고, 기본 재료도 모든 값을 채워 넣어 두어서 null이 오지 않는다.
 export type CatalogIngredient = {
   id: number;
   name: string;
@@ -20,6 +20,9 @@ export type CatalogIngredient = {
   defaultStorage: StorageType | null;
   // 기본 유통기한(일)
   shelfLifeDays: number;
+  // 구매 주기(일). 장보기 달력이 한 번만 산 재료의 다음 장보기 날을 잡을 때 쓴다.
+  // 기본 재료에는 정해져 있고, 정하지 않은 내 재료는 null이며 서버가 카테고리 기본값을 쓴다.
+  purchaseCycleDays: number | null;
   // 공용 도감의 기본 재료. 냉장고에 넣거나 장본 음식에 담을 수 있지만 지울 수 없다.
   basic: boolean;
   // 사용자별 즐겨찾기. 기본 재료도 즐겨찾기할 수 있다.
@@ -46,6 +49,13 @@ export async function getMyCatalog() {
 // 실패: INVALID_INPUT(400), DUPLICATE_CATALOG_NAME(409)
 export function createCatalogIngredient(body: CatalogIngredientCreateRequest) {
   return request<CatalogIngredient>("/api/ingredient-catalogs", { method: "POST", body });
+}
+
+// 내가 추가한 재료만 고칠 수 있다. 검사 규칙은 추가할 때와 같고, 고친 재료를 돌려준다.
+// 이 재료로 넣은 냉장고 재료·장본 음식의 이름과 아이콘은 그대로다.
+// 실패: INVALID_INPUT(400), CATALOG_NOT_FOUND(404, 기본 재료 포함), DUPLICATE_CATALOG_NAME(409)
+export function updateCatalogIngredient(catalogId: number, body: CatalogIngredientCreateRequest) {
+  return request<CatalogIngredient>(`/api/ingredient-catalogs/${catalogId}`, { method: "PUT", body });
 }
 
 // 기본 재료는 지울 수 없어서 CATALOG_NOT_FOUND가 온다.

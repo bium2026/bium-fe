@@ -2,12 +2,14 @@
  * 피드 냉장고의 좋아요·저장 버튼이다.
  * 누르면 바로 바꿔 보여 주고 서버 응답으로 맞춘다. 실패하면 누르기 전으로 되돌리고 무엇이 문제인지 알려 준다.
  * 같은 버튼은 요청이 끝날 때까지 다시 보내지 않는다. 좋아요와 저장은 따로 누를 수 있다.
+ * 내가 주인이나 멤버인 냉장고는 서버가 좋아요·저장을 받지 않으므로 좋아요 수만 보여 준다.
  */
 import { useState } from "react";
 import styled from "@emotion/styled";
 import { Bookmark, Heart } from "lucide-react";
 import { setFeedLike, setFeedSave, type FeedReaction } from "../../api/feed";
 import { getFeedErrorMessage } from "./feedFormat";
+import { ScreenReaderText } from "./feedStyles";
 import { playSound } from "../../sound/soundEffects";
 
 type ReactionKind = "like" | "save";
@@ -16,6 +18,7 @@ type FeedReactionsProps = {
   fridgeId: number;
   fridgeName: string;
   reaction: FeedReaction;
+  mine: boolean;
   // 좋아요와 저장 요청이 겹칠 수 있어, 바꿀 값 대신 지금 값을 받아 고치는 함수를 넘긴다.
   onChange: (update: (prev: FeedReaction) => FeedReaction) => void;
   // 저장·저장 취소가 서버에 반영된 뒤에 부른다. 저장한 냉장고 목록에서 취소한 카드를 뺄 때 쓴다.
@@ -28,7 +31,15 @@ function toggleLike(prev: FeedReaction): FeedReaction {
   return { ...prev, liked: !prev.liked, likeCount: Math.max(0, prev.likeCount + (prev.liked ? -1 : 1)) };
 }
 
-function FeedReactions({ fridgeId, fridgeName, reaction, onChange, onSaveSettled, variant = "card" }: FeedReactionsProps) {
+function FeedReactions({
+  fridgeId,
+  fridgeName,
+  reaction,
+  mine,
+  onChange,
+  onSaveSettled,
+  variant = "card",
+}: FeedReactionsProps) {
   const [pending, setPending] = useState<ReactionKind[]>([]);
   const [error, setError] = useState("");
 
@@ -62,6 +73,16 @@ function FeedReactions({ fridgeId, fridgeName, reaction, onChange, onSaveSettled
   };
 
   const isDetail = variant === "detail";
+
+  if (mine) {
+    return (
+      <LikeCount $detail={isDetail}>
+        <Heart size={18} aria-hidden="true" />
+        <span aria-hidden="true">{isDetail ? `좋아요 ${reaction.likeCount}` : reaction.likeCount}</span>
+        <ScreenReaderText>좋아요 {reaction.likeCount}개</ScreenReaderText>
+      </LikeCount>
+    );
+  }
 
   return (
     <Wrapper>
@@ -152,6 +173,20 @@ const ReactionButton = styled.button<{ $detail: boolean; $liked?: boolean; $save
   @media (prefers-reduced-motion: reduce) {
     transition: none;
   }
+`;
+
+// 내 냉장고에서는 누를 수 없는 좋아요 수다. 버튼과 같은 자리·크기로 두되 테두리를 빼서 버튼처럼 보이지 않게 한다.
+const LikeCount = styled.p<{ $detail: boolean }>`
+  min-height: ${(props) => (props.$detail ? "44px" : "36px")};
+  color: ${(props) => (props.$detail ? "var(--text)" : "var(--text-muted)")};
+  padding: ${(props) => (props.$detail ? "0 18px" : "0 10px")};
+  display: inline-flex;
+  align-items: center;
+  justify-self: start;
+  gap: ${(props) => (props.$detail ? "8px" : "6px")};
+  font-size: ${(props) => (props.$detail ? "15px" : "14px")};
+  font-weight: 600;
+  white-space: nowrap;
 `;
 
 const ReactionError = styled.p`

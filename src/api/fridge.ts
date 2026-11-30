@@ -59,6 +59,18 @@ export function getMyFridges() {
   return request<Fridge[]>("/api/fridges");
 }
 
+// 속한 냉장고가 하나도 없을 때 새 냉장고를 만들고 주인이 된다. 이름은 50자까지.
+// 실패: INVALID_INPUT(400), FRIDGE_ALREADY_EXISTS(409, 이미 속한 냉장고가 있음)
+export function createFridge(name: string) {
+  return request<Fridge>("/api/fridges", { method: "POST", body: { name } });
+}
+
+// 냉장고 이름을 바꾼다. 소유자만 할 수 있다. 이름은 50자까지.
+// 실패: INVALID_INPUT(400), FRIDGE_OWNER_ONLY(403), FRIDGE_NOT_FOUND(404, 멤버가 아닌 냉장고 포함)
+export function renameFridge(fridgeId: number, name: string) {
+  return request<Fridge>(`/api/fridges/${fridgeId}/name`, { method: "PATCH", body: { name } });
+}
+
 // 냉장고를 피드에 공개하거나 숨긴다. 소유자만 할 수 있다.
 // 실패: FRIDGE_OWNER_ONLY(403), FRIDGE_NOT_FOUND(404, 멤버가 아닌 냉장고 포함)
 export function changeFridgeVisibility(fridgeId: number, isPublic: boolean) {
@@ -80,10 +92,10 @@ export function getFridgeItems(fridgeId: number) {
 // 헤더에 없는 냉장고에 재료를 넣을 수 있다. 헤더가 목록을 받지 못했거나 그사이 냉장고에서 내보내져 목록이 낡았으면
 // 스토어로 다시 받아 헤더 목록도 함께 바꾼다.
 export async function getMyFridge() {
-  const requestToken = useAuthStore.getState().accessToken;
+  const requestSession = useAuthStore.getState().sessionId;
   const fridges = await useFridgeStore.getState().getFridges();
   // 기다리는 사이 다른 계정으로 바뀌었으면 이전 계정의 냉장고를 지금 계정의 요청에 쓰지 않게 버린다.
-  if (useAuthStore.getState().accessToken !== requestToken) return null;
+  if (useAuthStore.getState().sessionId !== requestSession) return null;
   return pickFridge(fridges, useFridgeStore.getState().selectedFridgeId);
 }
 

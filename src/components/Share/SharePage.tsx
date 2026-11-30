@@ -3,13 +3,16 @@
  * 지금 보고 있는 냉장고에 초대 코드로 다른 사람을 부르고, 멤버와 활동 기록을 본다.
  * 받은 코드로 다른 냉장고에 참여하는 칸도 함께 두며, 헤더의 '초대 코드로 참여'와 같은 API를 쓴다.
  * 냉장고 이름과 내 역할은 헤더에서 고른 냉장고를 따르고, 초대 코드·멤버·활동 기록은 그 냉장고 기준으로 서버에서 불러온다.
+ * 주인은 이름 옆 연필 버튼으로 냉장고 이름을 바꾼다. 서버에 반영된 뒤 헤더 목록의 이름도 함께 바뀐다.
  */
 import { useEffect, useRef, useState } from "react";
 import { keyframes } from "@emotion/react";
 import styled from "@emotion/styled";
+import { Pencil } from "lucide-react";
 import { useNavigate } from "react-router";
 import { ApiError } from "../../api/client";
 import { undoCooking } from "../../api/cooking";
+import { renameFridge } from "../../api/fridge";
 import type { Fridge, MemberRole } from "../../api/fridge";
 import {
   createInvite,
@@ -18,21 +21,25 @@ import {
   getFridgeMembers,
   leaveFridge,
   removeFridgeMember,
+  transferFridgeOwner,
 } from "../../api/fridgeShare";
-import type { Activity, FridgeMember, InviteCode } from "../../api/fridgeShare";
+import type { Activity, ActivityPage, FridgeMember, InviteCode } from "../../api/fridgeShare";
 import { pickFridge, useFridgeStore } from "../../store/fridgeStore";
 import ActivityPanel from "./ActivityPanel";
+import FridgeNameModal from "./FridgeNameModal";
 import InvitePanel from "./InvitePanel";
 import JoinCodePanel from "./JoinCodePanel";
 import MemberPanel from "./MemberPanel";
 import { getShareErrorMessage } from "./shareFormat";
-import { OutlineButton, RoleTag, ScreenReaderText } from "./shareStyles";
+import { Feedback, OutlineButton, RoleTag, ScreenReaderText } from "./shareStyles";
 
 type ShareData = {
   // 주인이 아니거나 지금 쓸 수 있는 코드가 없으면 null
   invite: InviteCode | null;
   members: FridgeMember[];
   activities: Activity[];
+  // 더 오래된 활동 기록을 받을 cursor. 다 받았으면 null
+  activityCursor: number | null;
 };
 
 type ShareState =
@@ -42,20 +49,53 @@ type ShareState =
 
 // 초대 코드는 주인만 볼 수 있어서 멤버일 때는 부르지 않는다.
 async function getShareData(fridgeId: number, myRole: MemberRole): Promise<ShareData> {
-  const [invite, members, activities] = await Promise.all([
+  const [invite, members, activityPage] = await Promise.all([
     myRole === "OWNER" ? getActiveInvite(fridgeId) : null,
     getFridgeMembers(fridgeId),
     getActivities(fridgeId),
   ]);
-  return { invite, members, activities };
+  return { invite, members, activities: activityPage.activities, activityCursor: activityPage.nextCursor };
+}
+
+// 다시 받은 첫 페이지로 앞쪽 기록을 바꾸고, 더 보기로 받아 둔 기록은 첫 페이지 마지막 기록 다음부터 그대로 둔다.
+// 그 기록을 지금 목록에서 찾지 못하면(그사이 기록이 한 페이지보다 많이 쌓임) 사이가 비지 않게 첫 페이지만 남긴다.
+function mergeFirstActivityPage(prev: ShareData, page: ActivityPage): ShareData {
+  const last = page.activities.at(-1);
+  const index = last ? prev.activities.findIndex((activity) => activity.id === last.id) : -1;
+  if (page.nextCursor === null || index === -1) {
+    return { ...prev, activities: page.activities, activityCursor: page.nextCursor };
+  }
+  return {
+    ...prev,
+    activities: [...page.activities, ...prev.activities.slice(index + 1)],
+    activityCursor: prev.activityCursor,
+  };
 }
 
 function SharePage() {
   const list = useFridgeStore((state) => state.list);
   const selectedFridgeId = useFridgeStore((state) => state.selectedFridgeId);
   const loadFridges = useFridgeStore((state) => state.loadFridges);
+  const updateFridge = useFridgeStore((state) => state.updateFridge);
   const currentFridge = list.status === "success" ? pickFridge(list.fridges, selectedFridgeId) : null;
   const isOwner = currentFridge?.role === "OWNER";
+  // 주인을 넘기면 공유 정보를 새로 그리므로, 넘겼다는 안내는 새로 그려도 남도록 여기에 둔다.
+  const [transferNotice, setTransferNotice] = useState<{ fridgeId: number; nickname: string } | null>(null);
+  const [isRenameOpen, setIsRenameOpen] = useState(false);
+
+  // 실패하면 모달이 오류를 보여 주도록 그대로 던진다.
+  const handleRename = async (name: string) => {
+    if (!currentFridge) return;
+    try {
+      updateFridge(await renameFridge(currentFridge.id, name));
+    } catch (error) {
+      // 다른 기기에서 주인을 넘겼거나 내보내졌으면 받아 둔 역할이 서버와 달라, 목록을 다시 받아 지금 역할을 보여 준다.
+      if (error instanceof ApiError && (error.code === "FRIDGE_OWNER_ONLY" || error.code === "FRIDGE_NOT_FOUND")) {
+        loadFridges();
+      }
+      throw error;
+    }
+  };
 
   return (
     <Wrapper>
@@ -65,6 +105,16 @@ function SharePage() {
           <FridgeLine>
             <strong>{currentFridge.name}</strong>
             <RoleTag $owner={isOwner}>{isOwner ? "주인" : "멤버"}</RoleTag>
+            {isOwner && (
+              <RenameButton
+                type="button"
+                aria-label="냉장고 이름 바꾸기"
+                title="이름 바꾸기"
+                onClick={() => setIsRenameOpen(true)}
+              >
+                <Pencil size={16} aria-hidden="true" />
+              </RenameButton>
+            )}
           </FridgeLine>
         )}
       </Title>
@@ -86,7 +136,7 @@ function SharePage() {
         <Columns>
           <StatusPanel>
             <strong>아직 속한 냉장고가 없어요.</strong>
-            <p>받은 초대 코드를 넣으면 그 냉장고를 함께 쓸 수 있어요.</p>
+            <p>냉장고 화면에서 새 냉장고를 만들거나, 받은 초대 코드를 넣어 그 냉장고를 함께 쓸 수 있어요.</p>
           </StatusPanel>
           <Side aria-label="냉장고 참여">
             <JoinCodePanel />
@@ -94,8 +144,31 @@ function SharePage() {
         </Columns>
       )}
 
+      {transferNotice && currentFridge?.id === transferNotice.fridgeId && !isOwner && (
+        <Feedback role="status">
+          {transferNotice.nickname} 님에게 주인을 넘겼어요. 이제 멤버로 함께 쓰고, 원하면 냉장고에서 나갈 수도 있어요.
+        </Feedback>
+      )}
+
       {/* 보고 있는 냉장고나 내 역할이 바뀌면 공유 정보를 처음부터 다시 불러온다. */}
-      {currentFridge && <ShareContent key={`${currentFridge.id}-${currentFridge.role}`} fridge={currentFridge} />}
+      {currentFridge && (
+        <ShareContent
+          key={`${currentFridge.id}-${currentFridge.role}`}
+          fridge={currentFridge}
+          onTransferred={(nickname) => setTransferNotice({ fridgeId: currentFridge.id, nickname })}
+        />
+      )}
+
+      <FridgeNameModal
+        open={isRenameOpen && currentFridge !== null}
+        title="냉장고 이름 바꾸기"
+        initialName={currentFridge?.name ?? ""}
+        submitLabel="저장"
+        busyLabel="저장하는 중..."
+        fallbackError="이름을 바꾸지 못했어요. 잠시 후 다시 시도해 주세요."
+        onClose={() => setIsRenameOpen(false)}
+        onSubmit={handleRename}
+      />
     </Wrapper>
   );
 }
@@ -117,14 +190,16 @@ function ShareSkeleton() {
 
 type ShareContentProps = {
   fridge: Fridge;
+  onTransferred: (nickname: string) => void;
 };
 
-function ShareContent({ fridge }: ShareContentProps) {
+function ShareContent({ fridge, onTransferred }: ShareContentProps) {
   const { id: fridgeId, role: myRole } = fridge;
   const navigate = useNavigate();
   const selectFridge = useFridgeStore((state) => state.selectFridge);
   const loadFridges = useFridgeStore((state) => state.loadFridges);
   const removeFridge = useFridgeStore((state) => state.removeFridge);
+  const updateFridge = useFridgeStore((state) => state.updateFridge);
   const [share, setShare] = useState<ShareState>({ status: "loading" });
   const [loadAttempt, setLoadAttempt] = useState(0);
   // 멤버를 내보내면 서버가 지금 초대 코드도 함께 끈다. 코드가 사라진 이유를 초대 코드 칸에 알려 준다.
@@ -166,11 +241,23 @@ function ShareContent({ fridge }: ShareContentProps) {
   const refreshActivities = () => {
     const requestId = ++activitiesRequestRef.current;
     getActivities(fridgeId).then(
-      (activities) => {
-        if (requestId === activitiesRequestRef.current) updateData((prev) => ({ ...prev, activities }));
+      (page) => {
+        if (requestId === activitiesRequestRef.current) updateData((prev) => mergeFirstActivityPage(prev, page));
       },
       () => undefined,
     );
+  };
+
+  // 실패하면 활동 기록이 오류를 보여 주도록 그대로 던진다.
+  const handleLoadMoreActivities = async () => {
+    if (share.status !== "success" || share.data.activityCursor === null) return;
+    const cursor = share.data.activityCursor;
+    const page = await getActivities(fridgeId, cursor);
+    updateData((prev) => {
+      // 기다리는 사이 기록을 다시 받아 이어 붙일 자리가 바뀌었으면 받은 페이지를 버린다. 버튼은 바뀐 자리부터 다시 받는다.
+      if (prev.activityCursor !== cursor) return prev;
+      return { ...prev, activities: [...prev.activities, ...page.activities], activityCursor: page.nextCursor };
+    });
   };
 
   // 아래 요청들은 서버에 반영된 뒤에 화면을 바꾼다. 실패하면 화면은 그대로 두고, 각 영역이 오류를 보여 주도록 그대로 던진다.
@@ -195,6 +282,15 @@ function ShareContent({ fridge }: ShareContentProps) {
     updateData((prev) => ({ ...prev, members: prev.members.filter((item) => item.userId !== member.userId) }));
     // 내보내면 서버가 내보낸 기록을 남기므로 활동 기록을 다시 받는다.
     refreshActivities();
+  };
+
+  // 넘기면 내 역할이 멤버로 바뀌어 이 화면이 공유 정보를 처음부터 다시 불러온다(멤버 목록·넘긴 기록 포함).
+  const handleTransfer = async (member: FridgeMember) => {
+    await transferFridgeOwner(fridgeId, member.userId);
+    onTransferred(member.nickname);
+    // 고른 냉장고가 없으면 헤더는 내가 주인인 냉장고를 보여 주므로, 주인이 아니게 돼도 지금 냉장고를 계속 보게 고른다.
+    if (useFridgeStore.getState().selectedFridgeId === null) selectFridge(fridgeId);
+    updateFridge({ ...fridge, role: "MEMBER" });
   };
 
   // 실패하면 활동 기록이 오류를 보여 주도록 그대로 던진다.
@@ -256,12 +352,18 @@ function ShareContent({ fridge }: ShareContentProps) {
 
   return (
     <Columns>
-      <ActivityPanel activities={share.data.activities} onUndoCooking={handleUndoCooking} />
+      <ActivityPanel
+        activities={share.data.activities}
+        hasMore={share.data.activityCursor !== null}
+        onLoadMore={handleLoadMoreActivities}
+        onUndoCooking={handleUndoCooking}
+      />
       <Side aria-label="멤버와 초대">
         <MemberPanel
           members={share.data.members}
           myRole={myRole}
           onRemove={handleRemove}
+          onTransfer={handleTransfer}
           onLeave={handleLeave}
         />
         <InvitePanel
@@ -317,6 +419,30 @@ const FridgeLine = styled.p`
     text-overflow: ellipsis;
     white-space: nowrap;
     font-weight: 600;
+  }
+`;
+
+// 이름 줄에 붙는 작은 연필 버튼. 글자 높이에 맞추고 눌렀을 때만 옅은 바탕을 깐다.
+const RenameButton = styled.button`
+  flex: none;
+  width: 28px;
+  height: 28px;
+  border: 0;
+  border-radius: 9999px;
+  background: transparent;
+  color: var(--text-muted);
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+
+  &:hover {
+    background: var(--surface-soft);
+    color: var(--text);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--text);
+    outline-offset: 2px;
   }
 `;
 

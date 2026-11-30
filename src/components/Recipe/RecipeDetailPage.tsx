@@ -1,7 +1,7 @@
 /*
  * 추천 레시피 한 개의 상세 화면이다.
  * 주소의 id로 레시피를 불러와 왼쪽에 조리 순서와 활용 팁, 오른쪽에 재료·요리 완료와 영양 정보를 보여 준다.
- * 재료는 냉장고에 있는 재료·그 밖의 재료·기본 양념·없는 재료로 나누고, 냉장고 재료에는 가장 빠른 유통기한을 붙인다.
+ * 재료는 냉장고에 있는 재료·그 밖의 재료·기본 양념·없는 재료로 나눠 지금 냉장고 기준으로 표시하고, 냉장고 재료에는 가장 빠른 유통기한을 붙인다.
  * 없는 재료는 확인 모달에서 골라 장보기 목록에 담는다. 방금 만든 레시피면 모달을 한 번 먼저 띄운다.
  * 요리를 마치면 쓴 재료를 확인 모달에서 골라 냉장고에서 뺀다. 잘못 뺐으면 안내 옆 버튼이나 활동 기록에서 되돌린다.
  */
@@ -37,6 +37,16 @@ type CookedState = {
   undo: "idle" | "undoing" | "undone";
   error: string;
 };
+
+// 뺀 재료 없이 요리만 기록할 수도 있어 그때는 재료 수를 말하지 않는다.
+function getCookedMessage({ count, undo }: CookedState) {
+  if (undo === "undone") {
+    return count === 0
+      ? "요리 기록을 되돌렸어요."
+      : `요리 전으로 되돌렸어요. 뺀 재료 ${count}개를 냉장고에 다시 넣었어요.`;
+  }
+  return count === 0 ? "요리를 기록했어요. 냉장고에서 뺀 재료는 없어요." : `재료 ${count}개를 냉장고에서 뺐어요.`;
+}
 
 // AI가 같은 재료를 두 번 줄 수 있어 이름이 같으면 하나로 합친다. 한 번이라도 필수로 나오면 필수로 본다.
 function getMissingIngredients(ingredients: RecipeIngredient[]) {
@@ -198,20 +208,22 @@ function RecipeDetailPage() {
   const { recipe } = view;
   const owned = holdings?.recipeId === recipe.id ? holdings.owned : null;
   const expiresAt = holdings?.recipeId === recipe.id ? holdings.expiresAt : null;
-  // 지금 냉장고에 없는 재료만 "냉장고에 있는 재료"에서 내린다. 후보 응답에 없는 재료는 레시피의 source를 그대로 쓴다.
-  const isGone = (name: string) => owned?.get(name) === false;
-  const shownIngredients = recipe.ingredients.map((item) =>
-    item.source === "FRIDGE" && isGone(item.name) ? { ...item, source: null } : item,
-  );
+  // 있는 재료·없는 재료를 지금 냉장고 기준으로 맞춘다. 요리로 다 쓴 재료는 없는 재료로, 만든 뒤에 산 재료는 있는 재료로 바뀐다.
+  // 기본 양념이나 후보 응답에 없는 재료, 후보를 못 받았을 때는 레시피의 source를 그대로 쓴다.
+  const shownIngredients = recipe.ingredients.map((item): RecipeIngredient => {
+    const hasNow = owned?.get(item.name);
+    if (item.source === "BASIC" || hasNow === undefined) return item;
+    return { ...item, source: hasNow ? "FRIDGE" : "MISSING" };
+  });
   const getItemDaysLeft = (name: string) => {
     const date = expiresAt?.get(name);
     return date ? getDaysLeft(date) : null;
   };
   const fridgeIngredients = shownIngredients.filter((item) => item.source === "FRIDGE");
-  // 출처를 모르는 예전 레시피 재료와, 만든 뒤 냉장고에서 빠진 재료
+  // 출처를 모르는 예전 레시피 재료 중 지금 냉장고에 있는지 알 수 없는 재료
   const otherIngredients = shownIngredients.filter((item) => item.source === null);
   const basicIngredients = shownIngredients.filter((item) => item.source === "BASIC");
-  const missingIngredients = getMissingIngredients(recipe.ingredients);
+  const missingIngredients = getMissingIngredients(shownIngredients);
   const urgentCount = new Set(
     fridgeIngredients
       .filter((item) => {
@@ -325,11 +337,7 @@ function RecipeDetailPage() {
               )}
 
               {otherIngredients.length > 0 && (
-                <IngredientGroup
-                  title="그 밖의 재료"
-                  ingredients={otherIngredients}
-                  renderEnd={(item) => (isGone(item.name) ? <EndText>냉장고에 없어요</EndText> : null)}
-                />
+                <IngredientGroup title="그 밖의 재료" ingredients={otherIngredients} />
               )}
 
               {basicIngredients.length > 0 && (
@@ -362,10 +370,7 @@ function RecipeDetailPage() {
                 <CookedRow $visible={cooked !== null} $boxed={isCookedShown}>
                   {isCookedShown && <CookedIcon size={20} aria-hidden="true" />}
                   <CookedNotice ref={cookedNoticeRef} role="status" tabIndex={-1}>
-                    {cooked &&
-                      (cooked.undo === "undone"
-                        ? `요리 전으로 되돌렸어요. 뺀 재료 ${cooked.count}개를 냉장고에 다시 넣었어요.`
-                        : `재료 ${cooked.count}개를 냉장고에서 뺐어요.`)}
+                    {cooked && getCookedMessage(cooked)}
                   </CookedNotice>
                   {isCookedShown && (
                     <PillButton
@@ -426,7 +431,7 @@ function BackLink() {
   return (
     <BackAnchor to="/recipes">
       <ChevronLeft size={16} aria-hidden="true" />
-      추천 레시피
+      레시피 목록
     </BackAnchor>
   );
 }
@@ -434,7 +439,7 @@ function BackLink() {
 type IngredientGroupProps = {
   title: string;
   ingredients: RecipeIngredient[];
-  // 줄 오른쪽 끝에 붙일 표시 (유통기한, 냉장고에 없음 등)
+  // 줄 오른쪽 끝에 붙일 표시 (유통기한 등)
   renderEnd?: (item: RecipeIngredient) => ReactNode;
 };
 

@@ -3,14 +3,15 @@
  * 장본 음식에 담기는 서버에 담길 때까지 버튼을 막고, 담기면 잠깐 "담았어요"로 바꾼다. 실패하면 버튼 아래에 알린다.
  * 냉장고에 넣기는 화면의 모달을 열고, 넣고 나면 화면이 isFridgeAdded로 잠깐 체크 표시를 보여 주게 한다.
  * 삭제는 타일 위에서 한 번 더 확인하고, 실패하면 확인 영역에 오류를 보여 다시 시도하게 한다.
- * 공용 도감의 기본 재료는 지울 수 없어서 삭제 버튼 대신 이름 옆에 "기본" 표시를 둔다.
+ * 공용 도감의 기본 재료는 고치거나 지울 수 없어서 수정·삭제 버튼 대신 이름 옆에 "기본" 표시를 둔다.
+ * 내가 추가한 재료는 연필 버튼으로 수정 모달을 연다.
  * 아이콘 칸을 누르면 아이콘을 이모지 대신 사진으로 바꾸는 모달을 연다. 기본 재료의 사진은 나에게만 보인다.
  * 별 버튼으로 즐겨찾기를 켜고 끈다. 서버에 반영될 때까지 버튼을 막고, 실패하면 버튼 아래에 알린다.
  */
 import { useEffect, useRef, useState } from "react";
 import type { KeyboardEvent } from "react";
 import styled from "@emotion/styled";
-import { Check, Plus, Refrigerator, Star, Trash2 } from "lucide-react";
+import { Check, Pencil, Plus, Refrigerator, Star, Trash2 } from "lucide-react";
 import type { CatalogIngredient } from "../../api/ingredientCatalog";
 import IngredientIcon from "../Common/IngredientIcon";
 import { categoryLabel } from "./libraryCategories";
@@ -24,6 +25,7 @@ type IngredientCardProps = {
   onAddToGroceries: (ingredient: CatalogIngredient) => Promise<void>;
   onOpenFridgeAdd: (ingredient: CatalogIngredient) => void;
   onOpenImage: (ingredient: CatalogIngredient) => void;
+  onOpenEdit: (ingredient: CatalogIngredient) => void;
   onDelete: (ingredient: CatalogIngredient) => Promise<void>;
   onToggleFavorite: (ingredient: CatalogIngredient) => Promise<void>;
 };
@@ -43,6 +45,7 @@ function IngredientCard({
   onAddToGroceries,
   onOpenFridgeAdd,
   onOpenImage,
+  onOpenEdit,
   onDelete,
   onToggleFavorite,
 }: IngredientCardProps) {
@@ -129,17 +132,28 @@ function IngredientCard({
         </IconButton>
         <TopActions>
           {!ingredient.basic && (
-            <RoundButton
-              ref={deleteButtonRef}
-              type="button"
-              aria-label={`${ingredient.name} 도감에서 삭제`}
-              title="도감에서 삭제"
-              onClick={() => setIsConfirmingDelete(true)}
-              // 확인 영역은 화면만 덮으므로, 가려진 버튼에 키보드로 닿지 않게 확인하는 동안 막는다.
-              disabled={isConfirmingDelete}
-            >
-              <Trash2 size={18} aria-hidden="true" />
-            </RoundButton>
+            <>
+              <RoundButton
+                type="button"
+                aria-label={`${ingredient.name} 수정`}
+                title="수정"
+                onClick={() => onOpenEdit(ingredient)}
+                disabled={isConfirmingDelete}
+              >
+                <Pencil size={18} aria-hidden="true" />
+              </RoundButton>
+              <RoundButton
+                ref={deleteButtonRef}
+                type="button"
+                aria-label={`${ingredient.name} 도감에서 삭제`}
+                title="도감에서 삭제"
+                onClick={() => setIsConfirmingDelete(true)}
+                // 확인 영역은 화면만 덮으므로, 가려진 버튼에 키보드로 닿지 않게 확인하는 동안 막는다.
+                disabled={isConfirmingDelete}
+              >
+                <Trash2 size={18} aria-hidden="true" />
+              </RoundButton>
+            </>
           )}
           <RoundButton
             type="button"
@@ -250,8 +264,10 @@ const Card = styled.article`
   }
 `;
 
+// 수정 버튼까지 놓이면 모바일의 두 줄 타일에서 버튼 줄이 넘치므로, 좁으면 버튼 줄을 아이콘 아래로 내린다.
 const CardTop = styled.div`
   display: flex;
+  flex-wrap: wrap;
   align-items: flex-start;
   justify-content: space-between;
   gap: 8px;
@@ -287,7 +303,9 @@ const IconButton = styled.button`
   }
 `;
 
+// 버튼 줄이 아이콘 아래로 내려가도 오른쪽에 붙어 있게 한다.
 const TopActions = styled.div`
+  margin-left: auto;
   display: flex;
   align-items: center;
   gap: 2px;
