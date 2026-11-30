@@ -52,41 +52,42 @@ export default FridgeShelves;
 const Rows = styled.ul`
   list-style: none;
   display: grid;
-  gap: 8px;
+  gap: 10px;
 `;
 
+// 줄마다 점·구역 이름·수 칸 폭을 고정해 재료 이름이 같은 세로선에서 시작한다.
+// 이름 칸은 남는 폭까지만 늘고 넘치면 말줄임으로 줄여, 넓은 카드에서도 '+n'이 이름 바로 뒤에 붙는다.
 const Row = styled.li`
   min-width: 0;
-  display: flex;
+  display: grid;
+  grid-template-columns: 8px 44px 20px minmax(0, max-content) max-content;
+  justify-content: start;
   align-items: center;
-  gap: 8px;
+  column-gap: 8px;
   font-size: 14px;
+  line-height: 1.4;
 `;
 
 const Dot = styled.span<{ $tone: string }>`
   width: 8px;
   height: 8px;
-  flex: none;
   border-radius: 9999px;
   background: ${(props) => getZoneDotColor(props.$tone)};
 `;
 
 const ZoneLabel = styled.span`
-  flex: none;
-  min-width: 36px;
+  white-space: nowrap;
   color: var(--text-muted);
   font-weight: 600;
 `;
 
 const Count = styled.span`
-  flex: none;
-  min-width: 20px;
   color: var(--text-subtle);
   font-size: 13px;
+  font-variant-numeric: tabular-nums;
 `;
 
 const Names = styled.span<{ $empty: boolean }>`
-  flex: 1;
   min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -95,7 +96,14 @@ const Names = styled.span<{ $empty: boolean }>`
 `;
 
 const More = styled.span`
-  flex: none;
-  color: var(--text-subtle);
-  font-size: 13px;
+  min-height: 20px;
+  border-radius: 9999px;
+  background: var(--surface-soft);
+  color: var(--text-muted);
+  padding: 0 7px;
+  display: inline-flex;
+  align-items: center;
+  font-size: 12px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
 `;

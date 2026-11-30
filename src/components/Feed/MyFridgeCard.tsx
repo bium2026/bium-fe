@@ -288,6 +288,7 @@ const StatusPill = styled.span<{ $public: boolean }>`
   }
 `;
 
+// 재료·좋아요·3일 안에 수를 같은 크기 타일로 나란히 둔다. 이름은 위에 작게, 숫자는 아래에 크게 쓴다.
 const Stats = styled.dl`
   margin: 0;
   display: grid;
@@ -295,23 +296,30 @@ const Stats = styled.dl`
   gap: 8px;
 
   div {
+    min-width: 0;
     border-radius: 12px;
     background: var(--surface-soft);
-    padding: 12px;
+    padding: 12px 14px;
     display: grid;
-    gap: 2px;
+    gap: 4px;
   }
 
   dt {
-    font-size: 13px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font-size: 12px;
+    font-weight: 600;
     color: var(--text-muted);
   }
 
   dd {
     margin: 0;
     font-size: 22px;
+    line-height: 1.2;
     font-weight: 700;
     letter-spacing: -0.4px;
+    font-variant-numeric: tabular-nums;
   }
 
   dd.danger {
@@ -334,9 +342,9 @@ const SmallButton = styled(OutlineButton)`
 
 const Controls = styled.div`
   border-top: 1px solid var(--border);
-  padding-top: 8px;
+  padding-top: 12px;
   display: grid;
-  gap: 4px;
+  gap: 2px;
 
   p {
     font-size: 13px;
