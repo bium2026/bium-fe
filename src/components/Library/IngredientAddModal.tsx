@@ -1,6 +1,7 @@
 /*
  * 식재료 도감에 새 재료를 추가하거나, 내가 추가한 재료를 고치는 모달이다.
- * 이름, 아이콘, 카테고리, 기본 유통기한을 받고, 칸을 벗어나거나 추가·저장을 누르면 형식을 검사해 알려 준다.
+ * 이름, 아이콘, 카테고리, 기본 유통기한, 구매 주기를 받고, 칸을 벗어나거나 추가·저장을 누르면 형식을 검사해 알려 준다.
+ * 구매 주기는 비워 둘 수 있고, 비우면 서버가 카테고리 기본값으로 장보기 달력을 계산한다.
  * 고칠 때는 그 재료의 값으로 채워 두고 시작한다.
  * 요청이 끝날 때까지 버튼을 막고, 실패하면 모달을 연 채로 오류를 보여 준다.
  */
@@ -37,10 +38,11 @@ type IngredientAddModalProps = {
   onSubmit: (values: CatalogIngredientCreateRequest) => Promise<void>;
 };
 
-type AddField = "name" | "icon" | "shelfLifeDays";
+type AddField = "name" | "icon" | "shelfLifeDays" | "purchaseCycleDays";
 
 const NAME_MAX_LENGTH = 30;
 const SHELF_LIFE_MAX_DAYS = 365;
+const PURCHASE_CYCLE_MAX_DAYS = 365;
 
 // 아이콘을 비워 두면 이모지를 찾아 넣기 번거로우니 카테고리마다 기본 아이콘을 채워 둔다.
 const defaultIcon: Record<IngredientCategory, string> = {
@@ -113,6 +115,7 @@ function IngredientAddForm({
   const [icon, setIcon] = useState(ingredient?.emoji ?? defaultIcon[defaultCategory]);
   const [category, setCategory] = useState(ingredient?.category ?? defaultCategory);
   const [shelfLifeDays, setShelfLifeDays] = useState(String(ingredient?.shelfLifeDays ?? 7));
+  const [purchaseCycleDays, setPurchaseCycleDays] = useState(String(ingredient?.purchaseCycleDays ?? ""));
   const [touched, setTouched] = useState<Partial<Record<AddField, boolean>>>({});
   const [submitted, setSubmitted] = useState(false);
   const [errorMessage, setErrorMessage] = useState("");
@@ -122,6 +125,7 @@ function IngredientAddForm({
   const trimmedName = name.trim();
   const trimmedIcon = icon.trim();
   const days = Number(shelfLifeDays);
+  const cycleDays = purchaseCycleDays.trim() === "" ? null : Number(purchaseCycleDays);
 
   const errors: Record<AddField, string> = {
     name: !trimmedName
@@ -134,6 +138,10 @@ function IngredientAddForm({
       Number.isInteger(days) && days >= 1 && days <= SHELF_LIFE_MAX_DAYS
         ? ""
         : `1~${SHELF_LIFE_MAX_DAYS}일 사이의 숫자로 입력해 주세요.`,
+    purchaseCycleDays:
+      cycleDays === null || (Number.isInteger(cycleDays) && cycleDays >= 1 && cycleDays <= PURCHASE_CYCLE_MAX_DAYS)
+        ? ""
+        : `비워 두거나 1~${PURCHASE_CYCLE_MAX_DAYS}일 사이의 숫자로 입력해 주세요.`,
   };
   const canSubmit = trimmedName !== "" && trimmedIcon !== "" && shelfLifeDays !== "" && !isBusy;
 
@@ -157,7 +165,13 @@ function IngredientAddForm({
     onBusyChange(true);
     setErrorMessage("");
     try {
-      await onSubmit({ name: trimmedName, emoji: trimmedIcon, category, shelfLifeDays: days });
+      await onSubmit({
+        name: trimmedName,
+        emoji: trimmedIcon,
+        category,
+        shelfLifeDays: days,
+        purchaseCycleDays: cycleDays,
+      });
       playSound("success");
       onBusyChange(false);
       onClose();
@@ -231,6 +245,21 @@ function IngredientAddForm({
         disabled={isBusy}
         error={visibleError("shelfLifeDays")}
         hint="장본 음식에 담은 날부터 이 기간을 유통기한으로 잡아요."
+      />
+
+      <ModalField
+        id={`${id}-cycle`}
+        label="구매 주기(일, 선택)"
+        type="number"
+        value={purchaseCycleDays}
+        onChange={setPurchaseCycleDays}
+        onBlur={touchField("purchaseCycleDays")}
+        placeholder="비우면 카테고리 기본값"
+        min={1}
+        max={PURCHASE_CYCLE_MAX_DAYS}
+        disabled={isBusy}
+        error={visibleError("purchaseCycleDays")}
+        hint="한 번만 산 재료는 산 날부터 이 기간 뒤를 다음 장보기 날로 잡아요."
       />
 
       {errorMessage && <ModalError message={errorMessage} />}
