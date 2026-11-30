@@ -114,8 +114,15 @@ const buttonBase = `
 export const PrimaryButton = styled.button`
   ${buttonBase}
   border: 0;
-  background: var(--text);
-  color: var(--surface);
+  background: var(--primary);
+  color: var(--on-primary);
+
+  /* 바꿀 것이 없을 때는 흐린 검은 덩어리 대신 회색 칸으로 조용히 둔다. */
+  &:disabled {
+    opacity: 1;
+    background: var(--surface-soft);
+    color: var(--text-subtle);
+  }
 `;
 
 export const OutlineButton = styled.button`
