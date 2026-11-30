@@ -421,6 +421,9 @@ const rowInset = `
 const Wrapper = styled.section`
   width: min(640px, 100%);
   margin: 0 auto;
+  /* 한글 문장이 낱말 중간에서 줄바꿈되지 않게 한다. 띄어쓰기 없는 긴 글자(이메일 등)는 칸 끝에서 끊는다. */
+  word-break: keep-all;
+  overflow-wrap: break-word;
   display: flex;
   flex-direction: column;
   gap: 16px;

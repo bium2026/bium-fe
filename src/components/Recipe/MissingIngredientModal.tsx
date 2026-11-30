@@ -336,9 +336,10 @@ const Form = styled.form`
 `;
 
 const Description = styled.p`
-  font-size: 14px;
+  font-size: 15px;
   font-weight: 400;
   line-height: 1.5;
+  word-break: keep-all;
 `;
 
 const Fieldset = styled.fieldset`
@@ -416,6 +417,7 @@ const ChoiceName = styled.span`
   span {
     font-size: 13px;
     font-weight: 400;
+    color: var(--text-muted);
   }
 `;
 

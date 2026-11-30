@@ -270,7 +270,7 @@ const ItemName = styled.div`
   span {
     font-size: 13px;
     font-weight: 400;
-    color: var(--text-subtle);
+    color: var(--text-muted);
   }
 `;
 

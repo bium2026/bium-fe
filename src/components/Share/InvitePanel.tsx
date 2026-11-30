@@ -202,7 +202,7 @@ const CodeBox = styled.div`
 `;
 
 const CodeLabel = styled.span`
-  color: var(--text-subtle);
+  color: var(--text-muted);
   font-size: 13px;
   line-height: 18px;
 `;
@@ -238,7 +238,7 @@ const CopyButtons = styled.div`
 `;
 
 const Note = styled.p`
-  color: var(--text-subtle);
+  color: var(--text-muted);
   font-size: 13px;
   line-height: 19px;
 `;
@@ -250,7 +250,7 @@ const Notice = styled.p`
 `;
 
 const Hint = styled.p`
-  color: var(--text-subtle);
+  color: var(--text-muted);
   font-size: 14px;
   line-height: 21px;
 `;

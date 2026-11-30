@@ -103,11 +103,12 @@ const Header = styled.header`
     column-gap: 6px;
   }
 
-  /* 메뉴 여섯 개가 한 줄에 들어가지 않는 폭부터는 첫 줄에 브랜드와 냉장고 바꾸기, 둘째 줄에 메뉴를 둔다. */
+  /* 메뉴 여섯 개가 한 줄에 들어가지 않는 폭부터는 첫 줄에 브랜드와 냉장고 바꾸기, 둘째 줄에 메뉴를 둔다.
+     좁은 폰에서 오른쪽 버튼들이 로고 자리까지 밀어내지 않게, 로고 칸은 제 폭을 지키고 냉장고 이름이 줄어든다. */
   @media (max-width: 1168px) {
     height: auto;
     padding: 8px 14px 0;
-    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-columns: auto minmax(0, 1fr);
     gap: 4px 12px;
   }
 `;
