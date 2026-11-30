@@ -182,7 +182,7 @@ const Dialog = styled.dialog<{ $wide: boolean; $top: boolean }>`
   overflow: visible;
 
   &::backdrop {
-    background: color-mix(in srgb, var(--text) 55%, transparent);
+    background: var(--scrim);
   }
 
   &[open] {
