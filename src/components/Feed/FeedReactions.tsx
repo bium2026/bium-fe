@@ -2,12 +2,14 @@
  * 피드 냉장고의 좋아요·저장 버튼이다.
  * 누르면 바로 바꿔 보여 주고 서버 응답으로 맞춘다. 실패하면 누르기 전으로 되돌리고 무엇이 문제인지 알려 준다.
  * 같은 버튼은 요청이 끝날 때까지 다시 보내지 않는다. 좋아요와 저장은 따로 누를 수 있다.
+ * 내가 주인이나 멤버인 냉장고는 서버가 좋아요·저장을 받지 않으므로 좋아요 수만 보여 준다.
  */
 import { useState } from "react";
 import styled from "@emotion/styled";
 import { Bookmark, Heart } from "lucide-react";
 import { setFeedLike, setFeedSave, type FeedReaction } from "../../api/feed";
 import { getFeedErrorMessage } from "./feedFormat";
+import { ScreenReaderText } from "./feedStyles";
 import { playSound } from "../../sound/soundEffects";
 
 type ReactionKind = "like" | "save";
@@ -16,6 +18,7 @@ type FeedReactionsProps = {
   fridgeId: number;
   fridgeName: string;
   reaction: FeedReaction;
+  mine: boolean;
   // 좋아요와 저장 요청이 겹칠 수 있어, 바꿀 값 대신 지금 값을 받아 고치는 함수를 넘긴다.
   onChange: (update: (prev: FeedReaction) => FeedReaction) => void;
   // 저장·저장 취소가 서버에 반영된 뒤에 부른다. 저장한 냉장고 목록에서 취소한 카드를 뺄 때 쓴다.
@@ -26,7 +29,7 @@ function toggleLike(prev: FeedReaction): FeedReaction {
   return { ...prev, liked: !prev.liked, likeCount: Math.max(0, prev.likeCount + (prev.liked ? -1 : 1)) };
 }
 
-function FeedReactions({ fridgeId, fridgeName, reaction, onChange, onSaveSettled }: FeedReactionsProps) {
+function FeedReactions({ fridgeId, fridgeName, reaction, mine, onChange, onSaveSettled }: FeedReactionsProps) {
   const [pending, setPending] = useState<ReactionKind[]>([]);
   const [error, setError] = useState("");
 
@@ -58,6 +61,16 @@ function FeedReactions({ fridgeId, fridgeName, reaction, onChange, onSaveSettled
       setPending((prev) => prev.filter((item) => item !== kind));
     }
   };
+
+  if (mine) {
+    return (
+      <LikeCount>
+        <Heart size={20} aria-hidden="true" />
+        <span aria-hidden="true">{reaction.likeCount}</span>
+        <ScreenReaderText>좋아요 {reaction.likeCount}개</ScreenReaderText>
+      </LikeCount>
+    );
+  }
 
   return (
     <Wrapper>
@@ -146,6 +159,23 @@ const LikeButton = styled.button<{ $active: boolean }>`
   svg {
     color: ${(props) => (props.$active ? "var(--accent-magenta)" : "var(--text)")};
   }
+`;
+
+// 내 냉장고에서는 누를 수 없는 좋아요 수다. 버튼과 같은 자리·크기로 보여 준다.
+const LikeCount = styled.p`
+  min-height: 42px;
+  min-width: 64px;
+  border-radius: 999px;
+  background: var(--surface);
+  color: var(--text);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  justify-self: start;
+  padding: 8px 14px 8px 12px;
+  gap: 6px;
+  font-size: 16px;
+  font-weight: 540;
 `;
 
 const SaveButton = styled.button<{ $active: boolean }>`
