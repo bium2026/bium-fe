@@ -203,9 +203,10 @@ const Card = styled.button<StyleProps & { $dragging: boolean; $interactive: bool
   width: 100%;
   height: 100%;
   border: 1px solid var(--border);
-  border-radius: 8px;
+  /* 둥근 클레이 냉장고에 맞춰 모서리를 둥글게 하고 그림자를 아래로 부드럽게 둔다. */
+  border-radius: ${(props) => (props.$variant === "shelf" ? "16px" : "12px")};
   background: ${(props) => (props.$freshness === "expired" ? "var(--surface-soft)" : "var(--surface)")};
-  box-shadow: var(--shadow-sm);
+  box-shadow: var(--fridge-item-shadow);
   display: grid;
   min-width: 0;
   color: var(--text);

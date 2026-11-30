@@ -29,7 +29,7 @@ export const lightTokens = css`
   --danger: #f04452;
   --warning: #e8760b;
   --success: #12b886;
-  /* 작은 표시용 파스텔. 큰 면에는 쓰지 않는다(냉장고 구역 색은 예외) */
+  /* 작은 표시용 파스텔. 큰 면에는 쓰지 않는다(냉장고 구역은 아래 --zone-* 색을 쓴다) */
   --block-lime: #dceeb1;
   --block-lilac: #c5b0f4;
   --block-cream: #f4ecd6;
@@ -48,6 +48,26 @@ export const lightTokens = css`
   --fridge-frame-mix: 82%;
   /* 냉장고 안 찬 공기·눈송이·서리 빛 */
   --fridge-glow: #ffffff;
+  /* 냉장고 구역 색(fridgeZones). 냉장은 맑은 하늘색, 냉동은 연보라, 실온은 크림으로 셋을 같은 밝기에 맞춘다 */
+  --zone-fridge: #d5e9fa;
+  --zone-freezer: #ddd4f7;
+  --zone-pantry: #f6e9cc;
+  /* 3D 클레이 냉장고(FridgeBoard). 몸체·문은 분홍기 도는 따뜻한 흰색이고, 왼쪽 위 빛과 오른쪽 아래 그늘을 겹쳐 말랑하게 보인다 */
+  --fridge-body: #faf0ea;
+  --fridge-body-light: rgba(255, 255, 255, 0.95);
+  --fridge-body-shade: rgba(150, 100, 80, 0.27);
+  /* 몸체가 바닥에 드리우는 그림자 */
+  --fridge-shadow: rgba(110, 72, 56, 0.24);
+  /* 구역 색과 섞어 안쪽 벽 그늘을 만드는 짙은 색 */
+  --fridge-ink: #4b3a34;
+  /* 유리 선반 앞쪽 모서리 빛 */
+  --fridge-shelf-edge: #ffffff;
+  /* 손잡이·경첩·다리의 머스터드 금색과 그 빛·그늘 */
+  --fridge-gold: #dcab48;
+  --fridge-gold-light: #f7dc93;
+  --fridge-gold-shade: #a9792a;
+  /* 냉장고 안 재료 카드의 부드러운 그림자 */
+  --fridge-item-shadow: 0 6px 14px -8px rgba(110, 72, 56, 0.32), 0 1px 2px rgba(110, 72, 56, 0.08);
   color-scheme: light;
 `;
 
@@ -88,5 +108,19 @@ export const darkTokens = css`
   --fridge-frame-mix: 72%;
   /* 바탕색(--surface)으로 그리면 검은 얼룩이 되어 옅은 흰빛으로 그린다 */
   --fridge-glow: rgba(255, 255, 255, 0.14);
+  --zone-fridge: #1a2d41;
+  --zone-freezer: #2c2744;
+  --zone-pantry: #332c1c;
+  /* 검은 바탕에서 흰 냉장고는 눈부셔서 따뜻한 짙은 회색 클레이로 그린다 */
+  --fridge-body: #2a2726;
+  --fridge-body-light: rgba(255, 255, 255, 0.09);
+  --fridge-body-shade: rgba(0, 0, 0, 0.45);
+  --fridge-shadow: rgba(0, 0, 0, 0.6);
+  --fridge-ink: #000000;
+  --fridge-shelf-edge: rgba(255, 255, 255, 0.22);
+  --fridge-gold: #c4973f;
+  --fridge-gold-light: #e2bf72;
+  --fridge-gold-shade: #7a5519;
+  --fridge-item-shadow: 0 0 0 1px rgba(255, 255, 255, 0.04), 0 6px 14px -6px rgba(0, 0, 0, 0.6);
   color-scheme: dark;
 `;

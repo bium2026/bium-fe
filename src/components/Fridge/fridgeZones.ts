@@ -13,9 +13,9 @@ export type ZoneMeta = {
 export const zoneOrder: ZoneId[] = ["fridge", "freezer", "pantry"];
 
 export const zoneMeta: Record<ZoneId, ZoneMeta> = {
-  fridge: { id: "fridge", title: "냉장실", tone: "var(--block-mint)" },
-  freezer: { id: "freezer", title: "냉동실", tone: "var(--block-lilac)" },
-  pantry: { id: "pantry", title: "실온", tone: "var(--block-cream)" },
+  fridge: { id: "fridge", title: "냉장실", tone: "var(--zone-fridge)" },
+  freezer: { id: "freezer", title: "냉동실", tone: "var(--zone-freezer)" },
+  pantry: { id: "pantry", title: "실온", tone: "var(--zone-pantry)" },
 };
 
 export function isZoneId(value: string | null): value is ZoneId {
