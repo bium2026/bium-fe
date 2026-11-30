@@ -1,7 +1,7 @@
 /*
  * 장보기 목록 화면이다.
  * 헤더에서 고른 냉장고의 장보기 목록을 불러와 살 것과 산 것으로 나눠 보여 준다.
- * 왼쪽 흰 패널에 살 것(담기 입력칸 포함)과 접을 수 있는 산 것을, 오른쪽 패널에 다음 구매 예상과 달력을 둔다.
+ * 위 줄 왼쪽 패널에 살 것(담기 입력칸 포함)과 접을 수 있는 산 것을, 오른쪽 패널에 다음 구매 예상을 두고, 아래 줄에 달력을 화면 폭만큼 둔다.
  * 장보기 목록은 냉장고에 묶여 있어, 냉장고 멤버 누구나 같은 목록을 보고 담기·체크·빼기를 할 수 있다.
  * 체크와 빼기는 화면에 먼저 반영하고 서버 요청이 실패하면 되돌린다. 이미 빠졌거나 그사이 바뀐 재료면 목록을 새로 불러온다.
  * 담기와 이름 고치기는 서버에 저장된 뒤 응답으로 받은 재료로 바꾼다.
@@ -329,7 +329,7 @@ function ShoppingListPage() {
       );
     }
 
-    // 살 것 목록이 이 화면의 본업이라 먼저 두고, 다음 구매 예상과 달력은 옆(좁은 화면에서는 아래)에 둔다.
+    // 살 것 목록이 이 화면의 본업이라 먼저 두고, 다음 구매 예상은 옆에, 달력은 아래 줄에 둔다. 좁은 화면에서는 모두 한 줄로 쌓는다.
     return (
       <Board>
         <ListPanel aria-labelledby={toBuyTitleId}>
@@ -427,16 +427,15 @@ function ShoppingListPage() {
           )}
         </ListPanel>
 
-        <SidePanel aria-label="다음 구매">
-          {/* 냉장고가 바뀌면 key로 새로 그려, 이전 냉장고의 일정과 늦게 온 응답이 남지 않게 한다. */}
-          <PurchaseCalendar
-            key={page.fridge.id}
-            fridgeId={page.fridge.id}
-            toBuyNames={toBuy.map((item) => item.name)}
-            onAdd={handleAdd}
-            onAddToList={handleAddMany}
-          />
-        </SidePanel>
+        {/* 다음 구매 예상과 달력 패널을 이 격자에 바로 넣는다.
+            냉장고가 바뀌면 key로 새로 그려, 이전 냉장고의 일정과 늦게 온 응답이 남지 않게 한다. */}
+        <PurchaseCalendar
+          key={page.fridge.id}
+          fridgeId={page.fridge.id}
+          toBuyNames={toBuy.map((item) => item.name)}
+          onAdd={handleAdd}
+          onAddToList={handleAddMany}
+        />
       </Board>
     );
   };
@@ -528,14 +527,16 @@ const NoticeClose = styled.button`
   }
 `;
 
-// 목록 패널이 남는 폭을 모두 쓰고 오른쪽 패널은 340px를 지킨다. 둘이 나란히 서기 좁으면 오른쪽 패널이 아래로 내려간다.
+// 같은 폭 두 칸 격자다. 살 것과 다음 구매 예상이 나란히 서고, 달력 패널은 두 칸을 모두 쓴다.
+// 좁은 화면에서는 한 칸으로 쌓는다.
 const Board = styled.div`
-  display: flex;
-  flex-wrap: wrap;
-  align-items: flex-start;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: start;
   gap: 24px;
 
   @media (max-width: 760px) {
+    grid-template-columns: minmax(0, 1fr);
     gap: 16px;
   }
 `;
@@ -549,14 +550,7 @@ const panelStyle = `
 
 const ListPanel = styled.section`
   ${panelStyle}
-  flex: 999 1 480px;
   padding: 8px 0;
-`;
-
-const SidePanel = styled.aside`
-  ${panelStyle}
-  flex: 1 1 340px;
-  padding: 8px 0 20px;
 `;
 
 const PanelHeader = styled.div`
@@ -773,7 +767,6 @@ const skeletonStyle = `
 
 const ListSkeleton = styled.div`
   ${skeletonStyle}
-  flex: 999 1 480px;
   height: 420px;
   animation: ${pulse} 0.9s ease-in-out infinite alternate;
 
@@ -784,8 +777,7 @@ const ListSkeleton = styled.div`
 
 const SideSkeleton = styled.div`
   ${skeletonStyle}
-  flex: 1 1 340px;
-  height: 520px;
+  height: 420px;
   animation: ${pulse} 0.9s ease-in-out infinite alternate;
 
   @media (prefers-reduced-motion: reduce) {
