@@ -258,18 +258,20 @@ const ListRegion = styled.div`
 `;
 
 // 헤더가 두 줄이 되는 폭(1168px 이하)부터는 붙어 따라오는 패널이 헤더 밑으로 들어가지 않게 피드 아래로 내린다.
+// 넓은 화면에서 내 냉장고는 좁은 옆 칸으로 두고, 남는 폭은 피드 카드가 모두 쓴다.
 const Layout = styled.div`
   display: grid;
-  grid-template-columns: minmax(0, 1fr) 340px;
+  grid-template-columns: minmax(0, 1fr) 320px;
   grid-template-areas: "feed mine";
   align-items: start;
-  gap: 24px;
+  gap: 32px;
 
   @media (max-width: 1168px) {
     grid-template-columns: minmax(0, 1fr);
     grid-template-areas:
       "feed"
       "mine";
+    gap: 24px;
   }
 `;
 
@@ -314,12 +316,18 @@ const TabButton = styled.button<{ $active: boolean }>`
   }
 `;
 
-// 카드가 340px보다 좁아지면 한 줄에 하나씩 놓는다.
+// 카드가 320px보다 좁아지면 한 줄에 하나씩 놓는다.
+// 옆에 내 냉장고 칸이 있는 넓은 화면에서는 카드가 적어도 빈 칸을 남기지 않고 피드 폭을 채운다(auto-fit).
+// 내 냉장고가 아래로 내려가는 폭에서는 피드가 화면 폭을 다 써서, 카드 하나가 너무 길게 늘어나지 않게 칸을 남긴다(auto-fill).
 const CardGrid = styled.div`
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(min(340px, 100%), 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(320px, 100%), 1fr));
   align-items: start;
   gap: 16px;
+
+  @media (max-width: 1168px) {
+    grid-template-columns: repeat(auto-fill, minmax(min(320px, 100%), 1fr));
+  }
 `;
 
 const MoreRow = styled.div`
