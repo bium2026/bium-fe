@@ -8,7 +8,7 @@ import type { StorageType } from "./fridge";
 
 export type IngredientCategory = "VEGETABLE" | "MEAT" | "DAIRY" | "FRUIT" | "ETC";
 
-// 내 재료는 추가할 때 모든 값이 필수이고, 기본 재료도 모든 값을 채워 넣어 두어서 null이 오지 않는다.
+// 내 재료는 추가할 때 구매 주기 말고는 모든 값이 필수이고, 기본 재료도 모든 값을 채워 넣어 두어서 null이 오지 않는다.
 export type CatalogIngredient = {
   id: number;
   name: string;
@@ -20,6 +20,9 @@ export type CatalogIngredient = {
   defaultStorage: StorageType | null;
   // 기본 유통기한(일)
   shelfLifeDays: number;
+  // 구매 주기(일). 장보기 달력이 한 번만 산 재료의 다음 장보기 날을 잡을 때 쓴다.
+  // 기본 재료에는 정해져 있고, 정하지 않은 내 재료는 null이며 서버가 카테고리 기본값을 쓴다.
+  purchaseCycleDays: number | null;
   // 공용 도감의 기본 재료. 냉장고에 넣거나 장본 음식에 담을 수 있지만 지울 수 없다.
   basic: boolean;
   // 사용자별 즐겨찾기. 기본 재료도 즐겨찾기할 수 있다.
