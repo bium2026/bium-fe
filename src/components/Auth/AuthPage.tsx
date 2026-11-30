@@ -168,6 +168,9 @@ const BrandName = styled.span`
 const Main = styled.main`
   max-width: 448px;
   margin: 0 auto;
+  /* 한글 문장이 낱말 중간에서 줄바꿈되지 않게 한다. 띄어쓰기 없는 긴 글자(이메일 등)는 칸 끝에서 끊는다. */
+  word-break: keep-all;
+  overflow-wrap: break-word;
   padding: 40px 24px 48px;
   display: flex;
   flex-direction: column;

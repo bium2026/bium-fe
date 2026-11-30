@@ -304,7 +304,7 @@ const ConfirmPrimary = styled(PrimaryButton)`
 
 const Hint = styled.p`
   padding: 0 20px 20px;
-  color: var(--text-subtle);
+  color: var(--text-muted);
   font-size: 14px;
   line-height: 21px;
 `;

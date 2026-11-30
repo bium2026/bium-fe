@@ -204,7 +204,8 @@ const Popover = styled.div`
 
 const PopoverTitle = styled.p`
   padding: 6px 8px 2px;
-  font-size: 12px;
+  color: var(--text-muted);
+  font-size: 13px;
   font-weight: 540;
 `;
 
@@ -292,7 +293,9 @@ const JoinButton = styled.button`
 const Hint = styled.p`
   border-top: 1px solid var(--border-soft);
   padding: 8px 8px 4px;
+  color: var(--text-muted);
   font-size: 13px;
-  font-weight: 330;
+  font-weight: 400;
   line-height: 1.5;
+  word-break: keep-all;
 `;

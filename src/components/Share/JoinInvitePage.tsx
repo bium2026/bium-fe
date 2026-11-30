@@ -129,6 +129,9 @@ export default JoinInvitePage;
 const Wrapper = styled.section`
   width: min(560px, 100%);
   justify-self: center;
+  /* 한글 문장이 낱말 중간에서 줄바꿈되지 않게 한다. 띄어쓰기 없는 긴 글자(이메일 등)는 칸 끝에서 끊는다. */
+  word-break: keep-all;
+  overflow-wrap: break-word;
 
   h1 {
     font-size: 22px;
@@ -146,7 +149,7 @@ const CodeBox = styled.div`
   gap: 4px;
 
   span {
-    color: var(--text-subtle);
+    color: var(--text-muted);
     font-size: 13px;
     line-height: 18px;
   }
