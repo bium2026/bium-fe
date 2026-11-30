@@ -31,7 +31,7 @@ export const ModalSelect = styled.select`
   width: 100%;
   min-height: 48px;
   border: 1px solid var(--border);
-  border-radius: 8px;
+  border-radius: 12px;
   padding: 12px 14px;
   font-size: 16px;
   color: var(--text);
@@ -52,14 +52,14 @@ export const ModalActions = styled.div`
 `;
 
 export const ModalButton = styled.button<{ $primary?: boolean }>`
-  min-height: 42px;
+  min-height: 44px;
   border: 0;
   border-radius: 999px;
   padding: 10px 18px;
-  background: ${(props) => (props.$primary ? "var(--text)" : "var(--surface-soft)")};
-  color: ${(props) => (props.$primary ? "var(--surface)" : "var(--text)")};
+  background: ${(props) => (props.$primary ? "var(--primary)" : "var(--surface-soft)")};
+  color: ${(props) => (props.$primary ? "var(--on-primary)" : "var(--text)")};
   font-size: 15px;
-  font-weight: 480;
+  font-weight: 600;
   white-space: nowrap;
   cursor: pointer;
 

@@ -122,7 +122,6 @@ function FridgeNutritionModal({ open, fridgeId, initialZone, onClose }: FridgeNu
               type="button"
               aria-pressed={scope === option.id}
               $active={scope === option.id}
-              $tone={option.id === "all" ? "var(--accent-soft)" : zoneMeta[option.id].tone}
               onClick={() => changeScope(option.id)}
             >
               {option.label}
@@ -271,15 +270,15 @@ const ScopeTabs = styled.div`
   gap: 6px;
 `;
 
-const ScopeButton = styled.button<{ $active: boolean; $tone: string }>`
+const ScopeButton = styled.button<{ $active: boolean }>`
   min-height: 36px;
-  border: 1px solid ${(props) => (props.$active ? "var(--text)" : "var(--border)")};
-  border-radius: 50px;
-  background: ${(props) => (props.$active ? props.$tone : "var(--surface)")};
+  border: 1px solid ${(props) => (props.$active ? "var(--primary)" : "var(--border)")};
+  border-radius: 9999px;
+  background: ${(props) => (props.$active ? "var(--primary)" : "var(--surface)")};
   padding: 6px 14px;
   font-size: 14px;
-  font-weight: ${(props) => (props.$active ? 700 : 480)};
-  color: var(--text);
+  font-weight: 600;
+  color: ${(props) => (props.$active ? "var(--on-primary)" : "var(--text)")};
   cursor: pointer;
 `;
 
@@ -328,16 +327,18 @@ const RetryButton = styled.button`
 
 const Basis = styled.p`
   border-radius: 8px;
-  background: var(--block-cream);
+  background: var(--surface-soft);
   padding: 10px 12px;
   font-size: 13px;
+  line-height: 1.5;
+  color: var(--text-muted);
   word-break: keep-all;
 `;
 
 const ListTitle = styled.h3`
   margin-top: 4px;
-  font-size: 13px;
-  font-weight: 540;
+  font-size: 14px;
+  font-weight: 700;
 `;
 
 const ItemList = styled.ul`
@@ -386,7 +387,7 @@ const ItemValues = styled.span`
   }
 
   span {
-    font-size: 12px;
+    font-size: 13px;
     color: var(--text-muted);
   }
 `;

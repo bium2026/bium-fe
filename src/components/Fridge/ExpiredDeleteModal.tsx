@@ -101,7 +101,7 @@ const Content = styled.div`
 
 const Description = styled.p`
   font-size: 15px;
-  font-weight: 330;
+  font-weight: 400;
   line-height: 1.5;
   word-break: keep-all;
 `;
@@ -135,5 +135,6 @@ const Item = styled.li`
 
 const ZoneName = styled.span`
   font-size: 13px;
-  font-weight: 330;
+  font-weight: 400;
+  color: var(--text-muted);
 `;

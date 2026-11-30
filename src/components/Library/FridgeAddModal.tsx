@@ -177,11 +177,11 @@ function FridgeAddForm({ ingredient, isBusy, onBusyChange, onClose, onAdd }: Fri
 }
 
 const ExpiryNote = styled.p`
-  border-radius: 8px;
-  background: var(--block-mint);
+  border-radius: 12px;
+  background: var(--surface-soft);
   padding: 12px 14px;
   font-size: 14px;
-  font-weight: 330;
+  font-weight: 400;
   line-height: 1.5;
   word-break: keep-all;
 

@@ -26,6 +26,7 @@
 | `--primary` / `--on-primary` | `#1a1c20` / `#ffffff` | `#eceef1` / `#15161a` | 주요 버튼, 고른 칩 |
 | `--danger` / `--warning` / `--success` | `#f04452` / `#e8760b` / `#12b886` | `#ff6b6b` / `#ffa24d` / `#3ccf91` | 임박, 곧, 여유·완료 |
 | `--block-*` | 파스텔 | 채도를 낮춘 중간 어두운 톤(라임 `#3e4c27`, 라일락 `#3c3566`, 크림 `#574531`, 핑크 `#4f3540`, 민트 `#1f4a3c`, 코랄 `#55392e`) | 작은 표시, 냉장고 구역 |
+| `--chart-carbohydrate` / `--chart-protein` / `--chart-fat` | 코랄·라일락·라임 파스텔 | `#ec9a7c` / `#a792ee` / `#b2cf72` | 영양 도넛 차트 조각 |
 | `--zone-fridge` / `--zone-freezer` / `--zone-pantry` | `#d5e9fa` / `#ddd4f7` / `#f6e9cc` | `#24455f` / `#3c3566` / `#574531` | 냉장고 구역(하늘·보라·크림) |
 | `--scrim` | `rgba(26, 28, 32, 0.55)` | `rgba(0, 0, 0, 0.6)` | 모달 뒤 막 |
 

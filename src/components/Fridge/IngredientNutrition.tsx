@@ -101,8 +101,8 @@ const Section = styled.section`
 `;
 
 const Title = styled.h3`
-  font-size: 13px;
-  font-weight: 540;
+  font-size: 14px;
+  font-weight: 700;
 `;
 
 // 그래프가 들어오면 높이가 크게 바뀌어 아래 버튼이 밀리므로, 안내 칸도 그래프 높이(약 112px)만큼 잡아 둔다.

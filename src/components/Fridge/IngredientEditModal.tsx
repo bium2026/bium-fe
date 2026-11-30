@@ -419,7 +419,7 @@ const Heading = styled.h2`
   align-items: center;
   gap: 8px;
   font-size: 24px;
-  font-weight: 540;
+  font-weight: 700;
   letter-spacing: -0.26px;
 
   @media (max-width: 760px) {
@@ -473,7 +473,7 @@ const Input = styled.input<{ $invalid: boolean }>`
   width: 100%;
   min-height: 48px;
   border: 1px solid ${(props) => (props.$invalid ? "var(--block-pink)" : "var(--border)")};
-  border-radius: 8px;
+  border-radius: 12px;
   padding: 12px 14px;
   font-size: 16px;
   color: var(--text);
@@ -491,7 +491,7 @@ const Message = styled.p<{ $error: boolean }>`
   align-items: center;
   gap: 4px;
   font-size: 13px;
-  font-weight: ${(props) => (props.$error ? 540 : 330)};
+  font-weight: ${(props) => (props.$error ? 540 : 400)};
   color: var(--text-muted);
 
   svg {
@@ -547,18 +547,18 @@ const ConfirmButtons = styled(ButtonRow)`
 `;
 
 const Button = styled.button<{ $variant?: "primary" | "danger" }>`
-  min-height: 42px;
+  min-height: 44px;
   border: 0;
   border-radius: 999px;
   padding: 10px 18px;
   background: ${(props) => {
-    if (props.$variant === "primary") return "var(--text)";
+    if (props.$variant === "primary") return "var(--primary)";
     if (props.$variant === "danger") return "var(--block-pink)";
     return "var(--surface-soft)";
   }};
-  color: ${(props) => (props.$variant === "primary" ? "var(--surface)" : "var(--text)")};
+  color: ${(props) => (props.$variant === "primary" ? "var(--on-primary)" : "var(--text)")};
   font-size: 15px;
-  font-weight: 480;
+  font-weight: 600;
   white-space: nowrap;
   cursor: pointer;
 

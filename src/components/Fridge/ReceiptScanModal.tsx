@@ -460,7 +460,7 @@ const Notice = styled.p`
   align-items: flex-start;
   gap: 10px;
   font-size: 14px;
-  font-weight: 330;
+  font-weight: 400;
   line-height: 1.5;
 
   strong {
@@ -485,10 +485,10 @@ const Spinner = styled(LoaderCircle)`
 
 const Guide = styled.p`
   border-radius: 8px;
-  background: var(--block-mint);
+  background: var(--surface-soft);
   padding: 12px 14px;
   font-size: 14px;
-  font-weight: 330;
+  font-weight: 400;
   line-height: 1.5;
   word-break: keep-all;
 
@@ -565,7 +565,7 @@ const SelectedCount = styled.span`
 
   @media (max-width: 760px) {
     display: inline;
-    font-weight: 330;
+    font-weight: 400;
   }
 `;
 
@@ -625,7 +625,7 @@ const RowInput = styled.input<{ $invalid?: boolean; $center?: boolean; $date?: b
   min-width: 0;
   min-height: 44px;
   border: 1px solid ${(props) => (props.$invalid ? "var(--block-pink)" : "var(--border)")};
-  border-radius: 8px;
+  border-radius: 12px;
   padding: 10px ${(props) => (props.$center || props.$date ? "8px" : "12px")};
   font-size: 16px;
   text-align: ${(props) => (props.$center ? "center" : "left")};

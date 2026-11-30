@@ -270,7 +270,7 @@ const PickButton = styled.button`
 const Hint = styled.p`
   max-width: 360px;
   font-size: 13px;
-  font-weight: 330;
+  font-weight: 400;
   line-height: 1.5;
   color: var(--text-muted);
   word-break: keep-all;
