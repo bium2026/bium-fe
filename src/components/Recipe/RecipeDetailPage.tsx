@@ -8,7 +8,18 @@
 import { useEffect, useId, useRef, useState } from "react";
 import type { ReactNode } from "react";
 import styled from "@emotion/styled";
-import { Check, CheckCircle2, ChefHat, ChevronLeft, Clock3, Flame, ShoppingCart, Undo2, Users } from "lucide-react";
+import {
+  Check,
+  CheckCircle2,
+  ChefHat,
+  ChevronLeft,
+  Clock3,
+  Flame,
+  Lightbulb,
+  ShoppingCart,
+  Undo2,
+  Users,
+} from "lucide-react";
 import { Link, useParams } from "react-router";
 import { ApiError } from "../../api/client";
 import { undoCooking } from "../../api/cooking";
@@ -19,6 +30,7 @@ import { getShareErrorMessage } from "../Share/shareFormat";
 import CookingModal from "./CookingModal";
 import MissingIngredientModal from "./MissingIngredientModal";
 import { getHoldings, type Holdings } from "./recipeHoldings";
+import { getRecipeTone } from "./recipeTone";
 import { URGENT_DAYS, formatDaysLeft, getDaysLeft } from "./urgentItems";
 import { playSound } from "../../sound/soundEffects";
 
@@ -59,6 +71,21 @@ function getMissingIngredients(ingredients: RecipeIngredient[]) {
     }));
 }
 
+type Freshness = "urgent" | "soon" | "safe";
+
+// 냉장고 화면의 재료 카드(IngredientItem)와 같은 기준으로 남은 날을 나눈다. 지난 재료는 없는 재료로 빠져 여기 오지 않는다.
+function getFreshness(daysLeft: number): Freshness {
+  if (daysLeft <= 3) return "urgent";
+  if (daysLeft <= 6) return "soon";
+  return "safe";
+}
+
+const freshnessColor: Record<Freshness, string> = {
+  urgent: "var(--danger)",
+  soon: "var(--warning)",
+  safe: "var(--success)",
+};
+
 // 서버 값은 소수 둘째 자리까지 와서 소수 한 자리로 보여 준다.
 function formatGram(value: number | null) {
   return value === null ? "-" : `${Math.round(value * 10) / 10}g`;
@@ -76,6 +103,7 @@ function RecipeDetailPage() {
   const stepsTitleId = useId();
   const tipsTitleId = useId();
   const ingredientsTitleId = useId();
+  const basicTitleId = useId();
   const nutritionTitleId = useId();
   const [attempt, setAttempt] = useState(0);
   const [result, setResult] = useState<DetailResult | null>(null);
@@ -208,6 +236,7 @@ function RecipeDetailPage() {
   const { recipe } = view;
   const owned = holdings?.recipeId === recipe.id ? holdings.owned : null;
   const expiresAt = holdings?.recipeId === recipe.id ? holdings.expiresAt : null;
+  const ingredientEmoji = holdings?.recipeId === recipe.id ? holdings.emoji : null;
   // 있는 재료·없는 재료를 지금 냉장고 기준으로 맞춘다. 요리로 다 쓴 재료는 없는 재료로, 만든 뒤에 산 재료는 있는 재료로 바뀐다.
   // 기본 양념이나 후보 응답에 없는 재료, 후보를 못 받았을 때는 레시피의 source를 그대로 쓴다.
   const shownIngredients = recipe.ingredients.map((item): RecipeIngredient => {
@@ -233,9 +262,9 @@ function RecipeDetailPage() {
       .map((item) => item.name),
   ).size;
   const nutrition = [
-    { label: "탄수화물", grams: recipe.nutrition.carbohydrateG },
-    { label: "단백질", grams: recipe.nutrition.proteinG },
-    { label: "지방", grams: recipe.nutrition.fatG },
+    { label: "탄수화물", grams: recipe.nutrition.carbohydrateG, tone: "var(--block-cream)" },
+    { label: "단백질", grams: recipe.nutrition.proteinG, tone: "var(--block-mint)" },
+    { label: "지방", grams: recipe.nutrition.fatG, tone: "var(--block-coral)" },
   ];
   const hasNutrition = nutrition.some((item) => item.grams !== null);
   const isCookedShown = cooked !== null && cooked.undo !== "undone";
@@ -244,39 +273,46 @@ function RecipeDetailPage() {
     <DetailWrap>
       <TitleBlock>
         <BackLink />
-        <TitleLine>
-          <h1>{recipe.name}</h1>
-          {urgentCount > 0 && <Badge $tone="var(--block-cream)">임박 재료 {urgentCount}개</Badge>}
-          {missingIngredients.length > 0 && (
-            <Badge $tone="var(--block-pink)">재료 {missingIngredients.length}개 부족</Badge>
-          )}
-        </TitleLine>
-        <MetaLine>
-          {recipe.cookTimeMinutes !== null && (
-            <span>
-              <Clock3 size={16} aria-hidden="true" />
-              {formatCookTime(recipe.cookTimeMinutes)}
-            </span>
-          )}
-          {recipe.difficulty !== null && (
-            <span>
-              <ChefHat size={16} aria-hidden="true" />
-              난이도 {formatDifficulty(recipe.difficulty)}
-            </span>
-          )}
-          {recipe.servings !== null && (
-            <span>
-              <Users size={16} aria-hidden="true" />
-              {formatServings(recipe.servings)}
-            </span>
-          )}
-          {recipe.caloriesKcal !== null && (
-            <span>
-              <Flame size={16} aria-hidden="true" />
-              1인분 {formatCalories(recipe.caloriesKcal)}
-            </span>
-          )}
-        </MetaLine>
+        <Hero>
+          <HeroEmoji $tone={getRecipeTone(recipe.id)} aria-hidden="true">
+            {recipe.emoji ?? recipe.name.slice(0, 1)}
+          </HeroEmoji>
+          <HeroText>
+            <TitleLine>
+              <h1>{recipe.name}</h1>
+              {urgentCount > 0 && <Badge $tone="var(--block-cream)">임박 재료 {urgentCount}개</Badge>}
+              {missingIngredients.length > 0 && (
+                <Badge $tone="var(--block-pink)">재료 {missingIngredients.length}개 부족</Badge>
+              )}
+            </TitleLine>
+            <MetaLine>
+              {recipe.cookTimeMinutes !== null && (
+                <MetaChip $tone="var(--block-mint)">
+                  <Clock3 size={15} aria-hidden="true" />
+                  {formatCookTime(recipe.cookTimeMinutes)}
+                </MetaChip>
+              )}
+              {recipe.difficulty !== null && (
+                <MetaChip $tone="var(--block-lilac)">
+                  <ChefHat size={15} aria-hidden="true" />
+                  난이도 {formatDifficulty(recipe.difficulty)}
+                </MetaChip>
+              )}
+              {recipe.servings !== null && (
+                <MetaChip $tone="var(--block-cream)">
+                  <Users size={15} aria-hidden="true" />
+                  {formatServings(recipe.servings)}
+                </MetaChip>
+              )}
+              {recipe.caloriesKcal !== null && (
+                <MetaChip $tone="var(--block-coral)">
+                  <Flame size={15} aria-hidden="true" />
+                  1인분 {formatCalories(recipe.caloriesKcal)}
+                </MetaChip>
+              )}
+            </MetaLine>
+          </HeroText>
+        </Hero>
         {recipe.summary && <Summary>{recipe.summary}</Summary>}
       </TitleBlock>
 
@@ -305,7 +341,10 @@ function RecipeDetailPage() {
               </PanelHead>
               <TipList>
                 {recipe.tips.map((tip, index) => (
-                  <li key={`${index}-${tip}`}>{tip}</li>
+                  <li key={`${index}-${tip}`}>
+                    <Lightbulb size={16} aria-hidden="true" />
+                    <span>{tip}</span>
+                  </li>
                 ))}
               </TipList>
             </Panel>
@@ -324,34 +363,41 @@ function RecipeDetailPage() {
                 <IngredientGroup
                   title="냉장고에 있는 재료"
                   ingredients={fridgeIngredients}
+                  emoji={ingredientEmoji}
+                  tone="fridge"
                   renderEnd={(item) => {
                     const daysLeft = getItemDaysLeft(item.name);
                     if (daysLeft === null) return null;
-                    return daysLeft <= URGENT_DAYS ? (
-                      <Badge $tone="var(--block-cream)">{formatDaysLeft(daysLeft)}</Badge>
-                    ) : (
-                      <EndText>{formatDaysLeft(daysLeft)}</EndText>
+                    return (
+                      <DaysLeft $color={freshnessColor[getFreshness(daysLeft)]}>{formatDaysLeft(daysLeft)}</DaysLeft>
                     );
                   }}
                 />
               )}
 
               {otherIngredients.length > 0 && (
-                <IngredientGroup title="그 밖의 재료" ingredients={otherIngredients} />
+                <IngredientGroup title="그 밖의 재료" ingredients={otherIngredients} emoji={ingredientEmoji} tone="other" />
               )}
 
               {basicIngredients.length > 0 && (
-                <BasicLine>
-                  <span>기본 양념</span>{" "}
-                  {basicIngredients
-                    .map((item) => (item.amount ? `${item.name} ${item.amount}` : item.name))
-                    .join(", ")}
-                </BasicLine>
+                <BasicBlock>
+                  <GroupTitle id={basicTitleId}>
+                    기본 양념 <span>{basicIngredients.length}</span>
+                  </GroupTitle>
+                  <BasicChips aria-labelledby={basicTitleId}>
+                    {basicIngredients.map((item, index) => (
+                      <li key={`${index}-${item.name}`}>
+                        {item.name}
+                        {item.amount && <span> {item.amount}</span>}
+                      </li>
+                    ))}
+                  </BasicChips>
+                </BasicBlock>
               )}
 
               {missingIngredients.length > 0 && (
                 <div>
-                  <IngredientGroup title="없는 재료" ingredients={missingIngredients} />
+                  <IngredientGroup title="없는 재료" ingredients={missingIngredients} emoji={ingredientEmoji} tone="missing" />
                   <ShoppingButton ref={shoppingButtonRef} type="button" onClick={() => setIsShoppingOpen(true)}>
                     <ShoppingCart size={16} aria-hidden="true" />
                     장보기 목록에 담기
@@ -409,10 +455,10 @@ function RecipeDetailPage() {
             {hasNutrition ? (
               <NutritionGrid>
                 {nutrition.map((item) => (
-                  <div key={item.label}>
+                  <NutritionTile key={item.label} $tone={item.tone}>
                     <span>{item.label}</span>
                     <strong>{formatGram(item.grams)}</strong>
-                  </div>
+                  </NutritionTile>
                 ))}
               </NutritionGrid>
             ) : (
@@ -436,14 +482,20 @@ function BackLink() {
   );
 }
 
+type IngredientTone = "fridge" | "other" | "missing";
+
 type IngredientGroupProps = {
   title: string;
   ingredients: RecipeIngredient[];
+  // 재료 이름별 냉장고 재료 이모지. 없으면 이름 첫 글자를 보여 준다.
+  emoji: Map<string, string> | null;
+  // fridge: 있는 재료(파스텔 칸), other: 있는지 모르는 재료(회색 칸), missing: 없는 재료(점선 칸)
+  tone: IngredientTone;
   // 줄 오른쪽 끝에 붙일 표시 (유통기한 등)
   renderEnd?: (item: RecipeIngredient) => ReactNode;
 };
 
-function IngredientGroup({ title, ingredients, renderEnd }: IngredientGroupProps) {
+function IngredientGroup({ title, ingredients, emoji, tone, renderEnd }: IngredientGroupProps) {
   const titleId = useId();
   return (
     <div>
@@ -453,8 +505,10 @@ function IngredientGroup({ title, ingredients, renderEnd }: IngredientGroupProps
       <IngredientList aria-labelledby={titleId}>
         {ingredients.map((item, index) => (
           <li key={`${index}-${item.name}`}>
-            <Initial aria-hidden="true">{item.name.slice(0, 1)}</Initial>
-            <IngredientText>
+            <Initial aria-hidden="true" $tone={tone}>
+              {emoji?.get(item.name) ?? item.name.slice(0, 1)}
+            </Initial>
+            <IngredientText $missing={tone === "missing"}>
               <strong>{item.name}</strong>
               {item.amount && <span>{item.amount}</span>}
             </IngredientText>
@@ -552,6 +606,46 @@ const TitleBlock = styled.div`
   }
 `;
 
+// 레시피 이모지를 크게 두고 옆에 제목과 정보 칩을 둔다. 목록의 큰 카드와 같은 색을 써서 같은 레시피로 보이게 한다.
+const Hero = styled.div`
+  display: flex;
+  align-items: center;
+  gap: 20px;
+
+  @media (max-width: 760px) {
+    align-items: flex-start;
+    gap: 14px;
+  }
+`;
+
+const HeroEmoji = styled.span<{ $tone: string }>`
+  flex: none;
+  width: 96px;
+  height: 96px;
+  border-radius: 24px;
+  background: ${(props) => props.$tone};
+  color: var(--text);
+  display: grid;
+  place-items: center;
+  font-size: 56px;
+  font-weight: 700;
+  line-height: 1;
+
+  @media (max-width: 760px) {
+    width: 72px;
+    height: 72px;
+    border-radius: 18px;
+    font-size: 42px;
+  }
+`;
+
+const HeroText = styled.div`
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+`;
+
 const TitleLine = styled.div`
   display: flex;
   flex-wrap: wrap;
@@ -584,19 +678,25 @@ const MetaLine = styled.div`
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 8px 16px;
-  font-size: 14px;
-  color: var(--text-muted);
-
-  span {
-    display: inline-flex;
-    align-items: center;
-    gap: 6px;
-  }
+  gap: 6px;
 
   &:empty {
     display: none;
   }
+`;
+
+const MetaChip = styled.span<{ $tone: string }>`
+  height: 30px;
+  border-radius: 9999px;
+  background: ${(props) => props.$tone};
+  color: var(--text);
+  padding: 0 12px;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 14px;
+  font-weight: 600;
+  white-space: nowrap;
 `;
 
 const Summary = styled.p`
@@ -690,7 +790,7 @@ const StepNumber = styled.strong`
   width: 32px;
   height: 32px;
   border-radius: 9999px;
-  background: var(--surface-soft);
+  background: var(--block-lime);
   color: var(--text);
   display: grid;
   place-items: center;
@@ -700,27 +800,31 @@ const StepNumber = styled.strong`
 
 const TipList = styled.ul`
   list-style: none;
+  border-radius: 12px;
+  background: color-mix(in srgb, var(--block-cream) 70%, transparent);
+  padding: 16px;
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: 10px;
 
   li {
-    position: relative;
-    padding-left: 14px;
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
     font-size: 15px;
     line-height: 1.6;
-    color: var(--text-muted);
+    color: var(--text);
   }
 
-  li::before {
-    content: "";
-    position: absolute;
-    left: 0;
-    top: 11px;
-    width: 4px;
-    height: 4px;
-    border-radius: 9999px;
-    background: var(--text-subtle);
+  li > span {
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+
+  svg {
+    flex: none;
+    margin-top: 4px;
+    color: var(--warning);
   }
 `;
 
@@ -759,20 +863,29 @@ const IngredientList = styled.ul`
   }
 `;
 
-const Initial = styled.span`
+const initialBackground: Record<IngredientTone, string> = {
+  fridge: "var(--block-mint)",
+  other: "var(--surface-soft)",
+  missing: "transparent",
+};
+
+// 재료 이모지 칸. 없는 재료는 점선 빈 칸으로 그려 냉장고에 있는 재료와 한눈에 갈리게 한다.
+const Initial = styled.span<{ $tone: IngredientTone }>`
   flex: none;
-  width: 36px;
-  height: 36px;
-  border-radius: 9999px;
-  background: var(--surface-soft);
+  width: 40px;
+  height: 40px;
+  border-radius: 12px;
+  border: 1px ${(props) => (props.$tone === "missing" ? "dashed var(--text-subtle)" : "solid transparent")};
+  background: ${(props) => initialBackground[props.$tone]};
   color: var(--text-muted);
   display: grid;
   place-items: center;
-  font-size: 14px;
+  font-size: ${(props) => (props.$tone === "missing" ? "14px" : "20px")};
   font-weight: 700;
+  line-height: 1;
 `;
 
-const IngredientText = styled.span`
+const IngredientText = styled.span<{ $missing: boolean }>`
   flex: 1;
   min-width: 0;
   display: flex;
@@ -782,6 +895,7 @@ const IngredientText = styled.span`
   strong {
     font-size: 15px;
     font-weight: 600;
+    color: ${(props) => (props.$missing ? "var(--text-muted)" : "var(--text)")};
     overflow-wrap: anywhere;
   }
 
@@ -802,18 +916,48 @@ const IngredientEnd = styled.span`
   }
 `;
 
-const EndText = styled.span`
+// 남은 날을 냉장고 재료 카드와 같은 기준의 색으로 칠한다. 옅은 바탕은 같은 색을 섞어 다크에서도 글자가 읽힌다.
+const DaysLeft = styled.span<{ $color: string }>`
+  height: 24px;
+  border-radius: 6px;
+  background: color-mix(in srgb, ${(props) => props.$color} 14%, transparent);
+  color: ${(props) => props.$color};
+  padding: 0 8px;
+  display: inline-flex;
+  align-items: center;
   font-size: 13px;
-  color: var(--text-subtle);
+  font-weight: 700;
+  white-space: nowrap;
 `;
 
-const BasicLine = styled.p`
-  font-size: 13px;
-  line-height: 1.6;
-  color: var(--text-muted);
+const BasicBlock = styled.div`
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+`;
+
+const BasicChips = styled.ul`
+  list-style: none;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+
+  li {
+    min-height: 28px;
+    border-radius: 9999px;
+    background: var(--surface-soft);
+    padding: 4px 10px;
+    display: inline-flex;
+    align-items: center;
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--text-muted);
+  }
 
   span {
+    font-weight: 400;
     color: var(--text-subtle);
+    white-space: pre;
   }
 `;
 
@@ -885,25 +1029,28 @@ const NutritionGrid = styled.div`
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 8px;
+`;
 
-  div {
-    border-radius: 12px;
-    background: var(--surface-soft);
-    padding: 12px;
-    display: flex;
-    flex-direction: column;
-    gap: 2px;
-  }
+// 영양소마다 다른 파스텔 칸을 쓴다. 다크에서는 같은 색의 짙은 톤이라 밝은 글자가 그대로 읽힌다.
+const NutritionTile = styled.div<{ $tone: string }>`
+  border-radius: 12px;
+  background: ${(props) => props.$tone};
+  padding: 14px 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
 
   span {
     font-size: 13px;
+    font-weight: 600;
     color: var(--text-muted);
   }
 
   strong {
-    font-size: 20px;
+    font-size: 22px;
     font-weight: 700;
     letter-spacing: -0.4px;
+    color: var(--text);
   }
 `;
 

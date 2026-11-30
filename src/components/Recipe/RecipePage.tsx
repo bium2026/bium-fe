@@ -1,13 +1,13 @@
 /*
  * 냉장고 재료로 AI 레시피를 추천받는 화면이다.
  * 내 냉장고를 불러온 뒤 맨 위에 두 가지 주요 행동(냉장고 재료로 추천받기, 먹고 싶은 음식으로 레시피 만들기)을 나란히 두고,
- * 그 아래 이 냉장고의 레시피 목록을 보여 준다.
+ * 그 아래 이 냉장고의 최근 레시피 4개(추천 한 번에 생기는 수)를 큰 카드로 보여 주고, 지난 레시피는 펼쳐서 목록으로 본다.
  * 레시피 목록은 서버에서 최신순으로 받아, 추천받은 레시피와 만들고 싶은 음식 레시피를 다른 기기·멤버도 함께 본다.
  */
 import { useEffect, useId, useState } from "react";
 import styled from "@emotion/styled";
 import { keyframes } from "@emotion/react";
-import { ChefHat, CircleAlert, LoaderCircle, RefreshCw, Sparkles } from "lucide-react";
+import { ChefHat, ChevronDown, CircleAlert, LoaderCircle, RefreshCw, Sparkles } from "lucide-react";
 import { Link } from "react-router";
 import { ApiError } from "../../api/client";
 import { getMyFridge } from "../../api/fridge";
@@ -36,6 +36,8 @@ type ListResult = { requestKey: string; fridgeId: number } & (
 type MoreState = { requestKey: string; status: "loading" } | { requestKey: string; status: "error"; message: string };
 
 const skeletonKeys = ["s1", "s2", "s3", "s4"];
+// 추천 한 번에 레시피 4개가 생기므로 최근 4개를 큰 카드로 보여 준다.
+const LATEST_COUNT = 4;
 
 function getErrorInfo(error: unknown) {
   if (error instanceof ApiError) return { code: error.code, message: error.message };
@@ -47,6 +49,8 @@ function RecipePage() {
   const urgentLabelId = useId();
   const recommendTitleId = useId();
   const targetTitleId = useId();
+  const olderListId = useId();
+  const [showOlder, setShowOlder] = useState(false);
   const [fridge, setFridge] = useState<FridgeState>({ status: "loading" });
   const [fridgeAttempt, setFridgeAttempt] = useState(0);
   const [prioritizeUrgent, setPrioritizeUrgent] = useState(true);
@@ -114,6 +118,11 @@ function RecipePage() {
   const recommendError = recommend.status === "error" && recommend.fridgeId === fridgeId ? recommend : null;
   const isListLoading = fridge.status === "loading" || (fridgeId !== null && shownList === null);
   const isLoading = isListLoading || isGeneratingHere;
+  // 새 추천을 기다리는 동안에는 카드 자리에 스켈레톤을 두고, 지금 카드들은 곧 지난 레시피가 되므로 지난 목록으로 보낸다.
+  const latestRecipes = isLoading ? [] : recipes.slice(0, LATEST_COUNT);
+  const olderRecipes = isGeneratingHere ? recipes : recipes.slice(LATEST_COUNT);
+  // 다음 페이지가 남아 있으면 받은 개수가 전체 개수가 아니라서 세지 않는다.
+  const hasOlder = !isListLoading && (olderRecipes.length > 0 || nextCursor !== null);
 
   // 같은 재료가 여러 개면 목록이 가까운 순서라 가장 급한 것만 남긴다.
   const urgentDays = new Map<string, number>();
@@ -300,9 +309,7 @@ function RecipePage() {
       <ResultPanel aria-labelledby={resultTitleId}>
         <PanelHeader>
           <PanelTitle>
-            <h2 id={resultTitleId}>레시피 목록</h2>
-            {/* 다음 페이지가 남아 있으면 받은 개수가 전체 개수가 아니라서 세지 않는다. */}
-            {!isLoading && recipes.length > 0 && nextCursor === null && <span>{recipes.length}개</span>}
+            <h2 id={resultTitleId}>최근 레시피</h2>
           </PanelTitle>
         </PanelHeader>
 
@@ -343,20 +350,55 @@ function RecipePage() {
           <EmptyLine>아직 레시피가 없어요. 추천받기를 누르거나 만들고 싶은 음식을 입력해 보세요.</EmptyLine>
         )}
 
-        <RecipeList aria-busy={isLoading}>
-          {isLoading && skeletonKeys.map((key) => <RecipeSkeletonCard key={key} />)}
-          {recipes.map((recipe) => (
-            <RecipeCard key={recipe.id} recipe={recipe} urgentDays={urgentDays} onDelete={handleDelete} />
+        <CardGrid aria-busy={isLoading}>
+          {isLoading && skeletonKeys.map((key) => <RecipeSkeletonCard key={key} layout="card" />)}
+          {latestRecipes.map((recipe) => (
+            <RecipeCard key={recipe.id} recipe={recipe} urgentDays={urgentDays} onDelete={handleDelete} layout="card" />
           ))}
-        </RecipeList>
+        </CardGrid>
 
-        {nextCursor !== null && (
-          <MoreArea>
-            {moreState?.status === "error" && <MoreError role="alert">{moreState.message}</MoreError>}
-            <RetryButton type="button" onClick={handleLoadMore} aria-disabled={moreState?.status === "loading" || undefined}>
-              {moreState?.status === "loading" ? "불러오는 중" : moreState?.status === "error" ? "다시 시도" : "레시피 더 보기"}
-            </RetryButton>
-          </MoreArea>
+        {hasOlder && (
+          <OlderArea>
+            <OlderToggle
+              type="button"
+              aria-expanded={showOlder}
+              aria-controls={olderListId}
+              onClick={() => setShowOlder((prev) => !prev)}
+              $open={showOlder}
+            >
+              {showOlder
+                ? "지난 레시피 접기"
+                : nextCursor === null
+                  ? `지난 레시피 ${olderRecipes.length}개 보기`
+                  : "지난 레시피 보기"}
+              <ChevronDown size={16} aria-hidden="true" />
+            </OlderToggle>
+
+            <div id={olderListId} hidden={!showOlder}>
+              <RecipeList>
+                {olderRecipes.map((recipe) => (
+                  <RecipeCard key={recipe.id} recipe={recipe} urgentDays={urgentDays} onDelete={handleDelete} />
+                ))}
+              </RecipeList>
+
+              {nextCursor !== null && (
+                <MoreArea>
+                  {moreState?.status === "error" && <MoreError role="alert">{moreState.message}</MoreError>}
+                  <RetryButton
+                    type="button"
+                    onClick={handleLoadMore}
+                    aria-disabled={moreState?.status === "loading" || undefined}
+                  >
+                    {moreState?.status === "loading"
+                      ? "불러오는 중"
+                      : moreState?.status === "error"
+                        ? "다시 시도"
+                        : "레시피 더 보기"}
+                  </RetryButton>
+                </MoreArea>
+              )}
+            </div>
+          </OlderArea>
         )}
       </ResultPanel>
     </Wrapper>
@@ -717,6 +759,67 @@ const RetryButton = styled.button`
 
 const RetryLink = styled(Link)`
   ${retryStyle}
+`;
+
+// 최근 레시피 큰 카드. 큰 화면에서는 2열, 760px 이하에서는 1열로 쌓는다.
+const CardGrid = styled.ul`
+  list-style: none;
+  padding: 4px 0 16px;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+
+  &:empty {
+    display: none;
+  }
+
+  @media (max-width: 760px) {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 12px;
+  }
+`;
+
+// 지난 레시피는 눈에 덜 띄게 접어 두고, 펼치면 목록 줄로 보여 준다.
+const OlderArea = styled.div`
+  border-top: 1px solid var(--border);
+  padding: 8px 0;
+`;
+
+const OlderToggle = styled.button<{ $open: boolean }>`
+  height: 40px;
+  margin: 0 auto;
+  border: 0;
+  border-radius: 9999px;
+  background: transparent;
+  color: var(--text-muted);
+  padding: 0 14px;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+
+  svg {
+    transform: rotate(${(props) => (props.$open ? "180deg" : "0deg")});
+    transition: transform 0.18s ease;
+  }
+
+  &:hover {
+    background: var(--surface-soft);
+    color: var(--text);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--text);
+    outline-offset: 2px;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    svg {
+      transition: none;
+    }
+  }
 `;
 
 const RecipeList = styled.ul`

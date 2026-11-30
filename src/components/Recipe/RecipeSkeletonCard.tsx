@@ -1,11 +1,30 @@
 /*
- * 레시피를 불러오는 동안 목록 줄 자리에 보여 주는 스켈레톤이다.
- * 실제 줄과 같은 높이로 그려서 로딩이 끝나도 레이아웃이 흔들리지 않게 한다.
+ * 레시피를 불러오는 동안 큰 카드나 목록 줄 자리에 보여 주는 스켈레톤이다.
+ * 실제 카드·줄과 같은 크기로 그려서 로딩이 끝나도 레이아웃이 흔들리지 않게 한다.
  */
 import { keyframes } from "@emotion/react";
 import styled from "@emotion/styled";
+import type { RecipeCardLayout } from "./RecipeCard";
 
-function RecipeSkeletonCard() {
+type RecipeSkeletonCardProps = {
+  layout?: RecipeCardLayout;
+};
+
+function RecipeSkeletonCard({ layout = "row" }: RecipeSkeletonCardProps) {
+  if (layout === "card") {
+    return (
+      <Card aria-hidden="true">
+        <Cover />
+        <CardLines>
+          <Bar $width="28%" $height={22} />
+          <Bar $width="56%" $height={24} />
+          <Bar $width="44%" $height={14} />
+          <Bar $width="80%" $height={14} />
+        </CardLines>
+      </Card>
+    );
+  }
+
   return (
     <Row aria-hidden="true">
       <Thumb />
@@ -41,6 +60,33 @@ const Row = styled.li`
   @media (prefers-reduced-motion: reduce) {
     animation: none;
   }
+`;
+
+const Card = styled.li`
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  overflow: hidden;
+  animation: ${pulse} 1.4s ease-in-out infinite;
+
+  @media (prefers-reduced-motion: reduce) {
+    animation: none;
+  }
+`;
+
+const Cover = styled.div`
+  height: 168px;
+  background: var(--surface-soft);
+
+  @media (max-width: 760px) {
+    height: 144px;
+  }
+`;
+
+const CardLines = styled.div`
+  padding: 18px 20px 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
 `;
 
 const Thumb = styled.div`
