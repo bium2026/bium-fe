@@ -29,7 +29,7 @@ export const lightTokens = css`
   --danger: #f04452;
   --warning: #e8760b;
   --success: #12b886;
-  /* 작은 표시용 파스텔. 큰 면에는 쓰지 않는다(냉장고 구역 색은 예외) */
+  /* 작은 표시용 파스텔. 큰 면에는 쓰지 않는다(냉장고 구역은 아래 --zone-* 색을 쓴다) */
   --block-lime: #dceeb1;
   --block-lilac: #c5b0f4;
   --block-cream: #f4ecd6;
@@ -48,6 +48,10 @@ export const lightTokens = css`
   --fridge-frame-mix: 82%;
   /* 냉장고 안 찬 공기·눈송이·서리 빛 */
   --fridge-glow: #ffffff;
+  /* 냉장고 구역 색(fridgeZones). 냉장은 맑은 하늘색, 냉동은 연보라, 실온은 크림으로 셋을 같은 밝기에 맞춘다 */
+  --zone-fridge: #d5e9fa;
+  --zone-freezer: #ddd4f7;
+  --zone-pantry: #f6e9cc;
   color-scheme: light;
 `;
 
@@ -88,5 +92,8 @@ export const darkTokens = css`
   --fridge-frame-mix: 72%;
   /* 바탕색(--surface)으로 그리면 검은 얼룩이 되어 옅은 흰빛으로 그린다 */
   --fridge-glow: rgba(255, 255, 255, 0.14);
+  --zone-fridge: #1a2d41;
+  --zone-freezer: #2c2744;
+  --zone-pantry: #332c1c;
   color-scheme: dark;
 `;
