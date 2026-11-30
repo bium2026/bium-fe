@@ -7,16 +7,15 @@ import type { ZoneId } from "./fridgeTypes";
 export type ZoneMeta = {
   id: ZoneId;
   title: string;
-  subtitle: string;
   tone: string;
 };
 
 export const zoneOrder: ZoneId[] = ["fridge", "freezer", "pantry"];
 
 export const zoneMeta: Record<ZoneId, ZoneMeta> = {
-  fridge: { id: "fridge", title: "냉장실", subtitle: "신선 식품을 차갑게 보관", tone: "var(--block-mint)" },
-  freezer: { id: "freezer", title: "냉동실", subtitle: "오래 두고 먹을 재료 보관", tone: "var(--block-lilac)" },
-  pantry: { id: "pantry", title: "실온", subtitle: "건조 식재료와 상온 재료 보관", tone: "var(--block-cream)" },
+  fridge: { id: "fridge", title: "냉장실", tone: "var(--block-mint)" },
+  freezer: { id: "freezer", title: "냉동실", tone: "var(--block-lilac)" },
+  pantry: { id: "pantry", title: "실온", tone: "var(--block-cream)" },
 };
 
 export function isZoneId(value: string | null): value is ZoneId {

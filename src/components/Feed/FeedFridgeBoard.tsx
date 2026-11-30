@@ -48,9 +48,6 @@ function FeedFridgeBoard({ contents }: FeedFridgeBoardProps) {
       <Top>
         <Heading aria-live="polite">
           <ZoneTitle id={titleId}>{zone.title}</ZoneTitle>
-          <ZoneSubtitle>
-            {zone.subtitle} · 재료 {count}개
-          </ZoneSubtitle>
         </Heading>
         <ZoneTabs role="group" aria-label="보관 위치">
           {zoneOrder.map((id) => (
@@ -154,11 +151,6 @@ const ZoneTitle = styled.h2`
   font-size: 20px;
   font-weight: 700;
   letter-spacing: -0.4px;
-`;
-
-const ZoneSubtitle = styled.p`
-  font-size: 14px;
-  color: var(--text-subtle);
 `;
 
 // 회색 칸 안에서 고른 구역만 패널 색으로 띄운다.

@@ -275,7 +275,6 @@ function FridgePage() {
   const nextZone = zoneMeta[adjacentZone(zoneId, "next")];
 
   const contents = fridgeContents[zoneId];
-  const itemCount = countZoneItems(contents);
   const isLoading = load.status === "loading";
   const purchasedItems = purchased.status === "success" ? purchased.items : [];
   const expiredItems = findExpiredIngredients(fridgeContents);
@@ -661,18 +660,11 @@ function FridgePage() {
               <ZoneTitle ref={zoneTitleRef} tabIndex={-1}>
                 {zone.title}
               </ZoneTitle>
-              <ZoneSubtitle>
-                {activeDrag ? (
-                  "화살표 위에 잠시 머무르면 옆 구역으로 넘어가요"
-                ) : (
-                  <>
-                    {zone.subtitle}
-                    {load.status === "success" && ` · 재료 ${itemCount}개`}
-                  </>
-                )}
-              </ZoneSubtitle>
+              {/* 끄는 동안에는 바로 가기를 누를 수 없어, 그 자리에 옆 구역으로 넘기는 방법을 알려 준다. */}
+              {activeDrag && <DragHint>화살표 위에 잠시 머무르면 옆 구역으로 넘어가요</DragHint>}
             </ZoneHeading>
             {/* 재료 수가 바뀔 때마다 읽어 주지 않도록 구역 이름 알림 영역 밖에 둔다. */}
+            {!activeDrag && (
             <ZoneShortcuts role="group" aria-label="구역 바로 가기">
               {zoneOrder.map((id) => {
                 const count = load.status === "success" ? countZoneItems(fridgeContents[id]) : null;
@@ -694,6 +686,7 @@ function FridgePage() {
                 );
               })}
             </ZoneShortcuts>
+            )}
           </ZoneCenter>
           <ZoneNavButton
             direction="next"
@@ -703,43 +696,51 @@ function FridgePage() {
           />
         </Pager>
 
+        {/* 왼쪽은 재료를 넣는 일, 오른쪽은 냉장고를 살피고 정리하는 일로 나눈다. */}
         <Toolbar>
+          <ToolbarGroup>
+            {/* 이 화면에는 재료를 직접 적어 넣는 칸이 없어, 아무 재료나 골라 냉장고에 넣는 식재료 도감으로 보낸다. */}
+            <AddIngredientLink to="/library">
+              <Plus size={18} aria-hidden="true" />
+              재료 추가
+            </AddIngredientLink>
+            <ButtonSet role="group" aria-label="다른 방법으로 넣기">
+              {load.status === "success" && (
+                <SetButton type="button" aria-expanded={isPanelOpen} onClick={() => setIsPanelOpen((prev) => !prev)}>
+                  <ShoppingBag size={17} aria-hidden="true" />
+                  장본 음식
+                  {purchasedItems.length > 0 && (
+                    <Count aria-label={`${purchasedItems.length}개`}>{purchasedItems.length}</Count>
+                  )}
+                </SetButton>
+              )}
+              <SetButton type="button" onClick={() => receiptInputRef.current?.click()}>
+                <ReceiptText size={17} aria-hidden="true" />
+                영수증
+              </SetButton>
+            </ButtonSet>
+          </ToolbarGroup>
+          {load.status === "success" && (
+            <ToolbarGroup>
+              {/* 지울 재료가 있을 때만 보여, 평소에는 누를 일 없는 버튼이 줄을 차지하지 않게 한다. */}
+              {expiredItems.length > 0 && (
+                <CleanupButton
+                  type="button"
+                  aria-label={`유통기한 지난 재료 ${expiredItems.length}개 삭제`}
+                  disabled={isMoving}
+                  onClick={() => setIsExpiredModalOpen(true)}
+                >
+                  <Trash2 size={17} aria-hidden="true" />
+                  지난 재료 {expiredItems.length}개 비우기
+                </CleanupButton>
+              )}
+              <ToolbarButton type="button" onClick={() => setIsNutritionOpen(true)}>
+                <ChartPie size={17} aria-hidden="true" />
+                영양 균형
+              </ToolbarButton>
+            </ToolbarGroup>
+          )}
           <Notice role="status">{notice}</Notice>
-          {/* 이 화면에는 재료를 직접 적어 넣는 칸이 없어, 아무 재료나 골라 냉장고에 넣는 식재료 도감으로 보낸다. */}
-          <AddIngredientLink to="/library">
-            <Plus size={18} aria-hidden="true" />
-            재료 추가
-          </AddIngredientLink>
-          {load.status === "success" && (
-            <ToolbarButton type="button" aria-expanded={isPanelOpen} onClick={() => setIsPanelOpen((prev) => !prev)}>
-              <ShoppingBag size={18} aria-hidden="true" />
-              방금 장본 음식 넣기
-              {purchasedItems.length > 0 && <Count aria-label={`${purchasedItems.length}개`}>{purchasedItems.length}</Count>}
-            </ToolbarButton>
-          )}
-          {load.status === "success" && (
-            <ToolbarButton
-              type="button"
-              aria-label={`유통기한 지난 재료 ${expiredItems.length}개 삭제`}
-              disabled={expiredItems.length === 0 || isMoving}
-              onClick={() => setIsExpiredModalOpen(true)}
-              $quiet={expiredItems.length === 0}
-            >
-              <Trash2 size={18} aria-hidden="true" />
-              유통기한 지난 재료 삭제
-              {expiredItems.length > 0 && <Count aria-hidden="true">{expiredItems.length}</Count>}
-            </ToolbarButton>
-          )}
-          <ToolbarButton type="button" onClick={() => receiptInputRef.current?.click()}>
-            <ReceiptText size={18} aria-hidden="true" />
-            영수증으로 추가
-          </ToolbarButton>
-          {load.status === "success" && (
-            <ToolbarButton type="button" onClick={() => setIsNutritionOpen(true)}>
-              <ChartPie size={18} aria-hidden="true" />
-              영양 균형
-            </ToolbarButton>
-          )}
           <ReceiptFileInput ref={receiptInputRef} onSelect={handleReceiptSelect} />
         </Toolbar>
 
@@ -909,19 +910,29 @@ const Toolbar = styled.div`
   width: min(1240px, 100%);
   display: flex;
   align-items: center;
-  justify-content: flex-end;
+  justify-content: space-between;
   flex-wrap: wrap;
   gap: 8px 16px;
 `;
 
+const ToolbarGroup = styled.div`
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+`;
+
 // 안내는 버튼 줄 아래 한 줄을 따로 써서, 문구가 뜨고 사라져도 버튼이 다음 줄로 밀리지 않게 한다.
 const Notice = styled.p`
-  order: 1;
   flex-basis: 100%;
   text-align: right;
   font-size: 14px;
   font-weight: 480;
   word-break: keep-all;
+
+  &:empty {
+    display: none;
+  }
 `;
 
 // 주요 버튼은 재료 추가 하나만 채워 칠하고, 나머지 버튼은 옅은 테두리로 둔다.
@@ -948,15 +959,60 @@ const AddIngredientLink = styled(Link)`
     outline: 2px solid var(--text);
     outline-offset: 2px;
   }
+
+  @media (max-width: 760px) {
+    padding: 10px 16px;
+    font-size: 14px;
+  }
 `;
 
-// $quiet: 지울 재료가 없어 누를 일이 없는 버튼이다. 흐리게 비치는 대신 회색 칸으로 조용히 보이게 한다.
-const ToolbarButton = styled.button<{ $quiet?: boolean }>`
+// 재료를 넣는 다른 방법은 한 테두리 안에 붙여 묶고, 사이에 얇은 줄을 긋는다.
+const ButtonSet = styled.div`
   min-height: 44px;
-  border: 1px solid ${(props) => (props.$quiet ? "transparent" : "var(--border)")};
+  border: 1px solid var(--border);
   border-radius: 50px;
-  background: ${(props) => (props.$quiet ? "var(--surface-soft)" : "var(--surface)")};
-  color: ${(props) => (props.$quiet ? "var(--text-subtle)" : "var(--text)")};
+  background: var(--surface);
+  display: inline-flex;
+  align-items: stretch;
+  overflow: hidden;
+`;
+
+const SetButton = styled.button`
+  border: 0;
+  background: transparent;
+  color: var(--text);
+  padding: 0 16px;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 15px;
+  font-weight: 480;
+  cursor: pointer;
+
+  & + & {
+    border-left: 1px solid var(--border);
+  }
+
+  &:hover {
+    background: var(--surface-soft);
+  }
+
+  &:focus-visible {
+    outline-offset: -3px;
+  }
+
+  @media (max-width: 760px) {
+    padding: 0 12px;
+    font-size: 14px;
+  }
+`;
+
+const ToolbarButton = styled.button`
+  min-height: 44px;
+  border: 1px solid var(--border);
+  border-radius: 50px;
+  background: var(--surface);
+  color: var(--text);
   padding: 10px 18px;
   display: inline-flex;
   align-items: center;
@@ -971,7 +1027,19 @@ const ToolbarButton = styled.button<{ $quiet?: boolean }>`
 
   &:disabled {
     cursor: not-allowed;
-    opacity: ${(props) => (props.$quiet ? 1 : 0.4)};
+    opacity: 0.4;
+  }
+`;
+
+// 유통기한이 지난 재료가 있다는 알림을 겸해 옅은 빨강으로 칠한다.
+const CleanupButton = styled(ToolbarButton)`
+  border-color: transparent;
+  background: color-mix(in srgb, var(--danger) 10%, var(--surface));
+  color: var(--danger);
+  font-weight: 540;
+
+  &:hover:not(:disabled) {
+    background: color-mix(in srgb, var(--danger) 16%, var(--surface));
   }
 `;
 
@@ -1051,10 +1119,13 @@ const ZoneTitle = styled.h1`
   }
 `;
 
-const ZoneSubtitle = styled.p`
+// 끄는 동안 바로 가기 탭 자리에 보여, 탭 묶음과 같은 높이를 둔다.
+const DragHint = styled.p`
+  min-height: 42px;
+  display: grid;
+  place-items: center;
   color: var(--text-muted);
   font-size: 14px;
-  font-weight: 400;
 `;
 
 const SlidingStage = styled.div<{ $direction: SlideDirection }>`
