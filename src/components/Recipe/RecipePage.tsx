@@ -241,7 +241,8 @@ function RecipePage() {
             </StatusBox>
           )}
 
-          {shownList?.status === "success" && !isGeneratingHere && !recommendError && recipes.length === 0 && (
+          {/* 받은 레시피를 모두 지워도 다음 페이지가 남아 있으면 빈 목록이 아니다. */}
+          {shownList?.status === "success" && !isGeneratingHere && !recommendError && recipes.length === 0 && nextCursor === null && (
             <StatusBox>
               <strong>아직 레시피가 없어요.</strong>
               <p>
