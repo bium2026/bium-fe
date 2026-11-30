@@ -11,6 +11,7 @@ import { Link, NavLink, useLocation } from "react-router";
 import AccountMenu from "./AccountMenu";
 import FridgeSwitcher from "./FridgeSwitcher";
 import SoundToggle from "./SoundToggle";
+import ThemeToggle from "./ThemeToggle";
 
 const menus = [
   { to: "/fridge", label: "내 냉장고", icon: Refrigerator },
@@ -57,6 +58,7 @@ function AppHeader() {
 
       <Actions>
         <FridgeSwitcher />
+        <ThemeToggle />
         <SoundToggle />
         <NotificationLink to="/notifications" aria-label="유통기한 알림" title="유통기한 알림">
           <BellRing size={16} aria-hidden="true" />

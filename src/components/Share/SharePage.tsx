@@ -1,7 +1,7 @@
 /*
  * 냉장고 공유 화면이다.
  * 지금 보고 있는 냉장고에 초대 코드로 다른 사람을 부르고, 멤버와 활동 기록을 본다.
- * 받은 코드로 다른 냉장고에 참여하는 것은 헤더의 냉장고 목록에서 한다.
+ * 받은 코드로 다른 냉장고에 참여하는 칸도 함께 두며, 헤더의 '초대 코드로 참여'와 같은 API를 쓴다.
  * 냉장고 이름과 내 역할은 헤더에서 고른 냉장고를 따르고, 초대 코드·멤버·활동 기록은 그 냉장고 기준으로 서버에서 불러온다.
  * 주인은 이름 옆 연필 버튼으로 냉장고 이름을 바꾼다. 서버에 반영된 뒤 헤더 목록의 이름도 함께 바뀐다.
  */
@@ -28,9 +28,10 @@ import { pickFridge, useFridgeStore } from "../../store/fridgeStore";
 import ActivityPanel from "./ActivityPanel";
 import FridgeNameModal from "./FridgeNameModal";
 import InvitePanel from "./InvitePanel";
+import JoinCodePanel from "./JoinCodePanel";
 import MemberPanel from "./MemberPanel";
 import { getShareErrorMessage } from "./shareFormat";
-import { Feedback, OutlineButton, ScreenReaderText } from "./shareStyles";
+import { Feedback, OutlineButton, RoleTag, ScreenReaderText } from "./shareStyles";
 
 type ShareData = {
   // 주인이 아니거나 지금 쓸 수 있는 코드가 없으면 null
@@ -98,12 +99,12 @@ function SharePage() {
 
   return (
     <Wrapper>
-      <Hero>
+      <Title>
         <h1>냉장고 공유</h1>
         {currentFridge && (
           <FridgeLine>
             <strong>{currentFridge.name}</strong>
-            <RoleBadge $owner={isOwner}>{isOwner ? "주인" : "멤버"}</RoleBadge>
+            <RoleTag $owner={isOwner}>{isOwner ? "주인" : "멤버"}</RoleTag>
             {isOwner && (
               <RenameButton
                 type="button"
@@ -116,27 +117,31 @@ function SharePage() {
             )}
           </FridgeLine>
         )}
-        <p>가족이나 룸메이트와 냉장고를 함께 관리하고, 누가 무엇을 바꿨는지 확인해요.</p>
-      </Hero>
+      </Title>
 
       {list.status === "error" && (
-        <StatusBox role="alert">
+        <StatusPanel role="alert">
           <strong>공유 정보를 불러오지 못했어요.</strong>
           <p>잠시 후 다시 시도해 주세요. 문제가 계속되면 새로고침해 주세요.</p>
           {/* 냉장고 목록부터 다시 불러온다. 목록을 받으면 이 화면이 그 냉장고의 공유 정보를 불러온다. */}
           <OutlineButton type="button" onClick={() => loadFridges()}>
             다시 시도
           </OutlineButton>
-        </StatusBox>
+        </StatusPanel>
       )}
 
       {(list.status === "idle" || list.status === "loading") && <ShareSkeleton />}
 
       {list.status === "success" && !currentFridge && (
-        <StatusBox>
-          <strong>아직 속한 냉장고가 없어요.</strong>
-          <p>냉장고 화면에서 새 냉장고를 만들거나, 헤더 오른쪽 냉장고 버튼에서 받은 초대 코드로 참여할 수 있어요.</p>
-        </StatusBox>
+        <Columns>
+          <StatusPanel>
+            <strong>아직 속한 냉장고가 없어요.</strong>
+            <p>냉장고 화면에서 새 냉장고를 만들거나, 받은 초대 코드를 넣어 그 냉장고를 함께 쓸 수 있어요.</p>
+          </StatusPanel>
+          <Side aria-label="냉장고 참여">
+            <JoinCodePanel />
+          </Side>
+        </Columns>
       )}
 
       {transferNotice && currentFridge?.id === transferNotice.fridgeId && !isOwner && (
@@ -172,12 +177,14 @@ export default SharePage;
 
 function ShareSkeleton() {
   return (
-    <Grid aria-busy="true">
+    <Columns aria-busy="true">
+      <Skeleton aria-hidden="true" $height={480} />
+      <Side aria-hidden="true">
+        <Skeleton $height={260} />
+        <Skeleton $height={220} />
+      </Side>
       <ScreenReaderText role="status">공유 정보를 불러오는 중이에요.</ScreenReaderText>
-      <Skeleton aria-hidden="true" />
-      <Skeleton aria-hidden="true" />
-      <Skeleton aria-hidden="true" $wide />
-    </Grid>
+    </Columns>
   );
 }
 
@@ -326,7 +333,7 @@ function ShareContent({ fridge, onTransferred }: ShareContentProps) {
 
   if (share.status === "error") {
     return (
-      <StatusBox role="alert">
+      <StatusPanel role="alert">
         <strong>공유 정보를 불러오지 못했어요.</strong>
         <p>{share.message}</p>
         {share.code === "FRIDGE_NOT_FOUND" ? (
@@ -339,19 +346,19 @@ function ShareContent({ fridge, onTransferred }: ShareContentProps) {
             다시 시도
           </OutlineButton>
         )}
-      </StatusBox>
+      </StatusPanel>
     );
   }
 
   return (
-    <>
-      <Grid>
-        <InvitePanel
-          invite={share.data.invite}
-          isRevoked={isInviteRevoked}
-          canInvite={myRole === "OWNER"}
-          onCreate={handleCreateInvite}
-        />
+    <Columns>
+      <ActivityPanel
+        activities={share.data.activities}
+        hasMore={share.data.activityCursor !== null}
+        onLoadMore={handleLoadMoreActivities}
+        onUndoCooking={handleUndoCooking}
+      />
+      <Side aria-label="멤버와 초대">
         <MemberPanel
           members={share.data.members}
           myRole={myRole}
@@ -359,88 +366,78 @@ function ShareContent({ fridge, onTransferred }: ShareContentProps) {
           onTransfer={handleTransfer}
           onLeave={handleLeave}
         />
-      </Grid>
-      <ActivityPanel
-        activities={share.data.activities}
-        hasMore={share.data.activityCursor !== null}
-        onLoadMore={handleLoadMoreActivities}
-        onUndoCooking={handleUndoCooking}
-      />
-    </>
+        <InvitePanel
+          invite={share.data.invite}
+          isRevoked={isInviteRevoked}
+          canInvite={myRole === "OWNER"}
+          onCreate={handleCreateInvite}
+        />
+        <JoinCodePanel />
+      </Side>
+    </Columns>
   );
 }
 
-const shimmer = keyframes`
-  from { background-position: 100% 0; }
-  to { background-position: -100% 0; }
+const pulse = keyframes`
+  from { opacity: 1; }
+  to { opacity: 0.5; }
 `;
 
 const Wrapper = styled.section`
+  width: min(1120px, 100%);
+  margin: 0 auto;
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 24px;
 `;
 
-const Hero = styled.header`
-  border-radius: 16px;
-  background: var(--block-mint);
-  padding: 24px 28px;
+const Title = styled.header`
   display: grid;
   justify-items: start;
-  gap: 10px;
+  gap: 8px;
 
   h1 {
-    font-size: clamp(26px, 4vw, 38px);
-    line-height: 1.16;
-    font-weight: 480;
-    letter-spacing: -0.26px;
-  }
-
-  p {
-    font-size: 15px;
-    font-weight: 330;
-    line-height: 1.5;
-  }
-
-  @media (max-width: 760px) {
-    border-radius: 0;
-    margin-inline: -12px;
-    padding: 22px 20px;
+    font-size: 28px;
+    line-height: 36px;
+    font-weight: 700;
+    letter-spacing: -0.6px;
   }
 `;
 
-// 이름은 50자까지라 좁은 화면에서 넘치지 않게 줄을 바꾼다.
-const FridgeLine = styled.div`
-  min-height: 40px;
+const FridgeLine = styled.p`
   max-width: 100%;
-  border-radius: 999px;
-  background: var(--surface);
-  padding: 6px 8px 6px 16px;
-  display: inline-flex;
+  display: flex;
   align-items: center;
   gap: 8px;
+  color: var(--text-muted);
+  font-size: 15px;
+  line-height: 22px;
 
   strong {
     min-width: 0;
-    font-size: 16px;
-    font-weight: 540;
-    overflow-wrap: anywhere;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font-weight: 600;
   }
 `;
 
+// 이름 줄에 붙는 작은 연필 버튼. 글자 높이에 맞추고 눌렀을 때만 옅은 바탕을 깐다.
 const RenameButton = styled.button`
   flex: none;
-  width: 32px;
-  height: 32px;
+  width: 28px;
+  height: 28px;
   border: 0;
-  border-radius: 999px;
+  border-radius: 9999px;
   background: transparent;
-  color: var(--text);
+  color: var(--text-muted);
   display: grid;
   place-items: center;
   cursor: pointer;
 
   &:hover {
-    background: var(--block-mint);
+    background: var(--surface-soft);
+    color: var(--text);
   }
 
   &:focus-visible {
@@ -449,60 +446,69 @@ const RenameButton = styled.button`
   }
 `;
 
-const RoleBadge = styled.span<{ $owner: boolean }>`
-  flex: none;
-  border-radius: 999px;
-  background: ${(props) => (props.$owner ? "var(--text)" : "var(--surface-soft)")};
-  color: ${(props) => (props.$owner ? "var(--surface)" : "var(--text)")};
-  padding: 3px 10px;
-  font-size: 13px;
-  font-weight: 540;
-`;
-
-const Grid = styled.div`
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  align-items: start;
+// 넓은 화면에서는 왼쪽 활동 기록 옆에 340px 칸을 두고, 둘이 나란히 들어가지 않으면 오른쪽 칸을 아래로 내린다.
+const Columns = styled.div`
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
   gap: 24px;
 
-  @media (max-width: 900px) {
-    grid-template-columns: minmax(0, 1fr);
+  /* :first-child는 Emotion이 서버 렌더링에서 위험하다고 경고해서, 오른쪽 칸(aside)이 아닌 쪽으로 고른다. */
+  > :not(aside) {
+    flex: 999 1 520px;
+    min-width: 0;
+  }
+
+  @media (max-width: 760px) {
     gap: 16px;
   }
 `;
 
-const StatusBox = styled.div`
-  min-height: 220px;
-  border: 1px solid var(--border);
-  border-radius: 8px;
-  background: var(--surface-soft);
-  padding: 28px;
+const Side = styled.aside`
+  flex: 1 1 340px;
+  min-width: 0;
   display: grid;
-  align-content: center;
-  justify-items: start;
-  gap: 10px;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 16px;
+`;
+
+const StatusPanel = styled.div`
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  background: var(--surface);
+  padding: 56px 24px 48px;
+  display: grid;
+  justify-items: center;
+  gap: 12px;
+  text-align: center;
 
   strong {
-    font-size: 24px;
+    font-size: 18px;
+    line-height: 26px;
     font-weight: 700;
   }
 
   p {
-    max-width: 540px;
+    max-width: 480px;
+    color: var(--text-muted);
     font-size: 15px;
-    line-height: 1.55;
+    line-height: 22px;
   }
 `;
 
-const Skeleton = styled.div<{ $wide?: boolean }>`
-  grid-column: ${(props) => (props.$wide ? "1 / -1" : "auto")};
-  height: ${(props) => (props.$wide ? "200px" : "260px")};
+// 실제 패널과 같은 흰 패널 모양으로 자리를 잡아 두고 은은하게 깜빡인다.
+const Skeleton = styled.div<{ $height: number }>`
+  height: ${(props) => props.$height}px;
+  border: 1px solid var(--border);
   border-radius: 16px;
-  background: linear-gradient(90deg, var(--surface-soft) 25%, var(--border-soft) 50%, var(--surface-soft) 75%);
-  background-size: 200% 100%;
-  animation: ${shimmer} 1.2s linear infinite;
+  background: var(--surface);
+  animation: ${pulse} 1s ease-in-out infinite alternate;
 
   @media (prefers-reduced-motion: reduce) {
     animation: none;
+  }
+
+  @media (max-width: 760px) {
+    height: ${(props) => Math.min(props.$height, 280)}px;
   }
 `;

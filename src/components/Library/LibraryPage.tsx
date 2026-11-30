@@ -154,6 +154,10 @@ function LibraryPage() {
       })),
   ].filter((group) => group.items.length > 0);
 
+  // 칩의 개수는 검색어에 맞는 재료로 세어, 찾는 재료가 어느 카테고리에 있는지 바로 보이게 한다.
+  const countOf = (id: CategoryFilter) =>
+    id === "all" ? matched.length : matched.filter((item) => item.category === id).length;
+
   const changeCategory = (next: CategoryFilter) => {
     // 탭을 바꿀 때마다 방문 기록이 쌓이면 뒤로 가기로 도감을 벗어나기 어려워서 주소를 바꿔치기한다.
     setSearchParams(
@@ -276,13 +280,13 @@ function LibraryPage() {
   const renderContent = () => {
     if (catalog.status === "error") {
       return (
-        <StatusBox role="alert">
+        <StatusMessage role="alert">
           <strong>식재료 도감을 불러오지 못했어요.</strong>
           <p>{catalog.message}</p>
           <OutlineButton type="button" onClick={handleRetry}>
             다시 시도
           </OutlineButton>
-        </StatusBox>
+        </StatusMessage>
       );
     }
 
@@ -298,116 +302,94 @@ function LibraryPage() {
 
     if (groups.length === 0) {
       return (
-        <StatusBox>
-          {ingredients.length === 0 ? (
-            <>
-              <strong>도감에 재료가 없어요.</strong>
-              <p>자주 사는 재료를 추가해 두면 장 본 뒤 바로 담을 수 있어요.</p>
-              <OutlineButton type="button" onClick={() => setIsAddOpen(true)}>
-                <Plus size={16} aria-hidden="true" />새 재료 추가
-              </OutlineButton>
-            </>
-          ) : keyword ? (
-            <>
-              <strong>‘{query.trim()}’ 재료를 찾지 못했어요.</strong>
-              <p>다른 이름으로 찾아보거나, 새 재료로 추가해 보세요.</p>
-            </>
-          ) : (
-            <>
-              <strong>{category !== "all" && categoryLabel[category]} 재료가 없어요.</strong>
-              <p>새 재료를 추가하면 이 카테고리에 모여요.</p>
-            </>
-          )}
-        </StatusBox>
+        <StatusMessage>
+          <strong>
+            {ingredients.length === 0
+              ? "도감에 재료가 없어요."
+              : keyword
+                ? `‘${query.trim()}’ 재료를 찾지 못했어요.`
+                : `${category !== "all" ? categoryLabel[category] : ""} 재료가 없어요.`}
+          </strong>
+          <OutlineButton type="button" onClick={() => setIsAddOpen(true)}>
+            <Plus size={16} aria-hidden="true" />새 재료 추가
+          </OutlineButton>
+        </StatusMessage>
       );
     }
 
-    return (
-      <Groups>
-        {groups.map((group) => (
-          <Group key={group.id} aria-labelledby={`library-group-${group.id}`}>
-            {/* 한 카테고리만 볼 때는 탭이 제목 역할을 하므로 묶음 제목을 화면에서 숨긴다. */}
-            <GroupTitle id={`library-group-${group.id}`} $hidden={category !== "all"}>
-              {group.title}
-              <span>{group.items.length}</span>
-            </GroupTitle>
-            <Grid>
-              {group.items.map((ingredient) => (
-                <IngredientCard
-                  key={ingredient.id}
-                  ingredient={ingredient}
-                  canUseFridge={fridgeId !== null}
-                  isFridgeAdded={fridgeAddedId === ingredient.id}
-                  onAddToGroceries={handleAddToGroceries}
-                  onOpenFridgeAdd={setFridgeTarget}
-                  onOpenImage={setImageTarget}
-                  onOpenEdit={setEditTarget}
-                  onDelete={handleDelete}
-                  onToggleFavorite={handleToggleFavorite}
-                />
-              ))}
-            </Grid>
-          </Group>
-        ))}
-      </Groups>
-    );
+    return groups.map((group) => (
+      <Group key={group.id} aria-labelledby={`library-group-${group.id}`}>
+        <GroupTitle id={`library-group-${group.id}`}>
+          {group.title}
+          <span>{group.items.length}</span>
+        </GroupTitle>
+        <Grid>
+          {group.items.map((ingredient) => (
+            <IngredientCard
+              key={ingredient.id}
+              ingredient={ingredient}
+              canUseFridge={fridgeId !== null}
+              isFridgeAdded={fridgeAddedId === ingredient.id}
+              onAddToGroceries={handleAddToGroceries}
+              onOpenFridgeAdd={setFridgeTarget}
+              onOpenImage={setImageTarget}
+              onOpenEdit={setEditTarget}
+              onDelete={handleDelete}
+              onToggleFavorite={handleToggleFavorite}
+            />
+          ))}
+        </Grid>
+      </Group>
+    ));
   };
 
   return (
     <Wrapper>
+      <TitleRow>
+        <TitleGroup>
+          <Title>식재료 도감</Title>
+          {status === "success" && <Total>재료 {ingredients.length}개</Total>}
+        </TitleGroup>
+        <AddButton type="button" onClick={() => setIsAddOpen(true)} disabled={status !== "success"}>
+          <Plus size={18} aria-hidden="true" />새 재료 추가
+        </AddButton>
+      </TitleRow>
+
+      <SearchBox>
+        <Search size={20} aria-hidden="true" />
+        <input
+          type="search"
+          value={query}
+          onChange={(event) => setQuery(event.target.value)}
+          placeholder="재료 이름으로 찾기"
+          aria-label="재료 검색"
+          disabled={status !== "success"}
+        />
+      </SearchBox>
+
+      <CategoryChips role="group" aria-label="식재료 카테고리">
+        {filters.map((item) => (
+          <CategoryChip
+            key={item.id}
+            type="button"
+            aria-pressed={category === item.id}
+            $active={category === item.id}
+            onClick={() => changeCategory(item.id)}
+          >
+            {item.label}
+            {status === "success" && <span>{countOf(item.id)}</span>}
+          </CategoryChip>
+        ))}
+      </CategoryChips>
+
+      {status === "success" && groceryLoad.status === "success" && fridgeId === null && (
+        <Notice role="status">
+          <strong>연결된 냉장고가 없어요.</strong> 냉장고가 있어야 장본 음식에 담거나 냉장고에 넣을 수 있어요.
+        </Notice>
+      )}
+
       <Layout>
-        <MainColumn>
-          <Toolbar>
-            <TitleRow>
-              <div>
-                <Title>식재료 도감</Title>
-                <Subtitle>
-                  {status === "success" ? `재료 ${ingredients.length}개 · ` : ""}자주 사는 재료를 모아 두고 장 본 재료를
-                  담아 보세요.
-                </Subtitle>
-              </div>
-              <AddButton type="button" onClick={() => setIsAddOpen(true)} disabled={status !== "success"}>
-                <Plus size={18} aria-hidden="true" />새 재료 추가
-              </AddButton>
-            </TitleRow>
-
-            <SearchBox>
-              <Search size={18} aria-hidden="true" />
-              <input
-                type="search"
-                value={query}
-                onChange={(event) => setQuery(event.target.value)}
-                placeholder="재료 이름으로 찾기"
-                aria-label="재료 검색"
-                disabled={status !== "success"}
-              />
-            </SearchBox>
-
-            <CategoryTabs aria-label="식재료 카테고리">
-              {filters.map((item) => (
-                <CategoryButton
-                  key={item.id}
-                  type="button"
-                  aria-pressed={category === item.id}
-                  $active={category === item.id}
-                  onClick={() => changeCategory(item.id)}
-                >
-                  {item.label}
-                </CategoryButton>
-              ))}
-            </CategoryTabs>
-          </Toolbar>
-
-          {status === "success" && groceryLoad.status === "success" && fridgeId === null && (
-            <Notice role="status">
-              <strong>연결된 냉장고가 없어요.</strong>
-              냉장고가 있어야 장본 음식에 담거나 냉장고에 넣을 수 있어요. 도감 재료를 추가하고 지우는 것은 지금도 할 수
-              있어요.
-            </Notice>
-          )}
-
-          {renderContent()}
-        </MainColumn>
+        <CatalogPanel>{renderContent()}</CatalogPanel>
 
         <GroceryBag
           items={groceries}
@@ -450,107 +432,83 @@ function LibraryPage() {
 
 export default LibraryPage;
 
-const shimmer = keyframes`
-  0% { background-position: -220px 0; }
-  100% { background-position: 220px 0; }
+const pulse = keyframes`
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.5; }
 `;
 
+// 헤더보다 좁은 본문 폭에 맞춰 가운데에 둔다.
 const Wrapper = styled.section`
-  display: grid;
-`;
-
-const Layout = styled.div`
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) 300px;
-  align-items: start;
-  gap: 28px;
-
-  @media (max-width: 900px) {
-    grid-template-columns: 1fr;
-  }
-`;
-
-const MainColumn = styled.div`
-  display: grid;
-  gap: 28px;
-`;
-
-const Toolbar = styled.div`
-  border: 1px solid var(--border);
-  border-radius: 24px;
-  background: var(--surface-soft);
-  padding: 28px 32px 32px;
-  display: grid;
+  width: 100%;
+  max-width: 1152px;
+  margin: 0 auto;
+  display: flex;
+  flex-direction: column;
   gap: 16px;
-
-  @media (max-width: 760px) {
-    border-width: 1px 0;
-    border-radius: 0;
-    margin-inline: -12px;
-    padding: 22px 20px 24px;
-  }
 `;
 
 const TitleRow = styled.div`
+  margin-bottom: 8px;
   display: flex;
-  align-items: flex-start;
+  flex-wrap: wrap;
+  align-items: center;
   justify-content: space-between;
   gap: 16px;
-  margin-bottom: 4px;
+`;
 
-  @media (max-width: 560px) {
-    flex-direction: column;
-    align-items: stretch;
-  }
+const TitleGroup = styled.div`
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
 `;
 
 const Title = styled.h1`
-  font-size: clamp(26px, 4vw, 38px);
-  line-height: 1.16;
-  font-weight: 480;
-  letter-spacing: -0.26px;
+  font-size: 28px;
+  font-weight: 700;
+  line-height: 1.3;
+  letter-spacing: -0.6px;
 `;
 
-const Subtitle = styled.p`
-  margin-top: 8px;
+const Total = styled.span`
   font-size: 15px;
-  font-weight: 330;
-  line-height: 1.45;
-  word-break: keep-all;
+  color: var(--text-subtle);
 `;
 
-// 카드마다 검은 담기 버튼이 있어서, 추가 버튼은 흰 바탕으로 두어 주 행동이 겹쳐 보이지 않게 한다.
+// 주요 버튼은 장본 음식 패널의 냉장고로 가기 하나로 두고, 추가 버튼은 테두리 알약으로 둔다.
 const AddButton = styled.button`
   flex-shrink: 0;
-  min-height: 44px;
-  border: 1px solid var(--text);
-  border-radius: 50px;
-  background: var(--surface);
+  height: 44px;
+  border: 1px solid var(--border);
+  border-radius: 9999px;
+  background: var(--bg);
   color: var(--text);
-  padding: 10px 20px;
-  display: inline-flex;
+  padding: 0 20px 0 16px;
+  display: flex;
   align-items: center;
-  justify-content: center;
   gap: 6px;
-  font-size: 16px;
-  font-weight: 480;
+  font-size: 15px;
+  font-weight: 600;
   cursor: pointer;
+
+  &:hover:not(:disabled) {
+    background: var(--surface-soft);
+  }
 
   &:disabled {
     cursor: not-allowed;
-    opacity: 0.3;
+    opacity: 0.4;
   }
 `;
 
 const SearchBox = styled.label`
-  min-height: 48px;
-  border: 1px solid var(--border);
-  border-radius: 8px;
-  background: var(--surface);
-  padding: 0 14px;
+  height: 56px;
+  border-radius: 9999px;
+  background: var(--surface-soft);
+  color: var(--text-subtle);
+  padding: 0 24px;
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: 12px;
 
   &:focus-within {
     outline: 2px solid var(--text);
@@ -562,54 +520,191 @@ const SearchBox = styled.label`
   }
 
   input {
-    width: 100%;
-    min-height: 46px;
+    flex: 1;
+    min-width: 0;
+    height: 52px;
     border: 0;
     outline: 0;
+    padding: 0;
     background: transparent;
     color: var(--text);
     font-size: 16px;
-    font-weight: 330;
+  }
+
+  input::placeholder {
+    color: var(--text-subtle);
   }
 
   input:disabled {
     cursor: not-allowed;
   }
+
+  @media (max-width: 760px) {
+    height: 48px;
+    padding: 0 18px;
+
+    input {
+      height: 44px;
+    }
+  }
 `;
 
-const CategoryTabs = styled.div`
+const CategoryChips = styled.div`
   display: flex;
   flex-wrap: wrap;
   gap: 8px;
 `;
 
-const CategoryButton = styled.button<{ $active: boolean }>`
-  min-height: 40px;
+const CategoryChip = styled.button<{ $active: boolean }>`
+  height: 36px;
   border: 0;
-  border-radius: 50px;
-  background: ${(props) => (props.$active ? "var(--text)" : "var(--surface)")};
-  color: ${(props) => (props.$active ? "var(--surface)" : "var(--text)")};
-  padding: 8px 18px 10px;
-  font-size: 16px;
-  font-weight: 480;
+  border-radius: 9999px;
+  background: ${(props) => (props.$active ? "var(--primary)" : "var(--surface-soft)")};
+  color: ${(props) => (props.$active ? "var(--on-primary)" : "var(--text)")};
+  padding: 0 16px;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 15px;
+  font-weight: 600;
   cursor: pointer;
   transition:
     background 0.18s ease,
     color 0.18s ease;
+
+  span {
+    font-weight: 400;
+  }
 `;
 
-const Groups = styled.div`
-  display: grid;
+const Notice = styled.p`
+  font-size: 14px;
+  line-height: 1.5;
+  color: var(--text-muted);
+  word-break: keep-all;
+
+  strong {
+    font-weight: 600;
+    color: var(--text);
+  }
+`;
+
+// 폭이 모자라면 장본 음식 패널이 저절로 아래로 내려간다.
+const Layout = styled.div`
+  margin-top: 8px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: 24px;
+`;
+
+const CatalogPanel = styled.div`
+  flex: 999 1 560px;
+  min-width: 0;
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  background: var(--surface);
+  padding: 24px;
+  display: flex;
+  flex-direction: column;
   gap: 32px;
+
+  @media (max-width: 760px) {
+    padding: 16px;
+    gap: 24px;
+  }
 `;
 
 const Group = styled.section`
-  display: grid;
-  gap: 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
 `;
 
-// 화면에서만 숨기고 스크린 리더에는 묶음 제목으로 남긴다.
-const screenReaderOnly = `
+const GroupTitle = styled.h2`
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+  font-size: 18px;
+  font-weight: 700;
+  letter-spacing: -0.2px;
+
+  span {
+    font-size: 15px;
+    font-weight: 500;
+    color: var(--text-subtle);
+  }
+`;
+
+// 휴대폰에서는 타일 최소 폭을 줄여 두 줄로 보이게 한다.
+const Grid = styled.div`
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+  gap: 12px;
+
+  @media (max-width: 760px) {
+    grid-template-columns: repeat(auto-fill, minmax(144px, 1fr));
+  }
+`;
+
+const SkeletonCard = styled.div`
+  min-height: 184px;
+  border-radius: 12px;
+  background: var(--surface-soft);
+  animation: ${pulse} 1.4s ease-in-out infinite;
+
+  @media (max-width: 760px) {
+    min-height: 168px;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    animation: none;
+  }
+`;
+
+const StatusMessage = styled.div`
+  padding: 16px 0;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 12px;
+
+  strong {
+    font-size: 16px;
+    font-weight: 700;
+    overflow-wrap: anywhere;
+  }
+
+  p {
+    max-width: 540px;
+    font-size: 14px;
+    line-height: 1.5;
+    color: var(--text-subtle);
+    word-break: keep-all;
+  }
+`;
+
+const OutlineButton = styled.button`
+  height: 40px;
+  border: 1px solid var(--border);
+  border-radius: 9999px;
+  background: var(--surface);
+  color: var(--text);
+  padding: 0 16px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+
+  &:hover {
+    background: var(--surface-soft);
+  }
+`;
+
+// 화면에서만 숨기고 스크린 리더에는 읽힌다.
+const ScreenReaderOnly = styled.p`
   position: absolute;
   width: 1px;
   height: 1px;
@@ -617,105 +712,4 @@ const screenReaderOnly = `
   overflow: hidden;
   clip-path: inset(50%);
   white-space: nowrap;
-`;
-
-const GroupTitle = styled.h2<{ $hidden: boolean }>`
-  display: flex;
-  align-items: baseline;
-  gap: 8px;
-  font-size: 22px;
-  font-weight: 540;
-  letter-spacing: -0.14px;
-
-  span {
-    font-size: 15px;
-    font-weight: 330;
-  }
-
-  ${(props) => (props.$hidden ? screenReaderOnly : "")}
-`;
-
-// 카드 윗줄에 아이콘·즐겨찾기·사진·기본 표시가 한 줄로 들어가고 좌우 여유가 남도록 카드 최소 폭을 둔다.
-const Grid = styled.div`
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
-  gap: 16px;
-
-  @media (max-width: 760px) {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 12px;
-  }
-`;
-
-const SkeletonCard = styled.div`
-  min-height: 176px;
-  border: 1px solid var(--border);
-  border-radius: 8px;
-  background: linear-gradient(90deg, var(--border-soft) 25%, var(--surface-soft) 50%, var(--border-soft) 75%);
-  background-size: 220px 100%;
-  animation: ${shimmer} 1.4s infinite;
-
-  @media (prefers-reduced-motion: reduce) {
-    animation: none;
-  }
-`;
-
-const Notice = styled.p`
-  border-radius: 8px;
-  background: var(--block-cream);
-  padding: 14px 16px;
-  display: grid;
-  gap: 4px;
-  font-size: 14px;
-  font-weight: 330;
-  line-height: 1.5;
-  word-break: keep-all;
-
-  strong {
-    font-size: 15px;
-    font-weight: 540;
-  }
-`;
-
-const StatusBox = styled.div`
-  min-height: 220px;
-  border: 1px solid var(--border);
-  border-radius: 8px;
-  background: var(--surface-soft);
-  padding: 28px;
-  display: grid;
-  align-content: center;
-  justify-items: start;
-  gap: 10px;
-
-  strong {
-    font-size: 24px;
-    font-weight: 700;
-    overflow-wrap: anywhere;
-  }
-
-  p {
-    max-width: 540px;
-    font-size: 15px;
-    line-height: 1.55;
-    word-break: keep-all;
-  }
-`;
-
-const OutlineButton = styled.button`
-  margin-top: 6px;
-  border: 1px solid var(--text);
-  border-radius: 50px;
-  background: var(--surface);
-  padding: 10px 18px;
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  font-size: 15px;
-  font-weight: 480;
-  cursor: pointer;
-`;
-
-const ScreenReaderOnly = styled.p`
-  ${screenReaderOnly}
 `;

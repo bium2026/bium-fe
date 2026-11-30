@@ -9,7 +9,17 @@ import styled from "@emotion/styled";
 import type { MemberRole } from "../../api/fridge";
 import type { FridgeMember } from "../../api/fridgeShare";
 import { formatJoinedDate, getShareErrorMessage } from "./shareFormat";
-import { Feedback, OutlineButton, Panel, PanelHeader, PrimaryButton } from "./shareStyles";
+import {
+  Avatar,
+  Feedback,
+  OutlineButton,
+  PanelTitle,
+  PrimaryButton,
+  RoleTag,
+  SidePanel,
+  SmallButton,
+  getAvatarTone,
+} from "./shareStyles";
 import { playSound } from "../../sound/soundEffects";
 
 type MemberPanelProps = {
@@ -101,13 +111,10 @@ function MemberPanel({ members, myRole, onRemove, onTransfer, onLeave }: MemberP
   };
 
   return (
-    <Panel aria-labelledby="share-member-title">
-      <PanelHeader>
-        <h2 id="share-member-title" ref={titleRef} tabIndex={-1}>
-          멤버 <Count>{members.length}</Count>
-        </h2>
-        {members.length === 1 && <p>아직 함께 쓰는 사람이 없어요. 초대 코드를 보내 멤버를 불러 보세요.</p>}
-      </PanelHeader>
+    <SidePanel aria-labelledby="share-member-title">
+      <PanelTitle id="share-member-title" ref={titleRef} tabIndex={-1}>
+        멤버 <Count>{members.length}</Count>
+      </PanelTitle>
 
       <List>
         {members.map((member) => {
@@ -116,23 +123,21 @@ function MemberPanel({ members, myRole, onRemove, onTransfer, onLeave }: MemberP
           return (
             <li key={member.userId}>
               <Row>
-                <Avatar aria-hidden="true" $owner={member.role === "OWNER"}>
+                <Avatar aria-hidden="true" $tone={getAvatarTone(member.nickname)}>
                   {member.nickname.slice(0, 1)}
                 </Avatar>
                 <Info>
                   <Name>
                     <span>{member.nickname}</span>
                     {member.isMe && <MeTag>나</MeTag>}
+                    <RoleTag $owner={member.role === "OWNER"}>{roleLabel[member.role]}</RoleTag>
                   </Name>
-                  <Meta>
-                    <RoleBadge $owner={member.role === "OWNER"}>{roleLabel[member.role]}</RoleBadge>
-                    {formatJoinedDate(member.joinedAt)}
-                  </Meta>
+                  <Joined>{formatJoinedDate(member.joinedAt)}</Joined>
                 </Info>
                 {actions.length > 0 && (
-                  <Actions>
+                  <Actions $stacked={actions.length > 1}>
                     {actions.map((action) => (
-                      <OutlineButton
+                      <ActionButton
                         key={action}
                         ref={(node) => {
                           const key = `${member.userId}-${action}`;
@@ -148,7 +153,7 @@ function MemberPanel({ members, myRole, onRemove, onTransfer, onLeave }: MemberP
                         disabled={confirming !== null}
                       >
                         {actionLabel[action]}
-                      </OutlineButton>
+                      </ActionButton>
                     ))}
                   </Actions>
                 )}
@@ -167,16 +172,16 @@ function MemberPanel({ members, myRole, onRemove, onTransfer, onLeave }: MemberP
                   <p>{getConfirmText(confirmingAction, member.nickname)}</p>
                   <ConfirmButtons>
                     {/* 실수로 내보내지 않도록 취소에 먼저 포커스를 둔다. */}
-                    <OutlineButton type="button" onClick={cancelConfirm} aria-disabled={isBusy || undefined} autoFocus>
+                    <ConfirmOutline type="button" onClick={cancelConfirm} aria-disabled={isBusy || undefined} autoFocus>
                       취소
-                    </OutlineButton>
-                    <PrimaryButton
+                    </ConfirmOutline>
+                    <ConfirmPrimary
                       type="button"
                       onClick={() => handleConfirm(member, confirmingAction)}
                       aria-disabled={isBusy || undefined}
                     >
                       {isBusy ? "처리하는 중..." : actionLabel[confirmingAction]}
-                    </PrimaryButton>
+                    </ConfirmPrimary>
                   </ConfirmButtons>
                   {errorMessage && (
                     <Feedback $error role="alert">
@@ -189,77 +194,58 @@ function MemberPanel({ members, myRole, onRemove, onTransfer, onLeave }: MemberP
           );
         })}
       </List>
-    </Panel>
+      {members.length === 1 && <Hint>아직 함께 쓰는 사람이 없어요. 초대 코드를 보내 보세요.</Hint>}
+    </SidePanel>
   );
 }
 
 export default MemberPanel;
 
 const Count = styled.span`
-  font-size: 16px;
-  font-weight: 480;
+  color: var(--text-subtle);
 `;
 
 const List = styled.ul`
   list-style: none;
+  border-top: 1px solid var(--border);
+  padding: 8px 20px 12px;
   display: grid;
-
-  li + li {
-    border-top: 1px solid var(--border-soft);
-  }
 `;
 
 const Row = styled.div`
-  min-height: 64px;
   padding: 10px 0;
   display: grid;
   grid-template-columns: 40px minmax(0, 1fr) auto;
   align-items: center;
-  gap: 12px;
-
-  @media (max-width: 760px) {
-    grid-template-columns: 40px minmax(0, 1fr);
-  }
+  gap: 8px 12px;
 `;
 
-const Actions = styled.div`
+// 오른쪽 칸은 좁아서 버튼이 둘이면(주인 넘기기·내보내기) 이름이 잘리지 않게 이름 아래 줄로 내린다.
+const Actions = styled.div<{ $stacked: boolean }>`
   display: flex;
   flex-wrap: wrap;
   justify-content: flex-end;
-  gap: 8px;
+  gap: 6px;
 
-  @media (max-width: 760px) {
-    grid-column: 2 / -1;
-    justify-content: flex-start;
-  }
-`;
-
-const Avatar = styled.span<{ $owner: boolean }>`
-  width: 40px;
-  height: 40px;
-  border-radius: 999px;
-  background: ${(props) => (props.$owner ? "var(--block-lilac)" : "var(--block-cream)")};
-  display: grid;
-  place-items: center;
-  font-size: 16px;
-  font-weight: 700;
+  ${(props) => (props.$stacked ? "grid-column: 2 / -1; justify-content: flex-start;" : "")}
 `;
 
 const Info = styled.div`
   min-width: 0;
   display: grid;
-  gap: 4px;
+  gap: 2px;
 `;
 
-const Name = styled.strong`
+const Name = styled.p`
   min-width: 0;
   display: flex;
   align-items: center;
   gap: 6px;
   font-size: 16px;
-  font-weight: 540;
+  line-height: 24px;
+  font-weight: 600;
 
-  span {
+  span:first-of-type {
     min-width: 0;
     overflow: hidden;
     text-overflow: ellipsis;
@@ -267,47 +253,34 @@ const Name = styled.strong`
   }
 `;
 
-const MeTag = styled.em`
-  flex-shrink: 0;
-  font-style: normal;
-  border-radius: 999px;
-  background: var(--surface-soft);
-  padding: 1px 8px;
-  font-size: 12px;
-  font-weight: 480;
-`;
-
-const Meta = styled.span`
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 4px 8px;
+const MeTag = styled.span`
+  flex: none;
+  color: var(--text-subtle);
   font-size: 13px;
-  font-weight: 330;
+  font-weight: 500;
 `;
 
-const RoleBadge = styled.span<{ $owner: boolean }>`
-  border-radius: 999px;
-  background: ${(props) => (props.$owner ? "var(--text)" : "var(--surface-soft)")};
-  color: ${(props) => (props.$owner ? "var(--surface)" : "var(--text)")};
-  padding: 2px 8px;
-  font-size: 12px;
-  font-weight: 540;
-  white-space: nowrap;
+const Joined = styled.span`
+  color: var(--text-subtle);
+  font-size: 13px;
+  line-height: 18px;
+`;
+
+const ActionButton = styled(SmallButton)`
+  color: var(--text-muted);
 `;
 
 const Confirm = styled.div`
-  margin-bottom: 12px;
-  border-radius: 8px;
-  background: var(--block-pink);
-  padding: 14px;
+  margin: 2px 0 10px;
+  border-radius: 12px;
+  background: var(--surface-soft);
+  padding: 16px;
   display: grid;
   gap: 12px;
 
   p {
-    font-size: 15px;
-    font-weight: 480;
-    line-height: 1.5;
+    font-size: 14px;
+    line-height: 21px;
   }
 `;
 
@@ -315,4 +288,23 @@ const ConfirmButtons = styled.div`
   display: flex;
   justify-content: flex-end;
   gap: 8px;
+`;
+
+const ConfirmOutline = styled(OutlineButton)`
+  min-height: 36px;
+  padding: 0 16px;
+  font-size: 14px;
+`;
+
+const ConfirmPrimary = styled(PrimaryButton)`
+  min-height: 36px;
+  padding: 0 16px;
+  font-size: 14px;
+`;
+
+const Hint = styled.p`
+  padding: 0 20px 20px;
+  color: var(--text-subtle);
+  font-size: 14px;
+  line-height: 21px;
 `;

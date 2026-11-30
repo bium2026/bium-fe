@@ -50,6 +50,32 @@ export function formatActivityTime(value: string, now = Date.now()) {
   return `${date.getMonth() + 1}월 ${date.getDate()}일`;
 }
 
+// 활동 기록을 날짜별로 묶을 때 쓰는 제목이다. 서머타임이 있는 기기에서도 하루 차이가 맞도록 반올림한다.
+export function getActivityDayLabel(value: string, now = Date.now()) {
+  const date = new Date(value);
+  const today = new Date(now);
+  const startOfDay = (target: Date) => new Date(target.getFullYear(), target.getMonth(), target.getDate()).getTime();
+  const days = Math.round((startOfDay(today) - startOfDay(date)) / (24 * 60 * 60 * 1000));
+  if (days <= 0) return "오늘";
+  if (days === 1) return "어제";
+  const monthDay = `${date.getMonth() + 1}월 ${date.getDate()}일`;
+  return date.getFullYear() === today.getFullYear() ? monthDay : `${date.getFullYear()}년 ${monthDay}`;
+}
+
+// 날짜 제목 아래 지난 기록은 그날 몇 시였는지만 보여 준다.
+export function formatClockTime(value: string) {
+  const date = new Date(value);
+  const hours = date.getHours();
+  return `${hours < 12 ? "오전" : "오후"} ${hours % 12 || 12}:${pad(date.getMinutes())}`;
+}
+
+// 앞말의 마지막 글자에 받침이 있으면 '을', 없으면 '를'을 붙인다. 한글로 끝나지 않으면 둘 다 적는다.
+export function getObjectParticle(word: string) {
+  const offset = word.charCodeAt(word.length - 1) - 0xac00;
+  if (Number.isNaN(offset) || offset < 0 || offset > 11171) return "을(를)";
+  return offset % 28 === 0 ? "를" : "을";
+}
+
 // 서버 문구 대신 화면 말투로, 무엇이 문제고 어떻게 하면 되는지 알려 준다.
 const shareErrorMessages: Partial<Record<string, string>> = {
   FRIDGE_NOT_FOUND: "이 냉장고에 더 이상 속해 있지 않아요. 주인이 내보냈을 수 있어요.",
@@ -67,4 +93,12 @@ export function getShareErrorMessage(error: unknown, fallback: string) {
   if (!(error instanceof ApiError)) return fallback;
   if (error.code === NETWORK_ERROR) return error.message;
   return shareErrorMessages[error.code] ?? fallback;
+}
+
+// 코드 검사 실패(INVALID_INPUT)와 형식이 틀린 요청 본문(BAD_REQUEST)이 모두 400으로 와서 오류 코드 대신 상태로 본다.
+export function getJoinErrorMessage(error: unknown) {
+  if (error instanceof ApiError && error.status === 400) {
+    return "초대 코드 형식이 올바르지 않아요. 받은 코드를 다시 확인해 주세요.";
+  }
+  return getShareErrorMessage(error, "냉장고에 참여하지 못했어요. 잠시 후 다시 시도해 주세요.");
 }

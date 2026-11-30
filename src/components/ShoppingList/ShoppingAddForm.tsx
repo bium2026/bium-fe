@@ -99,40 +99,45 @@ const Form = styled.form`
 
 const InputRow = styled.div`
   display: flex;
+  align-items: center;
   gap: 8px;
 `;
 
+// 토스 입력칸처럼 테두리 없이 회색 칸 바탕으로 두고, 잘못된 입력은 안쪽 붉은 선으로만 알린다.
 const Input = styled.input<{ $invalid: boolean }>`
   flex: 1;
   min-width: 0;
-  min-height: 48px;
-  border: 1px solid ${(props) => (props.$invalid ? "var(--block-pink)" : "var(--border)")};
-  border-radius: 8px;
-  background: ${(props) => (props.$invalid ? "var(--block-pink)" : "var(--surface)")};
+  height: 48px;
+  border: 0;
+  border-radius: 12px;
+  background: var(--surface-soft);
+  box-shadow: ${(props) => (props.$invalid ? "inset 0 0 0 1px var(--danger)" : "none")};
   color: var(--text);
-  padding: 10px 14px;
+  padding: 0 16px;
   font-size: 16px;
-  font-weight: 330;
+
+  &::placeholder {
+    color: var(--text-subtle);
+  }
 
   &:read-only {
-    background: var(--surface-soft);
     cursor: wait;
   }
 `;
 
 const AddButton = styled.button`
   flex-shrink: 0;
-  min-height: 48px;
+  height: 44px;
   border: 0;
-  border-radius: 999px;
-  background: var(--text);
-  color: var(--surface);
-  padding: 10px 18px;
+  border-radius: 9999px;
+  background: var(--primary);
+  color: var(--on-primary);
+  padding: 0 20px;
   display: inline-flex;
   align-items: center;
   gap: 6px;
   font-size: 15px;
-  font-weight: 480;
+  font-weight: 600;
   white-space: nowrap;
   cursor: pointer;
 
@@ -145,9 +150,9 @@ const AddButton = styled.button`
 `;
 
 const ErrorMessage = styled.p`
-  padding-inline: 4px;
+  padding: 0 4px;
   font-size: 14px;
-  font-weight: 480;
+  font-weight: 600;
   line-height: 1.5;
   word-break: keep-all;
 `;

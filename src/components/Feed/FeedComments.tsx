@@ -17,7 +17,7 @@ import {
 } from "../../api/feed";
 import { formatActivityTime } from "../Share/shareFormat";
 import { getFeedErrorMessage } from "./feedFormat";
-import { OutlineButton, ScreenReaderText, Skeleton } from "./feedStyles";
+import { Avatar, MineBadge, OutlineButton, ScreenReaderText, Skeleton } from "./feedStyles";
 import { playSound } from "../../sound/soundEffects";
 
 const MAX_CONTENT_LENGTH = 200;
@@ -335,101 +335,106 @@ function FeedComments({ fridgeId, count, canWrite, onCountChange }: FeedComments
               const isBusy = confirmingId !== null || editingId !== null;
               return (
                 <li key={comment.commentId}>
-                  <Meta>
-                    <strong>{comment.authorNickname}</strong>
-                    {comment.mine && <MineTag>나</MineTag>}
-                    <time dateTime={comment.createdAt}>{formatActivityTime(comment.createdAt)}</time>
-                    <CommentActions>
-                      {comment.mine && (
-                        <TextButton
-                          id={`${editContentId}-button-${comment.commentId}`}
-                          type="button"
-                          aria-label="내 코멘트 고치기"
-                          onClick={() => startEdit(comment)}
-                          disabled={isBusy}
-                        >
-                          고치기
-                        </TextButton>
-                      )}
-                      {comment.deletable && (
-                        <TextButton
-                          type="button"
-                          aria-label={`${comment.authorNickname} 님 코멘트 지우기`}
-                          onClick={() => {
-                            setConfirmingId(comment.commentId);
-                            setDeleteError("");
-                          }}
-                          disabled={isBusy}
-                        >
-                          지우기
-                        </TextButton>
-                      )}
-                    </CommentActions>
-                  </Meta>
-                  {isEditing ? (
-                    <EditForm
-                      aria-label="코멘트 고치기"
-                      onSubmit={(event) => handleEditSubmit(event, comment.commentId)}
-                      onKeyDown={handleEditKeyDown}
-                      noValidate
-                    >
-                      <HiddenLabel htmlFor={editContentId}>코멘트</HiddenLabel>
-                      <ContentInput
-                        id={editContentId}
-                        value={editContent}
-                        onChange={(event) => setEditContent(event.target.value)}
-                        maxLength={MAX_CONTENT_LENGTH}
-                        placeholder="이 냉장고에 한마디 남기기"
-                        autoComplete="off"
-                        autoFocus
-                      />
-                      <HiddenLabel htmlFor={editDishId}>추천할 음식 (선택)</HiddenLabel>
-                      <DishInput
-                        id={editDishId}
-                        value={editDishName}
-                        onChange={(event) => setEditDishName(event.target.value)}
-                        maxLength={MAX_DISH_LENGTH}
-                        placeholder="추천 음식 (선택)"
-                        autoComplete="off"
-                      />
-                      <EditButtons>
-                        <OutlineButton type="button" onClick={cancelEdit} aria-disabled={isSaving || undefined}>
+                  <Avatar aria-hidden="true" $size={36}>
+                    {comment.authorNickname.slice(0, 1)}
+                  </Avatar>
+                  <Body>
+                    <Meta>
+                      <strong>{comment.authorNickname}</strong>
+                      {comment.mine && <MineBadge>나</MineBadge>}
+                      <time dateTime={comment.createdAt}>· {formatActivityTime(comment.createdAt)}</time>
+                      <CommentActions>
+                        {comment.mine && (
+                          <TextButton
+                            id={`${editContentId}-button-${comment.commentId}`}
+                            type="button"
+                            aria-label="내 코멘트 고치기"
+                            onClick={() => startEdit(comment)}
+                            disabled={isBusy}
+                          >
+                            고치기
+                          </TextButton>
+                        )}
+                        {comment.deletable && (
+                          <TextButton
+                            type="button"
+                            aria-label={`${comment.authorNickname} 님 코멘트 지우기`}
+                            onClick={() => {
+                              setConfirmingId(comment.commentId);
+                              setDeleteError("");
+                            }}
+                            disabled={isBusy}
+                          >
+                            지우기
+                          </TextButton>
+                        )}
+                      </CommentActions>
+                    </Meta>
+                    {isEditing ? (
+                      <EditForm
+                        aria-label="코멘트 고치기"
+                        onSubmit={(event) => handleEditSubmit(event, comment.commentId)}
+                        onKeyDown={handleEditKeyDown}
+                        noValidate
+                      >
+                        <HiddenLabel htmlFor={editContentId}>코멘트</HiddenLabel>
+                        <ContentInput
+                          id={editContentId}
+                          value={editContent}
+                          onChange={(event) => setEditContent(event.target.value)}
+                          maxLength={MAX_CONTENT_LENGTH}
+                          placeholder="이 냉장고에 한마디 남기기"
+                          autoComplete="off"
+                          autoFocus
+                        />
+                        <HiddenLabel htmlFor={editDishId}>추천할 음식 (선택)</HiddenLabel>
+                        <DishInput
+                          id={editDishId}
+                          value={editDishName}
+                          onChange={(event) => setEditDishName(event.target.value)}
+                          maxLength={MAX_DISH_LENGTH}
+                          placeholder="추천 음식 (선택)"
+                          autoComplete="off"
+                        />
+                        <EditButtons>
+                          <OutlineButton type="button" onClick={cancelEdit} aria-disabled={isSaving || undefined}>
+                            취소
+                          </OutlineButton>
+                          <SubmitButton type="submit" aria-disabled={isSaving || !editContent.trim() || undefined}>
+                            {isSaving ? "저장하는 중..." : "저장"}
+                          </SubmitButton>
+                        </EditButtons>
+                        {editError && <ErrorText role="alert">{editError}</ErrorText>}
+                      </EditForm>
+                    ) : (
+                      <>
+                        <Content>{comment.content}</Content>
+                        {comment.dishName && (
+                          <Dish>
+                            <span>추천</span>
+                            <strong>{comment.dishName}</strong>
+                          </Dish>
+                        )}
+                      </>
+                    )}
+                    {isConfirming && (
+                      <Confirm role="group" aria-label="코멘트 지우기 확인" onKeyDown={handleConfirmKeyDown}>
+                        <p>이 코멘트를 지울까요? 되돌릴 수 없어요.</p>
+                        {/* 실수로 지우지 않도록 취소에 먼저 포커스를 둔다. */}
+                        <OutlineButton type="button" onClick={cancelDelete} aria-disabled={isDeleting || undefined} autoFocus>
                           취소
                         </OutlineButton>
-                        <SubmitButton type="submit" aria-disabled={isSaving || !editContent.trim() || undefined}>
-                          {isSaving ? "저장하는 중..." : "저장"}
-                        </SubmitButton>
-                      </EditButtons>
-                      {editError && <ErrorText role="alert">{editError}</ErrorText>}
-                    </EditForm>
-                  ) : (
-                    <>
-                      <Content>{comment.content}</Content>
-                      {comment.dishName && (
-                        <Dish>
-                          <span>추천</span>
-                          {comment.dishName}
-                        </Dish>
-                      )}
-                    </>
-                  )}
-                  {isConfirming && (
-                    <Confirm role="group" aria-label="코멘트 지우기 확인" onKeyDown={handleConfirmKeyDown}>
-                      <p>이 코멘트를 지울까요? 되돌릴 수 없어요.</p>
-                      {/* 실수로 지우지 않도록 취소에 먼저 포커스를 둔다. */}
-                      <OutlineButton type="button" onClick={cancelDelete} aria-disabled={isDeleting || undefined} autoFocus>
-                        취소
-                      </OutlineButton>
-                      <DangerButton
-                        type="button"
-                        onClick={() => handleDelete(comment.commentId)}
-                        aria-disabled={isDeleting || undefined}
-                      >
-                        {isDeleting ? "지우는 중..." : "지우기"}
-                      </DangerButton>
-                      {deleteError && <ErrorText role="alert">{deleteError}</ErrorText>}
-                    </Confirm>
-                  )}
+                        <DangerButton
+                          type="button"
+                          onClick={() => handleDelete(comment.commentId)}
+                          aria-disabled={isDeleting || undefined}
+                        >
+                          {isDeleting ? "지우는 중..." : "지우기"}
+                        </DangerButton>
+                        {deleteError && <ErrorText role="alert">{deleteError}</ErrorText>}
+                      </Confirm>
+                    )}
+                  </Body>
                 </li>
               );
             })}
@@ -450,26 +455,28 @@ function FeedComments({ fridgeId, count, canWrite, onCountChange }: FeedComments
 
 export default FeedComments;
 
-// 색 블록과 테두리 없이 흰 바탕에 글자 굵기와 가는 줄로만 나눈다(DESIGN.md). 위의 냉장고 그림과 같은 폭으로 둔다.
 const Section = styled.section`
-  width: min(880px, 100%);
-  justify-self: center;
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  background: var(--surface);
+  padding: 24px;
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 20px;
+
+  @media (max-width: 760px) {
+    padding: 16px;
+  }
 `;
 
 const Title = styled.h2`
   width: fit-content;
   display: flex;
   align-items: baseline;
-  gap: 8px;
-  font-size: 24px;
-  font-weight: 540;
-  letter-spacing: -0.26px;
-
-  span {
-    font-weight: 330;
-  }
+  gap: 6px;
+  font-size: 20px;
+  font-weight: 700;
+  letter-spacing: -0.4px;
 
   &:focus-visible {
     outline: 2px solid var(--text);
@@ -508,23 +515,21 @@ const inputStyle = `
   min-width: 0;
   min-height: 44px;
   border: 0;
-  border-bottom: 1px solid var(--text);
+  border-bottom: 1px solid var(--text-subtle);
   border-radius: 0;
   background: transparent;
   color: var(--text);
-  padding: 8px 0;
+  padding: 0 2px;
   font: inherit;
-  font-size: 16px;
+  font-size: 15px;
 
   &::placeholder {
-    color: var(--text);
-    opacity: 0.4;
+    color: var(--text-subtle);
   }
 
   &:focus-visible {
     outline: none;
-    border-bottom-width: 2px;
-    padding-bottom: 7px;
+    border-bottom: 2px solid var(--text);
   }
 `;
 
@@ -534,18 +539,17 @@ const ContentInput = styled.input`
 
 const DishInput = styled.input`
   ${inputStyle}
-  font-size: 15px;
 `;
 
 const SubmitButton = styled.button`
-  min-height: 42px;
+  min-height: 44px;
   border: 0;
-  border-radius: 999px;
-  background: var(--text);
-  color: var(--surface);
-  padding: 8px 22px;
+  border-radius: 9999px;
+  background: var(--primary);
+  color: var(--on-primary);
+  padding: 0 20px;
   font-size: 15px;
-  font-weight: 480;
+  font-weight: 600;
   white-space: nowrap;
   cursor: pointer;
 
@@ -563,15 +567,16 @@ const SubmitButton = styled.button`
 const Counter = styled.span`
   grid-column: 1 / -1;
   font-size: 12px;
-  font-weight: 480;
+  color: var(--text-subtle);
 `;
 
 const ErrorText = styled.p`
   grid-column: 1 / -1;
   flex-basis: 100%;
   font-size: 14px;
-  font-weight: 540;
+  font-weight: 600;
   line-height: 1.45;
+  color: var(--danger);
 `;
 
 const Note = styled.div`
@@ -580,50 +585,48 @@ const Note = styled.div`
   flex-wrap: wrap;
   gap: 12px;
   font-size: 15px;
-  font-weight: 330;
   line-height: 1.5;
+  color: var(--text-subtle);
 `;
 
 const List = styled.ul`
   display: grid;
   list-style: none;
-  border-top: 1px solid var(--border);
 
-  li {
-    padding: 18px 0;
-    display: grid;
-    justify-items: start;
-    gap: 6px;
-  }
-
-  li + li {
+  > li {
     border-top: 1px solid var(--border);
+    padding: 16px 0;
+    display: flex;
+    gap: 12px;
   }
+
+  > li:last-of-type {
+    padding-bottom: 0;
+  }
+`;
+
+const Body = styled.div`
+  min-width: 0;
+  flex: 1;
+  display: grid;
+  justify-items: start;
+  gap: 6px;
 `;
 
 const Meta = styled.div`
   width: 100%;
   display: flex;
-  align-items: baseline;
+  align-items: center;
   flex-wrap: wrap;
-  gap: 8px;
+  gap: 6px;
   font-size: 13px;
-  font-weight: 330;
+  color: var(--text-subtle);
 
   strong {
     font-size: 15px;
-    font-weight: 540;
+    font-weight: 600;
+    color: var(--text);
   }
-`;
-
-const MineTag = styled.span`
-  align-self: center;
-  border-radius: 999px;
-  background: var(--text);
-  color: var(--surface);
-  padding: 1px 7px;
-  font-size: 11px;
-  font-weight: 540;
 `;
 
 // 고치기·지우기는 눈에 덜 띄게 줄 끝의 밑줄 글자로 둔다.
@@ -634,14 +637,13 @@ const CommentActions = styled.span`
 `;
 
 const TextButton = styled.button`
-  min-height: 32px;
+  min-height: 28px;
   border: 0;
   background: transparent;
-  color: var(--text);
-  padding: 0 2px;
+  color: var(--text-muted);
+  padding: 0 4px;
   font: inherit;
   font-size: 13px;
-  font-weight: 480;
   text-decoration: underline;
   text-underline-offset: 3px;
   cursor: pointer;
@@ -658,33 +660,41 @@ const TextButton = styled.button`
 `;
 
 const Content = styled.p`
-  font-size: 16px;
-  line-height: 1.5;
+  font-size: 15px;
+  line-height: 1.6;
   overflow-wrap: anywhere;
 `;
 
 const Dish = styled.p`
   max-width: 100%;
+  min-height: 28px;
+  border: 1px solid var(--border);
+  border-radius: 9999px;
+  padding: 0 12px;
   display: inline-flex;
   align-items: center;
-  gap: 8px;
-  font-size: 14px;
-  font-weight: 540;
+  gap: 6px;
+  font-size: 13px;
   overflow-wrap: anywhere;
 
   span {
     flex: none;
-    border: 1px solid var(--text);
-    border-radius: 999px;
-    padding: 1px 8px;
-    font-size: 12px;
-    font-weight: 480;
+    font-weight: 700;
+    color: var(--text-subtle);
+  }
+
+  strong {
+    min-width: 0;
+    font-weight: 600;
   }
 `;
 
 const Confirm = styled.div`
   width: 100%;
-  margin-top: 6px;
+  margin-top: 4px;
+  border-radius: 12px;
+  background: var(--surface-soft);
+  padding: 12px 16px;
   display: flex;
   align-items: center;
   flex-wrap: wrap;
@@ -692,8 +702,13 @@ const Confirm = styled.div`
   font-size: 14px;
 
   p {
-    margin-right: auto;
-    font-weight: 480;
+    flex: 1 1 200px;
+  }
+
+  button {
+    min-height: 36px;
+    padding: 0 16px;
+    font-size: 14px;
   }
 `;
 
@@ -719,8 +734,9 @@ const EditButtons = styled.div`
 `;
 
 const DangerButton = styled(OutlineButton)`
-  background: var(--text);
-  color: var(--surface);
+  border-color: transparent;
+  color: var(--danger);
+  font-weight: 700;
 `;
 
 const MoreArea = styled.div`

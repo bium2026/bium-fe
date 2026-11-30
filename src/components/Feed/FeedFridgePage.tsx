@@ -15,8 +15,8 @@ import type { FridgeContentsResponse } from "../../api/fridge";
 import FeedComments from "./FeedComments";
 import FeedFridgeBoard from "./FeedFridgeBoard";
 import FeedReactions from "./FeedReactions";
-import { getAvatarText, getCardTone, getFeedErrorMessage } from "./feedFormat";
-import { Avatar, MineBadge, OutlineButton, ScreenReaderText, Skeleton, StatusBox, Wrapper } from "./feedStyles";
+import { getAvatarText, getFeedErrorMessage } from "./feedFormat";
+import { Avatar, Expiring, MineBadge, OutlineButton, PageTitle, ScreenReaderText, Skeleton, StatusBox, Wrapper } from "./feedStyles";
 
 type DetailState =
   | { status: "loading" }
@@ -99,30 +99,30 @@ function FeedFridgePage() {
 
   if (state.status === "loading") {
     return (
-      <Wrapper aria-busy="true">
+      <DetailWrapper aria-busy="true">
         {backLink}
         <ScreenReaderText role="status">냉장고를 불러오는 중이에요.</ScreenReaderText>
         <Skeleton aria-hidden="true" $height={160} />
         <Skeleton aria-hidden="true" $height={320} />
-      </Wrapper>
+      </DetailWrapper>
     );
   }
 
   if (state.status === "notFound") {
     return (
-      <Wrapper>
+      <DetailWrapper>
         {backLink}
         <StatusBox role="alert">
           <strong>냉장고를 찾을 수 없어요.</strong>
           <p>주인이 피드 공개를 멈췄거나 없는 냉장고예요. 피드에서 다른 냉장고를 골라 주세요.</p>
         </StatusBox>
-      </Wrapper>
+      </DetailWrapper>
     );
   }
 
   if (state.status === "error") {
     return (
-      <Wrapper>
+      <DetailWrapper>
         {backLink}
         <StatusBox role="alert">
           <strong>냉장고를 불러오지 못했어요.</strong>
@@ -131,32 +131,36 @@ function FeedFridgePage() {
             다시 시도
           </OutlineButton>
         </StatusBox>
-      </Wrapper>
+      </DetailWrapper>
     );
   }
 
   const { fridge, contents } = state;
 
   return (
-    <Wrapper>
+    <DetailWrapper>
       {backLink}
-      {/* 피드에서 누른 카드와 같은 색으로 칠해 어느 냉장고를 보고 있는지 이어지게 한다. */}
-      <DetailHero $tone={getCardTone(fridge.fridgeId)}>
-        <Owner>
-          <Avatar aria-hidden="true">{getAvatarText(fridge.ownerNickname, fridge.name)}</Avatar>
-          <p>
-            <strong>{fridge.ownerNickname ? `${fridge.ownerNickname} 님` : "주인 없음"}</strong>
-            멤버 {fridge.memberCount}명 · 재료 {fridge.itemCount}개
-          </p>
-          {fridge.mine && <MineBadge>내 냉장고</MineBadge>}
-        </Owner>
-        <h1>{fridge.name}</h1>
-        {fridge.expiringCount > 0 && (
-          <Expiring>
-            <Clock3 size={16} aria-hidden="true" />
-            3일 안에 먹어야 할 재료 {fridge.expiringCount}개
-          </Expiring>
-        )}
+      <Head>
+        <HeadText>
+          <Owner>
+            <Avatar aria-hidden="true">{getAvatarText(fridge.ownerNickname, fridge.name)}</Avatar>
+            <p>
+              <strong>{fridge.ownerNickname ? `${fridge.ownerNickname} 님` : "주인 없음"}</strong>
+              <span>
+                멤버 {fridge.memberCount}명 · 재료 {fridge.itemCount}개
+              </span>
+            </p>
+            {fridge.mine && <MineBadge>내 냉장고</MineBadge>}
+          </Owner>
+          <PageTitle>{fridge.name}</PageTitle>
+          {fridge.expiringCount > 0 && (
+            <Expiring>
+              <Clock3 size={16} aria-hidden="true" />
+              3일 안에 먹어야 할 재료
+              <strong>{fridge.expiringCount}개</strong>
+            </Expiring>
+          )}
+        </HeadText>
         {fridge.isPublic ? (
           <FeedReactions
             fridgeId={fridge.fridgeId}
@@ -164,6 +168,7 @@ function FeedFridgePage() {
             reaction={fridge}
             mine={fridge.mine}
             onChange={(update) => handleReactionChange(fridge.fridgeId, update)}
+            variant="detail"
           />
         ) : (
           <PrivateNote>
@@ -171,7 +176,7 @@ function FeedFridgePage() {
             공개하지 않은 냉장고예요. 지금은 멤버만 볼 수 있어요.
           </PrivateNote>
         )}
-      </DetailHero>
+      </Head>
 
       {/* 냉장고가 바뀌면 처음 보여 줄 구역을 다시 고르게 새로 그린다. 옆의 코멘트와 key가 겹치지 않게 앞에 이름을 붙인다. */}
       <FeedFridgeBoard key={`board-${fridge.fridgeId}`} contents={contents} />
@@ -184,23 +189,26 @@ function FeedFridgePage() {
         canWrite={fridge.isPublic}
         onCountChange={(delta) => handleCommentCountChange(fridge.fridgeId, delta)}
       />
-    </Wrapper>
+    </DetailWrapper>
   );
 }
 
 export default FeedFridgePage;
 
+// 구경하기 화면은 피드보다 좁게 둔다.
+const DetailWrapper = styled(Wrapper)`
+  width: min(1080px, 100%);
+`;
+
 const BackLink = styled(Link)`
   width: fit-content;
-  min-height: 42px;
-  border: 1px solid var(--border);
-  border-radius: 50px;
-  background: var(--surface);
-  color: var(--text);
-  padding: 0 16px;
+  min-height: 36px;
+  color: var(--text-muted);
   display: inline-flex;
   align-items: center;
-  gap: 7px;
+  gap: 4px;
+  font-size: 15px;
+  font-weight: 600;
   text-decoration: none;
 
   &:focus-visible {
@@ -209,65 +217,47 @@ const BackLink = styled(Link)`
   }
 `;
 
-const DetailHero = styled.header<{ $tone: string }>`
-  border-radius: 24px;
-  background: ${(props) => props.$tone};
-  padding: 28px;
+// 넓은 화면에서는 좋아요·저장 버튼을 제목 줄 오른쪽 끝에 두고, 좁으면 아래로 내린다.
+const Head = styled.header`
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 16px;
+`;
+
+const HeadText = styled.div`
+  min-width: 0;
   display: grid;
-  justify-items: start;
-  gap: 14px;
-
-  h1 {
-    font-size: clamp(28px, 4.4vw, 44px);
-    line-height: 1.12;
-    font-weight: 540;
-    letter-spacing: -0.6px;
-    overflow-wrap: anywhere;
-  }
-
-  @media (max-width: 760px) {
-    border-radius: 0;
-    margin-inline: -12px;
-    padding: 22px 20px;
-  }
+  gap: 12px;
 `;
 
 const Owner = styled.div`
   display: flex;
   align-items: center;
   flex-wrap: wrap;
-  gap: 10px;
+  gap: 12px;
 
   p {
     display: grid;
-    font-size: 13px;
-    font-weight: 330;
+    gap: 2px;
   }
 
-  strong {
+  p strong {
     font-size: 15px;
-    font-weight: 540;
+    font-weight: 600;
   }
-`;
 
-const Expiring = styled.p`
-  border-radius: 999px;
-  background: var(--text);
-  color: var(--surface);
-  padding: 6px 12px;
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  font-weight: 480;
+  p span {
+    font-size: 13px;
+    color: var(--text-subtle);
+  }
 `;
 
 const PrivateNote = styled.p`
-  border-radius: 8px;
-  background: var(--surface);
-  padding: 6px 10px;
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  font-weight: 480;
+  font-size: 14px;
+  color: var(--text-muted);
 `;
-

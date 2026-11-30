@@ -1,33 +1,24 @@
 /*
- * 전역 스타일과 색상 토큰을 정의한다.
- * 앱 전체에서 쓰는 배경, 글자, 강조색, 포커스 상태를 여기서 통일한다.
+ * 전역 스타일과 색상 토큰을 정의한다. 기준은 DESIGN.md의 'Bium 디자인 시스템'이다.
+ * 컴포넌트는 색을 직접 쓰지 않고 아래 토큰만 쓴다. 그래서 토큰 값만 바꾸면 라이트·다크 테마가 앱 전체에 적용된다.
+ * 테마는 기본으로 기기 설정(prefers-color-scheme)을 따르고, 헤더에서 고르면 <html data-theme>이 그 값을 덮어쓴다.
  */
 import { Global, css } from "@emotion/react";
+import { darkTokens, lightTokens } from "./themeTokens";
 
 const globalStyles = css`
   :root {
-    --bg: #ffffff;
-    --bg-ivory: #fdfaf0;
-    --surface: #ffffff;
-    --surface-soft: #f7f7f5;
-    --text: #000000;
-    --text-muted: #000000;
-    --border: #e6e6e6;
-    --border-soft: #f1f1f1;
-    --accent: #000000;
-    --accent-strong: #000000;
-    --accent-soft: #dceeb1;
-    --block-lime: #dceeb1;
-    --block-lilac: #c5b0f4;
-    --block-cream: #f4ecd6;
-    --block-pink: #efd4d4;
-    --block-mint: #c8e6cd;
-    --block-coral: #f3c9b6;
-    --block-navy: #1f1d3d;
-    --accent-magenta: #ff3d8b;
-    --success: #1ea64a;
-    --shadow-sm: 0 4px 16px rgba(0, 0, 0, 0.06);
-    --shadow-md: 0 18px 38px rgba(0, 0, 0, 0.09);
+    ${lightTokens}
+  }
+
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      ${darkTokens}
+    }
+  }
+
+  :root[data-theme="dark"] {
+    ${darkTokens}
   }
 
   * {
@@ -43,10 +34,18 @@ const globalStyles = css`
   }
 
   body {
-    font-family: Inter, "Pretendard", "Apple SD Gothic Neo", "Noto Sans KR", system-ui, sans-serif;
+    font-family: "Pretendard Variable", Pretendard, -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo",
+      "Noto Sans KR", system-ui, sans-serif;
     font-feature-settings: "kern";
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    text-rendering: optimizeLegibility;
     color: var(--text);
     background: var(--bg);
+  }
+
+  ::selection {
+    background: var(--selection);
   }
 
   h1,
@@ -69,16 +68,13 @@ const globalStyles = css`
 
   button {
     color: inherit;
-  }
-
-  button {
     letter-spacing: -0.1px;
   }
 
   button:focus-visible,
   input:focus-visible,
   select:focus-visible {
-    outline: 2px solid #000000;
+    outline: 2px solid var(--text);
     outline-offset: 2px;
   }
 `;

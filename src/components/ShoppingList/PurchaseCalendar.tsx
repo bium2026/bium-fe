@@ -1,29 +1,34 @@
 /*
- * 장보기 목록의 다음 구매 날짜 달력이다.
- * 재료마다 산 날과 구매 주기로 서버가 계산한 다음 구매 날짜를 월 달력에 보여 주고, 날짜를 누르면 그날 살 재료를 보여 준다.
- * 다음 구매일이 이미 지난 재료는 달력에 놓을 수 없어 달력 위에 따로 모은다.
+ * 장보기 목록 오른쪽 패널의 다음 구매 예상과 달력이다.
+ * 재료마다 산 날과 구매 주기로 서버가 계산한 다음 구매 날짜를 가까운 순서로 보여 주고, 아직 살 것에 없는 재료는 바로 담을 수 있다.
+ * 다음 구매일이 이미 지난 재료는 목록에서 "N일 지났어요"로 알린다.
  * 같은 날 산 재료들의 구매 주기가 다시 겹치는 날은 피버타임으로 표시한다.
+ * 달력에는 날짜마다 점으로 구매 예상·피버타임을 표시하고, 날짜를 누르면 그날 살 재료를 아래에 보여 준다.
  * 고른 날 살 재료는 장보기 목록에 한 번에 담을 수 있다. 이미 목록에 있는 재료는 서버가 건너뛴다.
  * 날짜는 모두 지역 날짜 "yyyy-MM-dd" 문자열로 다뤄 시간대 때문에 하루씩 어긋나지 않게 한다.
  * 부르는 쪽이 냉장고마다 key를 바꿔 새로 그리므로, 냉장고를 바꿔도 이전 냉장고 응답이 남지 않는다.
  */
-import { useEffect, useState } from "react";
+import { useEffect, useId, useState } from "react";
 import { keyframes } from "@emotion/react";
 import styled from "@emotion/styled";
-import { ChevronLeft, ChevronRight, Flame, ListPlus, ShoppingBasket } from "lucide-react";
+import { ChevronDown, ChevronLeft, ChevronRight, Flame, ListPlus } from "lucide-react";
 import { ApiError, NETWORK_ERROR } from "../../api/client";
 import type { DayOfWeek } from "../../api/fridge";
 import { getPurchaseSchedule } from "../../api/purchaseSchedule";
 import type { PurchaseScheduleItem } from "../../api/purchaseSchedule";
 import type { ShoppingListItem } from "../../api/shoppingList";
 import { pickFridge, useFridgeStore } from "../../store/fridgeStore";
+import { playSound } from "../../sound/soundEffects";
 import { getDaysLeft } from "../Fridge/fridgeLayout";
 import { formatDate, getDateAfter } from "../Library/libraryDate";
-import { playSound } from "../../sound/soundEffects";
 
 type PurchaseCalendarProps = {
   fridgeId: number;
-  // 장보기 목록을 가진 화면이 담고 목록을 바꾼다. 새로 담은 재료를 돌려주고, 실패하면 던진다.
+  // 살 것(안 산 재료)의 이름. 이미 담긴 재료는 담기 버튼 대신 "담겨 있어요"를 보여 준다.
+  toBuyNames: string[];
+  // 실패하면 그 재료 아래에 오류를 보여 주도록 던진다.
+  onAdd: (name: string) => Promise<void>;
+  // 고른 날 재료를 한 번에 담는다. 장보기 목록을 가진 화면이 담고 목록을 바꾼다. 새로 담은 재료를 돌려주고, 실패하면 던진다.
   onAddToList: (names: string[]) => Promise<ShoppingListItem[]>;
 };
 
@@ -114,11 +119,34 @@ function getNamesText(items: PurchaseScheduleItem[]) {
   return items.map((item) => item.name).join(", ");
 }
 
-function ItemIcon({ item }: { item: PurchaseScheduleItem }) {
-  return item.emoji ? <span aria-hidden="true">{item.emoji}</span> : <ShoppingBasket size={14} aria-hidden="true" />;
+// 재료가 많으면 패널이 길어져 달력이 밀려나므로 가까운 몇 개만 먼저 보여 준다.
+const PREVIEW_COUNT = 5;
+
+// 받침이 있으면 '을', 없으면 '를'을 붙인다. 한글로 끝나지 않으면 둘 다 적는다.
+function withObjectParticle(word: string) {
+  const code = word.charCodeAt(word.length - 1);
+  if (code < 0xac00 || code > 0xd7a3) return `${word}을(를)`;
+  return `${word}${(code - 0xac00) % 28 === 0 ? "를" : "을"}`;
+}
+
+function getWeekday(dateKey: string) {
+  const [year, month, day] = dateKey.split("-").map(Number);
+  return new Date(year, month - 1, day).getDay();
+}
+
+function getBadgeText(daysLeft: number) {
+  if (daysLeft < 0) return `${-daysLeft}일 지났어요`;
+  if (daysLeft === 0) return "오늘";
+  if (daysLeft === 1) return "내일";
+  return `${daysLeft}일 뒤`;
 }
 
 function getAddErrorMessage(error: unknown) {
+  return error instanceof ApiError && error.code === NETWORK_ERROR ? error.message : "담지 못했어요. 다시 눌러 주세요.";
+}
+
+// 한 번에 담기는 이름 수(1~30개) 같은 입력 오류도 서버 문구가 이유를 알려 주므로 그대로 보여 준다.
+function getAddAllErrorMessage(error: unknown) {
   if (error instanceof ApiError && (error.status === 400 || error.code === NETWORK_ERROR)) return error.message;
   return "장보기 목록에 담지 못했어요. 다시 눌러 주세요.";
 }
@@ -129,8 +157,9 @@ function getAddResultText(addedCount: number, total: number) {
   return `${addedCount}개를 장보기 목록에 담았어요. ${total - addedCount}개는 이미 목록에 있어요.`;
 }
 
-function PurchaseCalendar({ fridgeId, onAddToList }: PurchaseCalendarProps) {
-  // 장보는 요일은 장보는 날 카드가 바꾸므로 그 카드와 같이 스토어에서 읽어야 바로 따라 바뀐다.
+function PurchaseCalendar({ fridgeId, toBuyNames, onAdd, onAddToList }: PurchaseCalendarProps) {
+  const baseId = useId();
+  // 장보는 요일은 제목 줄의 장보는 날 버튼이 바꾸므로 그 버튼과 같이 스토어에서 읽어야 바로 따라 바뀐다.
   const shoppingDay = useFridgeStore((state) =>
     state.list.status === "success" ? (pickFridge(state.list.fridges, state.selectedFridgeId)?.shoppingDay ?? null) : null,
   );
@@ -139,8 +168,12 @@ function PurchaseCalendar({ fridgeId, onAddToList }: PurchaseCalendarProps) {
   const [viewMonth, setViewMonth] = useState<Month>(() => getMonthOf(getDateAfter(0)));
   // null이거나 보고 있는 달 밖이면 그 달의 가장 가까운 예정일을 보여 준다.
   const [pickedDate, setPickedDate] = useState<string | null>(null);
-  const [isAdding, setIsAdding] = useState(false);
-  // 담은 결과는 그 날짜를 보고 있을 때만 보여 준다.
+  const [showAll, setShowAll] = useState(false);
+  // 여러 재료를 이어서 담을 수 있게 담는 중인 재료와 실패한 재료의 오류를 이름마다 따로 둔다.
+  const [addingNames, setAddingNames] = useState<string[]>([]);
+  const [addErrors, setAddErrors] = useState<Record<string, string>>({});
+  // 고른 날 재료 한 번에 담기. 담은 결과는 그 날짜를 보고 있을 때만 보여 준다.
+  const [isAddingAll, setIsAddingAll] = useState(false);
   const [addResult, setAddResult] = useState<AddResult | null>(null);
 
   useEffect(() => {
@@ -163,41 +196,64 @@ function PurchaseCalendar({ fridgeId, onAddToList }: PurchaseCalendarProps) {
     setLoadAttempt((prev) => prev + 1);
   };
 
+  const setAddError = (name: string, message: string) => {
+    setAddErrors((prev) => {
+      const next = { ...prev };
+      if (message) next[name] = message;
+      else delete next[name];
+      return next;
+    });
+  };
+
+  const handleAdd = async (name: string, addedTextId: string) => {
+    if (addingNames.includes(name)) return;
+    setAddingNames((prev) => [...prev, name]);
+    setAddError(name, "");
+    try {
+      await onAdd(name);
+      playSound("success");
+      // 담기 버튼이 "담겨 있어요"로 바뀌며 사라져 포커스를 잃으므로 그 글자로 옮긴다.
+      requestAnimationFrame(() => document.getElementById(addedTextId)?.focus());
+    } catch (error) {
+      playSound("error");
+      setAddError(name, getAddErrorMessage(error));
+    } finally {
+      setAddingNames((prev) => prev.filter((addingName) => addingName !== name));
+    }
+  };
+
   if (schedule.status === "loading") {
     return (
-      <Card aria-busy="true">
+      <Inner aria-busy="true">
         <ScreenReaderOnly role="status">다음 구매 날짜를 불러오는 중이에요.</ScreenReaderOnly>
         <Skeleton aria-hidden="true" />
-      </Card>
+      </Inner>
     );
   }
 
   if (schedule.status === "error") {
     return (
-      <Card>
-        <StatusBox role="alert">
-          <strong>다음 구매 날짜를 불러오지 못했어요.</strong>
-          <p>{schedule.message}</p>
-          <OutlineButton type="button" onClick={handleRetry}>
-            다시 시도
-          </OutlineButton>
-        </StatusBox>
-      </Card>
+      <StatusArea role="alert">
+        <strong>다음 구매 날짜를 불러오지 못했어요.</strong>
+        <p>{schedule.message}</p>
+        <OutlineButton type="button" onClick={handleRetry}>
+          다시 시도
+        </OutlineButton>
+      </StatusArea>
     );
   }
 
   const { items } = schedule;
   if (items.length === 0) {
     return (
-      <Card>
-        <Title>다음 구매 날짜</Title>
+      <section aria-labelledby={`${baseId}-next`}>
+        <PanelTitle id={`${baseId}-next`}>다음에 살 때</PanelTitle>
         <EmptyText>서로 다른 날 두 번 이상 산 재료가 생기면 다음 구매 날짜를 알려 드려요.</EmptyText>
-      </Card>
+      </section>
     );
   }
 
   const todayKey = getDateAfter(0);
-  const overdueItems = items.filter((item) => item.nextPurchaseDate < todayKey);
   const itemsByDate = new Map<string, PurchaseScheduleItem[]>();
   for (const item of items) {
     if (item.nextPurchaseDate < todayKey) continue;
@@ -205,6 +261,7 @@ function PurchaseCalendar({ fridgeId, onAddToList }: PurchaseCalendarProps) {
   }
   const feverGroupsByDate = getFeverGroupsByDate(items);
   const nextFeverDate = [...feverGroupsByDate.keys()].sort()[0];
+  const nextFeverGroups = nextFeverDate ? (feverGroupsByDate.get(nextFeverDate) ?? []) : [];
   // 피버타임 날에는 같이 사는 재료도 그날 살 재료다. 다음 구매일이 같은 날이라 이미 들어 있는 재료는 한 번만 넣는다.
   for (const [dateKey, groups] of feverGroupsByDate) {
     const dayItems = itemsByDate.get(dateKey) ?? [];
@@ -226,17 +283,19 @@ function PurchaseCalendar({ fridgeId, onAddToList }: PurchaseCalendarProps) {
   const firstWeekday = new Date(viewMonth.year, viewMonth.month, 1).getDay();
   const dayCount = new Date(viewMonth.year, viewMonth.month + 1, 0).getDate();
   const shoppingWeekday = shoppingDay ? shoppingDayIndex[shoppingDay] : null;
+  // 서버가 다음 구매일 순서로 주므로 지난 재료가 먼저 온다.
+  const visibleItems = showAll ? items : items.slice(0, PREVIEW_COUNT);
 
   const moveMonth = (offset: number) => {
     const moved = new Date(viewMonth.year, viewMonth.month + offset, 1);
     setViewMonth({ year: moved.getFullYear(), month: moved.getMonth() });
   };
 
-  const handleAddToList = async () => {
-    if (isAdding || selectedItems.length === 0) return;
+  const handleAddAll = async () => {
+    if (isAddingAll || selectedItems.length === 0) return;
     const date = selectedDate;
     const names = selectedItems.map((item) => item.name);
-    setIsAdding(true);
+    setIsAddingAll(true);
     setAddResult(null);
     try {
       const added = await onAddToList(names);
@@ -244,9 +303,9 @@ function PurchaseCalendar({ fridgeId, onAddToList }: PurchaseCalendarProps) {
       setAddResult({ date, text: getAddResultText(added.length, names.length), error: false });
     } catch (error) {
       playSound("error");
-      setAddResult({ date, text: getAddErrorMessage(error), error: true });
+      setAddResult({ date, text: getAddAllErrorMessage(error), error: true });
     } finally {
-      setIsAdding(false);
+      setIsAddingAll(false);
     }
   };
 
@@ -261,257 +320,425 @@ function PurchaseCalendar({ fridgeId, onAddToList }: PurchaseCalendarProps) {
   ];
 
   return (
-    <Card>
-      <Title>다음 구매 날짜</Title>
-
-      {overdueItems.length > 0 && (
-        <Overdue aria-label="지난 구매 예정">
-          <strong>지난 예정</strong>
-          <ul>
-            {overdueItems.map((item) => (
+    <>
+      <section aria-labelledby={`${baseId}-next`}>
+        <PanelTitle id={`${baseId}-next`}>다음에 살 때</PanelTitle>
+        <Predictions>
+          {visibleItems.map((item, index) => {
+            const daysLeft = getDaysLeft(item.nextPurchaseDate);
+            const isInList = toBuyNames.includes(item.name);
+            const isAdding = addingNames.includes(item.name);
+            const addError = addErrors[item.name];
+            const addedTextId = `${baseId}-added-${index}`;
+            return (
               <li key={item.name}>
-                <ItemIcon item={item} />
-                {item.name}
-                <span>{-getDaysLeft(item.nextPurchaseDate)}일 지났어요</span>
+                {/* 재료 그림 자리. 이모지가 없으면 이름 첫 글자를 넣는다. */}
+                <ItemTile aria-hidden="true">{item.emoji ?? item.name.slice(0, 1)}</ItemTile>
+                <PredictionBody>
+                  <PredictionName>
+                    <b>{item.name}</b>
+                    <Badge $overdue={daysLeft < 0}>{getBadgeText(daysLeft)}</Badge>
+                  </PredictionName>
+                  <small>
+                    보통 {item.cycleDays}일마다 사요 · 다음 구매 예상 {formatDate(item.nextPurchaseDate)}
+                  </small>
+                  {addError && <AddError role="alert">{addError}</AddError>}
+                </PredictionBody>
+                {isInList ? (
+                  <InListText id={addedTextId} tabIndex={-1}>
+                    담겨 있어요
+                  </InListText>
+                ) : (
+                  <SmallButton
+                    type="button"
+                    aria-label={`${item.name} 장보기 목록에 담기`}
+                    // 요청 중에도 포커스가 빠지지 않게 disabled 대신 aria-disabled로 막는다.
+                    aria-disabled={isAdding || undefined}
+                    onClick={() => handleAdd(item.name, addedTextId)}
+                  >
+                    {isAdding ? "담는 중..." : "담기"}
+                  </SmallButton>
+                )}
               </li>
-            ))}
-          </ul>
-        </Overdue>
-      )}
+            );
+          })}
+        </Predictions>
 
-      {nextFeverDate && (
-        <FeverNote type="button" onClick={() => showFeverDate(nextFeverDate)}>
-          <Flame size={18} aria-hidden="true" />
-          <span>
-            다음 피버타임 <b>{formatDate(nextFeverDate)}</b>
-            <small>같은 날 산 재료를 다시 같이 사는 날</small>
-          </span>
-          <ChevronRight size={18} aria-hidden="true" />
-        </FeverNote>
-      )}
+        {items.length > PREVIEW_COUNT && (
+          <MoreButton type="button" aria-expanded={showAll} $open={showAll} onClick={() => setShowAll((prev) => !prev)}>
+            {showAll ? "접기" : `${items.length - PREVIEW_COUNT}개 더 보기`}
+            <ChevronDown size={16} aria-hidden="true" />
+          </MoreButton>
+        )}
 
-      <MonthBar>
-        <NavButton type="button" aria-label="이전 달" onClick={() => moveMonth(-1)}>
-          <ChevronLeft size={20} aria-hidden="true" />
-        </NavButton>
-        <h3 aria-live="polite">
-          {viewMonth.year}년 {viewMonth.month + 1}월
-        </h3>
-        <NavButton type="button" aria-label="다음 달" onClick={() => moveMonth(1)}>
-          <ChevronRight size={20} aria-hidden="true" />
-        </NavButton>
-      </MonthBar>
-
-      <Weekdays aria-hidden="true">
-        {weekdayLabels.map((label, index) => (
-          <span key={label} className={index === shoppingWeekday ? "shopping-day" : undefined}>
-            {label}
-          </span>
-        ))}
-      </Weekdays>
-      <Days>
-        {cells.map(({ key, day }) => {
-          if (day === null) return <span key={key} />;
-          const dateKey = toDateKey(viewMonth, day);
-          const dayItems = itemsByDate.get(dateKey) ?? [];
-          const isFever = feverGroupsByDate.has(dateKey);
-          const weekday = (firstWeekday + day - 1) % 7;
-          const label = `${viewMonth.month + 1}월 ${day}일${dateKey === todayKey ? ", 오늘" : ""}${
-            isFever ? ", 피버타임" : ""
-          }${dayItems.length > 0 ? `, ${getNamesText(dayItems)} 구매 예정` : ""}`;
-          return (
-            <DayButton
-              key={key}
-              type="button"
-              aria-label={label}
-              aria-pressed={dateKey === selectedDate}
-              $isToday={dateKey === todayKey}
-              $isShoppingDay={weekday === shoppingWeekday}
-              $isFever={isFever}
-              onClick={() => setPickedDate(dateKey)}
-            >
-              <span className="date">
-                {day}
-                {isFever && <Flame size={12} aria-hidden="true" />}
+        {nextFeverDate && (
+          <FeverArea>
+            <FeverButton type="button" onClick={() => showFeverDate(nextFeverDate)}>
+              <FeverTile aria-hidden="true">
+                <Flame size={20} />
+              </FeverTile>
+              <span>
+                <b>다음 피버타임 {formatDate(nextFeverDate)}</b>
+                <small>
+                  {nextFeverGroups.length === 1
+                    ? `${formatDate(nextFeverGroups[0].purchasedAt)}에 같이 산 ${withObjectParticle(
+                        getNamesText(nextFeverGroups[0].items),
+                      )} 다시 같이 사요`
+                    : "같은 날 산 재료를 다시 같이 사는 날이에요"}
+                </small>
               </span>
-              <span className="items" aria-hidden="true">
-                {dayItems.map((item) => (
-                  <span key={item.name} className="item">
-                    <ItemIcon item={item} />
-                    <span className="name">{item.name}</span>
-                  </span>
-                ))}
-              </span>
-            </DayButton>
-          );
-        })}
-      </Days>
+              <ChevronRight size={18} aria-hidden="true" />
+            </FeverButton>
+          </FeverArea>
+        )}
+      </section>
 
-      <Selected aria-live="polite">
-        <strong>{formatDate(selectedDate)}에 살 재료</strong>
-        {selectedFeverGroups.map((group) => (
-          <FeverBox key={group.purchasedAt}>
-            <Flame size={16} aria-hidden="true" />
-            <span>
-              <b>피버타임</b> · {formatDate(group.purchasedAt)}에 같이 산 재료(
-              {group.items.map((item) => item.name).join(", ")})를 이날 다시 같이 사요
+      <CalendarSection aria-labelledby={`${baseId}-month`}>
+        <MonthBar>
+          <h2 id={`${baseId}-month`} aria-live="polite">
+            <ScreenReaderOnly>다음 구매 날짜, </ScreenReaderOnly>
+            {viewMonth.year}년 {viewMonth.month + 1}월
+          </h2>
+          <div>
+            <NavButton type="button" aria-label="이전 달" onClick={() => moveMonth(-1)}>
+              <ChevronLeft size={20} aria-hidden="true" />
+            </NavButton>
+            <NavButton type="button" aria-label="다음 달" onClick={() => moveMonth(1)}>
+              <ChevronRight size={20} aria-hidden="true" />
+            </NavButton>
+          </div>
+        </MonthBar>
+
+        <Weekdays aria-hidden="true">
+          {weekdayLabels.map((label, index) => (
+            <span key={label} className={index === shoppingWeekday ? "shopping-day" : undefined}>
+              {label}
             </span>
-          </FeverBox>
-        ))}
-        {selectedItems.length === 0 ? (
-          selectedFeverGroups.length === 0 && <p>이 날 살 재료는 없어요.</p>
-        ) : (
-          <ul>
-            {selectedItems.map((item) => (
-              <li key={item.name}>
-                <ItemIcon item={item} />
-                <b>{item.name}</b>
-                <span>
-                  {item.cycleDays}일마다 · 마지막 구매 {formatDate(item.lastPurchasedAt)}
-                </span>
-              </li>
-            ))}
-          </ul>
-        )}
-        {selectedItems.length > 0 && (
-          <AddButton type="button" aria-disabled={isAdding || undefined} onClick={handleAddToList}>
-            <ListPlus size={16} aria-hidden="true" />
-            {isAdding ? "담는 중..." : "장보기 목록에 담기"}
-          </AddButton>
-        )}
-        {addResult?.date === selectedDate && (
-          <AddMessage role={addResult.error ? "alert" : "status"}>{addResult.text}</AddMessage>
-        )}
-      </Selected>
-    </Card>
+          ))}
+        </Weekdays>
+        <Days>
+          {cells.map(({ key, day }) => {
+            if (day === null) return <span key={key} />;
+            const dateKey = toDateKey(viewMonth, day);
+            const dayItems = itemsByDate.get(dateKey) ?? [];
+            const isFever = feverGroupsByDate.has(dateKey);
+            const isToday = dateKey === todayKey;
+            const isShoppingDay = (firstWeekday + day - 1) % 7 === shoppingWeekday;
+            const label = `${viewMonth.month + 1}월 ${day}일${isToday ? ", 오늘" : ""}${
+              isShoppingDay ? ", 장보는 날" : ""
+            }${isFever ? ", 피버타임" : ""}${dayItems.length > 0 ? `, ${getNamesText(dayItems)} 구매 예상` : ""}`;
+            return (
+              <DayButton
+                key={key}
+                type="button"
+                aria-label={label}
+                aria-pressed={dateKey === selectedDate}
+                onClick={() => setPickedDate(dateKey)}
+              >
+                <DayNumber $isToday={isToday} $isPast={dateKey < todayKey} $isBold={isToday || isShoppingDay}>
+                  {day}
+                </DayNumber>
+                <Dot aria-hidden="true" $kind={isFever ? "fever" : dayItems.length > 0 ? "buy" : "none"} />
+              </DayButton>
+            );
+          })}
+        </Days>
+
+        <Legend>
+          <span>
+            <Dot aria-hidden="true" $kind="buy" $large />
+            구매 예상
+          </span>
+          <span>
+            <Dot aria-hidden="true" $kind="fever" $large />
+            피버타임
+          </span>
+          {shoppingWeekday !== null && (
+            <span>
+              <b>{weekdayLabels[shoppingWeekday]}</b>장보는 날
+            </span>
+          )}
+        </Legend>
+
+        <Selected aria-live="polite">
+          <strong>
+            {formatDate(selectedDate)} {weekdayLabels[getWeekday(selectedDate)]}요일에 살 재료
+          </strong>
+          {selectedFeverGroups.map((group) => (
+            <FeverLine key={group.purchasedAt}>
+              <Flame size={14} aria-hidden="true" />
+              <span>
+                피버타임 · {formatDate(group.purchasedAt)}에 같이 산 {withObjectParticle(getNamesText(group.items))} 이날
+                다시 같이 사요
+              </span>
+            </FeverLine>
+          ))}
+          {selectedItems.length === 0 ? (
+            selectedFeverGroups.length === 0 && <EmptyLine>이 날 살 재료는 없어요.</EmptyLine>
+          ) : (
+            <ul>
+              {selectedItems.map((item) => (
+                <li key={item.name}>
+                  <b>{item.name}</b>
+                  <span>
+                    보통 {item.cycleDays}일마다 · 마지막 구매 {formatDate(item.lastPurchasedAt)}
+                  </span>
+                </li>
+              ))}
+            </ul>
+          )}
+          {selectedItems.length > 0 && (
+            <AddAllButton
+              type="button"
+              // 요청 중에도 포커스가 빠지지 않게 disabled 대신 aria-disabled로 막는다.
+              aria-disabled={isAddingAll || undefined}
+              onClick={handleAddAll}
+            >
+              <ListPlus size={16} aria-hidden="true" />
+              {isAddingAll ? "담는 중..." : "장보기 목록에 담기"}
+            </AddAllButton>
+          )}
+          {addResult?.date === selectedDate && (
+            <AddMessage role={addResult.error ? "alert" : "status"}>{addResult.text}</AddMessage>
+          )}
+        </Selected>
+      </CalendarSection>
+    </>
   );
 }
 
 export default PurchaseCalendar;
 
-const shimmer = keyframes`
-  from { background-position: 100% 0; }
-  to { background-position: -100% 0; }
+const pulse = keyframes`
+  from { opacity: 1; }
+  to { opacity: 0.5; }
 `;
 
-const Card = styled.section`
-  min-width: 0;
-  border: 1px solid var(--border);
-  border-radius: 16px;
-  background: var(--surface);
-  padding: 24px;
-  display: grid;
-  gap: 16px;
+const Inner = styled.div`
+  padding: 12px 20px 0;
+`;
+
+const PanelTitle = styled.h2`
+  padding: 16px 20px 8px;
+  font-size: 18px;
+  font-weight: 700;
+  letter-spacing: -0.2px;
 
   @media (max-width: 760px) {
-    padding: 20px 12px;
+    padding-inline: 16px;
   }
-`;
-
-const Title = styled.h2`
-  font-size: 22px;
-  font-weight: 540;
-  letter-spacing: -0.26px;
 `;
 
 const EmptyText = styled.p`
+  padding: 0 20px;
   font-size: 14px;
-  font-weight: 330;
   line-height: 1.5;
+  color: var(--text-subtle);
   word-break: keep-all;
+
+  @media (max-width: 760px) {
+    padding-inline: 16px;
+  }
 `;
 
-// 지난 예정은 따로 색 상자를 두지 않고 한 줄 목록으로 둔다.
-const Overdue = styled.section`
-  display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  gap: 6px 12px;
-
-  strong {
-    font-size: 14px;
-    font-weight: 540;
-  }
-
-  ul {
-    margin: 0;
-    padding: 0;
-    list-style: none;
-    display: flex;
-    flex-wrap: wrap;
-    gap: 6px 14px;
-  }
+// 당근 목록처럼 그림 자리 + 이름·배지 + 부가 정보 + 오른쪽 버튼으로 한 줄을 만든다.
+const Predictions = styled.ul`
+  list-style: none;
+  display: grid;
 
   li {
-    display: inline-flex;
+    padding: 10px 20px;
+    display: flex;
     align-items: center;
-    gap: 4px;
-    font-size: 14px;
-    font-weight: 480;
+    gap: 12px;
   }
 
-  li span:last-child {
-    font-weight: 330;
+  @media (max-width: 760px) {
+    li {
+      padding-inline: 16px;
+    }
   }
 `;
 
-// 피버타임은 냉장고 화면 피버타임 배너와 같은 코랄을 쓴다. 이 화면에서 색으로 강조하는 곳은 여기뿐이다.
-const FeverNote = styled.button`
-  width: 100%;
-  border: 0;
-  border-radius: 8px;
-  background: var(--block-coral);
-  color: var(--text);
-  padding: 10px 12px 10px 14px;
+const ItemTile = styled.span`
+  flex-shrink: 0;
+  width: 40px;
+  height: 40px;
+  border-radius: 12px;
+  background: var(--surface-soft);
+  color: var(--text-muted);
+  display: grid;
+  place-items: center;
+  font-size: 15px;
+  font-weight: 700;
+`;
+
+const PredictionBody = styled.div`
+  flex: 1;
+  min-width: 0;
+  display: grid;
+  gap: 2px;
+
+  small {
+    font-size: 13px;
+    line-height: 1.45;
+    color: var(--text-subtle);
+    word-break: keep-all;
+  }
+`;
+
+const PredictionName = styled.p`
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  gap: 8px;
-  font: inherit;
-  font-size: 14px;
-  font-weight: 480;
+  gap: 4px 6px;
+
+  b {
+    min-width: 0;
+    font-size: 16px;
+    font-weight: 600;
+    overflow-wrap: anywhere;
+  }
+`;
+
+// 지난 재료만 핑크로 눈에 띄게 하고, 나머지는 회색 칸 바탕으로 둔다.
+const Badge = styled.span<{ $overdue: boolean }>`
+  border-radius: 9999px;
+  background: ${(props) => (props.$overdue ? "var(--block-pink)" : "var(--surface-soft)")};
+  color: ${(props) => (props.$overdue ? "var(--text)" : "var(--text-muted)")};
+  padding: 2px 8px;
+  font-size: 12px;
+  font-weight: 600;
+  white-space: nowrap;
+`;
+
+const AddError = styled.span`
+  font-size: 13px;
+  font-weight: 600;
   line-height: 1.4;
-  text-align: left;
   word-break: keep-all;
+`;
+
+const SmallButton = styled.button`
+  flex-shrink: 0;
+  height: 32px;
+  border: 0;
+  border-radius: 9999px;
+  background: var(--surface-soft);
+  color: var(--text);
+  padding: 0 12px;
+  font-size: 13px;
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+
+  &[aria-disabled="true"] {
+    cursor: wait;
+    opacity: 0.45;
+  }
+`;
+
+const InListText = styled.span`
+  flex-shrink: 0;
+  font-size: 13px;
+  color: var(--text-subtle);
+  white-space: nowrap;
+
+  &:focus-visible {
+    outline: 2px solid var(--text);
+    outline-offset: 2px;
+  }
+`;
+
+const MoreButton = styled.button<{ $open: boolean }>`
+  margin: 0 8px;
+  height: 40px;
+  border: 0;
+  border-radius: 12px;
+  background: transparent;
+  color: var(--text-muted);
+  padding: 0 12px;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 14px;
+  font-weight: 600;
   cursor: pointer;
 
   svg {
-    flex: none;
+    transform: rotate(${(props) => (props.$open ? "180deg" : "0deg")});
   }
 
-  span {
+  &:hover {
+    background: var(--surface-soft);
+  }
+`;
+
+const FeverArea = styled.div`
+  padding: 4px 8px 0;
+`;
+
+const FeverButton = styled.button`
+  width: 100%;
+  border: 0;
+  border-radius: 12px;
+  background: transparent;
+  color: var(--text);
+  padding: 10px 12px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  text-align: left;
+  cursor: pointer;
+
+  > span {
     flex: 1;
     min-width: 0;
-    display: flex;
-    flex-wrap: wrap;
-    align-items: baseline;
-    gap: 0 8px;
+    display: grid;
+    gap: 2px;
   }
 
   b {
-    font-weight: 700;
+    font-size: 15px;
+    font-weight: 600;
   }
 
   small {
     font-size: 13px;
-    font-weight: 330;
+    line-height: 1.45;
+    color: var(--text-subtle);
+    word-break: keep-all;
+  }
+
+  > svg {
+    flex-shrink: 0;
+    color: var(--text-subtle);
+  }
+
+  &:hover {
+    background: var(--surface-soft);
   }
 `;
 
-const FeverBox = styled.p`
-  border-radius: 8px;
-  background: var(--block-coral);
-  padding: 8px 10px;
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  word-break: keep-all;
+// 피버타임 표시는 작은 크림 칸 하나로만 색을 쓴다.
+const FeverTile = styled.span`
+  flex-shrink: 0;
+  width: 40px;
+  height: 40px;
+  border-radius: 12px;
+  background: var(--block-cream);
+  color: var(--text);
+  display: grid;
+  place-items: center;
+`;
 
-  svg {
-    flex: none;
-  }
+const CalendarSection = styled.section`
+  margin-top: 12px;
+  border-top: 1px solid var(--border);
+  padding: 16px 20px 0;
 
-  b {
-    font-weight: 700;
+  @media (max-width: 760px) {
+    padding-inline: 16px;
   }
 `;
 
@@ -519,143 +746,142 @@ const MonthBar = styled.div`
   display: flex;
   align-items: center;
   justify-content: space-between;
+  gap: 8px;
 
-  h3 {
-    font-size: 17px;
-    font-weight: 540;
+  h2 {
+    font-size: 18px;
+    font-weight: 700;
+    letter-spacing: -0.2px;
+  }
+
+  div {
+    display: flex;
+    gap: 4px;
   }
 `;
 
 const NavButton = styled.button`
-  width: 40px;
-  height: 40px;
-  border: 1px solid var(--border);
-  border-radius: 999px;
-  background: var(--surface);
+  width: 36px;
+  height: 36px;
+  border: 0;
+  border-radius: 9999px;
+  background: transparent;
   color: var(--text);
   display: grid;
   place-items: center;
   cursor: pointer;
 
   &:hover {
-    border-color: var(--text);
+    background: var(--surface-soft);
   }
 `;
 
 const Weekdays = styled.div`
+  margin-top: 12px;
   display: grid;
   grid-template-columns: repeat(7, minmax(0, 1fr));
   text-align: center;
-  font-size: 13px;
-  font-weight: 480;
 
-  /* 장보는 요일은 칸 바탕과 함께 요일 이름도 굵게 해 어느 줄인지 알 수 있게 한다. */
+  span {
+    padding: 4px 0;
+    font-size: 12px;
+    font-weight: 500;
+    color: var(--text-subtle);
+  }
+
+  /* 장보는 요일은 요일 이름을 굵고 진하게 해 어느 줄인지 알 수 있게 한다. */
   .shopping-day {
     font-weight: 700;
+    color: var(--text);
   }
 `;
 
 const Days = styled.div`
   display: grid;
   grid-template-columns: repeat(7, minmax(0, 1fr));
-  gap: 4px;
+  row-gap: 2px;
 `;
 
-const DayButton = styled.button<{ $isToday: boolean; $isShoppingDay: boolean; $isFever: boolean }>`
+const DayButton = styled.button`
   min-width: 0;
-  min-height: 64px;
-  border: 1px solid ${({ $isToday }) => ($isToday ? "var(--text)" : "var(--border-soft)")};
-  border-radius: 8px;
-  /* 피버타임은 냉장고 화면 피버타임 배너와 같은 코랄로, 장보는 요일의 옅은 바탕보다 먼저 보이게 한다. */
-  background: ${({ $isShoppingDay, $isFever }) =>
-    $isFever ? "var(--block-coral)" : $isShoppingDay ? "var(--surface-soft)" : "var(--surface)"};
-  color: var(--text);
-  padding: 6px 4px;
-  display: grid;
-  align-content: space-between;
-  justify-items: center;
-  gap: 2px;
+  height: 44px;
+  border: 0;
+  background: transparent;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
   cursor: pointer;
 
-  &[aria-pressed="true"] {
-    border: 2px solid var(--text);
-    padding: 5px 3px;
+  /* 고른 날은 숫자 원 둘레에 선을 그어 오늘(채운 원)과 겹쳐도 구분되게 한다. */
+  &[aria-pressed="true"] > span:first-of-type {
+    outline: 2px solid var(--text);
+    outline-offset: 1px;
   }
 
-  .date {
+  &:focus-visible {
+    outline-offset: -2px;
+  }
+`;
+
+const DayNumber = styled.span<{ $isToday: boolean; $isPast: boolean; $isBold: boolean }>`
+  width: 30px;
+  height: 30px;
+  border-radius: 9999px;
+  background: ${(props) => (props.$isToday ? "var(--primary)" : "transparent")};
+  color: ${(props) =>
+    props.$isToday ? "var(--on-primary)" : props.$isPast ? "var(--text-subtle)" : "var(--text)"};
+  display: grid;
+  place-items: center;
+  font-size: 14px;
+  font-weight: ${(props) => (props.$isBold ? 700 : 500)};
+`;
+
+const Dot = styled.span<{ $kind: "buy" | "fever" | "none"; $large?: boolean }>`
+  flex-shrink: 0;
+  width: ${(props) => (props.$large ? "6px" : "4px")};
+  height: ${(props) => (props.$large ? "6px" : "4px")};
+  border-radius: 9999px;
+  background: ${(props) =>
+    props.$kind === "fever" ? "var(--warning)" : props.$kind === "buy" ? "var(--success)" : "transparent"};
+`;
+
+const Legend = styled.p`
+  margin-top: 8px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 14px;
+  font-size: 13px;
+  color: var(--text-subtle);
+
+  span {
     display: inline-flex;
     align-items: center;
-    gap: 2px;
-    font-size: 13px;
-    font-weight: ${({ $isToday }) => ($isToday ? 700 : 480)};
+    gap: 6px;
   }
 
-  /* 재료가 여러 개면 칸이 위아래로 길어지지 않게 옆으로 이어 붙이고, 칸 폭을 넘을 때만 다음 줄로 넘긴다. */
-  .items {
-    min-height: 18px;
-    width: 100%;
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 3px 6px;
-  }
-
-  .item {
-    max-width: 100%;
-    display: inline-flex;
-    align-items: center;
-    gap: 3px;
-    font-size: 16px;
-    line-height: 1;
-  }
-
-  .name {
-    min-width: 0;
-    overflow: hidden;
-    font-size: 12px;
-    font-weight: 540;
-    white-space: nowrap;
-    text-overflow: ellipsis;
-  }
-
-  @media (max-width: 760px) {
-    min-height: 52px;
-
-    /* 모바일 칸은 너무 좁아 이름이 한두 글자만 보이므로 아이콘만 남기고, 이름은 아래 목록에서 본다. */
-    .items {
-      justify-content: center;
-      gap: 2px;
-    }
-
-    .item {
-      font-size: 14px;
-    }
-
-    .name {
-      display: none;
-    }
+  b {
+    color: var(--text);
+    font-weight: 700;
   }
 `;
 
 // 고른 날의 재료는 상자 대신 달력 아래 구분선으로 나눈다.
 const Selected = styled.div`
+  margin-top: 16px;
   border-top: 1px solid var(--border);
-  padding: 16px 4px 0;
+  padding-top: 16px;
   display: grid;
-  gap: 8px;
+  gap: 10px;
 
   strong {
     font-size: 15px;
-    font-weight: 540;
-  }
-
-  p {
-    font-size: 14px;
+    font-weight: 700;
   }
 
   ul {
-    margin: 0;
-    padding: 0;
     list-style: none;
     display: grid;
     gap: 8px;
@@ -663,38 +889,63 @@ const Selected = styled.div`
 
   li {
     display: flex;
-    align-items: center;
     flex-wrap: wrap;
-    gap: 4px 8px;
-    font-size: 14px;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 2px 8px;
   }
 
-  b {
-    font-weight: 540;
+  li b {
+    font-size: 15px;
+    font-weight: 600;
   }
 
-  li span:last-child {
-    font-weight: 330;
+  li span {
+    font-size: 13px;
+    color: var(--text-subtle);
   }
 `;
 
-const AddButton = styled.button`
+const FeverLine = styled.p`
+  display: flex;
+  align-items: flex-start;
+  gap: 6px;
+  font-size: 13px;
+  line-height: 1.45;
+  color: var(--text-muted);
+  word-break: keep-all;
+
+  svg {
+    flex-shrink: 0;
+    margin-top: 2px;
+    color: var(--warning);
+  }
+`;
+
+const EmptyLine = styled.p`
+  font-size: 14px;
+  color: var(--text-subtle);
+`;
+
+// 보조 버튼이라 테두리 알약으로 둔다.
+const AddAllButton = styled.button`
   justify-self: start;
-  min-height: 40px;
-  border: 1px solid var(--text);
-  border-radius: 999px;
-  background: var(--surface);
+  height: 40px;
+  border: 1px solid var(--border);
+  border-radius: 9999px;
+  background: transparent;
   color: var(--text);
-  padding: 8px 16px;
+  padding: 0 16px;
   display: inline-flex;
   align-items: center;
   gap: 6px;
   font-size: 14px;
-  font-weight: 480;
+  font-weight: 600;
+  white-space: nowrap;
   cursor: pointer;
 
   &:hover {
-    background: var(--block-lime);
+    background: var(--surface-soft);
   }
 
   &[aria-disabled="true"] {
@@ -705,59 +956,60 @@ const AddButton = styled.button`
 
 const AddMessage = styled.p`
   font-size: 13px;
-  font-weight: 480;
+  font-weight: 600;
   line-height: 1.5;
   word-break: keep-all;
 `;
 
-const StatusBox = styled.div`
-  min-height: 160px;
-  border-radius: 8px;
-  background: var(--surface-soft);
-  padding: 24px;
+const StatusArea = styled.div`
+  padding: 16px 20px 0;
   display: grid;
-  align-content: center;
   justify-items: start;
-  gap: 10px;
+  gap: 8px;
 
   strong {
-    font-size: 20px;
+    font-size: 18px;
     font-weight: 700;
     word-break: keep-all;
   }
 
   p {
-    font-size: 15px;
+    font-size: 14px;
     line-height: 1.55;
+    color: var(--text-muted);
     word-break: keep-all;
+  }
+
+  @media (max-width: 760px) {
+    padding-inline: 16px;
   }
 `;
 
 const OutlineButton = styled.button`
-  min-height: 42px;
-  border: 1px solid var(--text);
-  border-radius: 999px;
-  background: var(--surface);
+  margin-top: 4px;
+  height: 40px;
+  border: 1px solid var(--border);
+  border-radius: 9999px;
+  background: transparent;
   color: var(--text);
-  padding: 10px 18px;
-  font-size: 15px;
-  font-weight: 480;
+  padding: 0 16px;
+  font-size: 14px;
+  font-weight: 600;
   cursor: pointer;
 `;
 
 const Skeleton = styled.div`
-  height: 320px;
-  border-radius: 8px;
-  background: linear-gradient(90deg, var(--surface-soft) 25%, var(--border-soft) 50%, var(--surface-soft) 75%);
-  background-size: 200% 100%;
-  animation: ${shimmer} 1.2s linear infinite;
+  height: 360px;
+  border-radius: 12px;
+  background: var(--surface-soft);
+  animation: ${pulse} 0.9s ease-in-out infinite alternate;
 
   @media (prefers-reduced-motion: reduce) {
     animation: none;
   }
 `;
 
-const ScreenReaderOnly = styled.p`
+const ScreenReaderOnly = styled.span`
   position: absolute;
   width: 1px;
   height: 1px;

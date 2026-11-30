@@ -1,19 +1,20 @@
 /*
- * 식재료 도감의 재료 카드다.
+ * 식재료 도감의 재료 타일이다.
  * 장본 음식에 담기는 서버에 담길 때까지 버튼을 막고, 담기면 잠깐 "담았어요"로 바꾼다. 실패하면 버튼 아래에 알린다.
- * 냉장고에 넣기는 화면의 모달을 열고, 넣고 나면 화면이 isFridgeAdded로 잠깐 "넣었어요"를 보여 주게 한다.
- * 삭제는 카드 위에서 한 번 더 확인하고, 실패하면 확인 영역에 오류를 보여 다시 시도하게 한다.
- * 공용 도감의 기본 재료는 고치거나 지울 수 없어서 수정·삭제 버튼 대신 "기본" 표시를 둔다.
+ * 냉장고에 넣기는 화면의 모달을 열고, 넣고 나면 화면이 isFridgeAdded로 잠깐 체크 표시를 보여 주게 한다.
+ * 삭제는 타일 위에서 한 번 더 확인하고, 실패하면 확인 영역에 오류를 보여 다시 시도하게 한다.
+ * 공용 도감의 기본 재료는 고치거나 지울 수 없어서 수정·삭제 버튼 대신 이름 옆에 "기본" 표시를 둔다.
  * 내가 추가한 재료는 연필 버튼으로 수정 모달을 연다.
- * 사진 버튼으로 아이콘을 이모지 대신 사진으로 바꾸는 모달을 연다. 기본 재료의 사진은 나에게만 보인다.
+ * 아이콘 칸을 누르면 아이콘을 이모지 대신 사진으로 바꾸는 모달을 연다. 기본 재료의 사진은 나에게만 보인다.
  * 별 버튼으로 즐겨찾기를 켜고 끈다. 서버에 반영될 때까지 버튼을 막고, 실패하면 버튼 아래에 알린다.
  */
 import { useEffect, useRef, useState } from "react";
 import type { KeyboardEvent } from "react";
 import styled from "@emotion/styled";
-import { Check, ImagePlus, Pencil, Plus, Refrigerator, Star, Trash2 } from "lucide-react";
+import { Check, Pencil, Plus, Refrigerator, Star, Trash2 } from "lucide-react";
 import type { CatalogIngredient } from "../../api/ingredientCatalog";
 import IngredientIcon from "../Common/IngredientIcon";
+import { categoryLabel } from "./libraryCategories";
 import { playSound } from "../../sound/soundEffects";
 
 type IngredientCardProps = {
@@ -96,7 +97,7 @@ function IngredientCard({
     if (isDeleting) return;
     setDeleteStatus("deleting");
     try {
-      // 성공하면 카드가 목록에서 빠지므로 상태를 되돌리지 않는다.
+      // 성공하면 타일이 목록에서 빠지므로 상태를 되돌리지 않는다.
       await onDelete(ingredient);
       playSound("delete");
     } catch {
@@ -120,11 +121,41 @@ function IngredientCard({
   return (
     <Card>
       <CardTop>
-        <Icon aria-hidden="true">
+        <IconButton
+          type="button"
+          aria-label={`${ingredient.name} 아이콘을 사진으로 바꾸기`}
+          title="사진으로 바꾸기"
+          onClick={() => onOpenImage(ingredient)}
+          disabled={isConfirmingDelete}
+        >
           <IngredientIcon emoji={ingredient.emoji} imageUrl={ingredient.imageUrl} />
-        </Icon>
+        </IconButton>
         <TopActions>
-          <FavoriteButton
+          {!ingredient.basic && (
+            <>
+              <RoundButton
+                type="button"
+                aria-label={`${ingredient.name} 수정`}
+                title="수정"
+                onClick={() => onOpenEdit(ingredient)}
+                disabled={isConfirmingDelete}
+              >
+                <Pencil size={18} aria-hidden="true" />
+              </RoundButton>
+              <RoundButton
+                ref={deleteButtonRef}
+                type="button"
+                aria-label={`${ingredient.name} 도감에서 삭제`}
+                title="도감에서 삭제"
+                onClick={() => setIsConfirmingDelete(true)}
+                // 확인 영역은 화면만 덮으므로, 가려진 버튼에 키보드로 닿지 않게 확인하는 동안 막는다.
+                disabled={isConfirmingDelete}
+              >
+                <Trash2 size={18} aria-hidden="true" />
+              </RoundButton>
+            </>
+          )}
+          <RoundButton
             type="button"
             onClick={handleToggleFavorite}
             disabled={isConfirmingDelete}
@@ -134,74 +165,51 @@ function IngredientCard({
             aria-label={`${ingredient.name} 즐겨찾기`}
             $active={ingredient.favorite}
           >
-            <Star size={16} aria-hidden="true" fill={ingredient.favorite ? "currentColor" : "none"} />
-          </FavoriteButton>
-          <PhotoButton
-            type="button"
-            aria-label={`${ingredient.name} 아이콘을 사진으로 바꾸기`}
-            title="사진으로 바꾸기"
-            onClick={() => onOpenImage(ingredient)}
-            disabled={isConfirmingDelete}
-          >
-            <ImagePlus size={16} aria-hidden="true" />
-          </PhotoButton>
-          {ingredient.basic ? (
-            <BasicBadge>기본</BasicBadge>
-          ) : (
-            <>
-              <EditButton
-                type="button"
-                aria-label={`${ingredient.name} 수정`}
-                title="수정"
-                onClick={() => onOpenEdit(ingredient)}
-                disabled={isConfirmingDelete}
-              >
-                <Pencil size={16} aria-hidden="true" />
-              </EditButton>
-              <DeleteButton
-                ref={deleteButtonRef}
-                type="button"
-                aria-label={`${ingredient.name} 도감에서 삭제`}
-                onClick={() => setIsConfirmingDelete(true)}
-                // 확인 영역은 화면만 덮으므로, 가려진 버튼에 키보드로 닿지 않게 확인하는 동안 막는다.
-                disabled={isConfirmingDelete}
-              >
-                <Trash2 size={16} aria-hidden="true" />
-              </DeleteButton>
-            </>
-          )}
+            <Star size={20} aria-hidden="true" fill={ingredient.favorite ? "currentColor" : "none"} />
+          </RoundButton>
         </TopActions>
       </CardTop>
 
-      <Name>{ingredient.name}</Name>
-      <Meta>기본 유통기한 {ingredient.shelfLifeDays}일</Meta>
+      <Info>
+        <NameRow>
+          <Name title={ingredient.name}>{ingredient.name}</Name>
+          {ingredient.basic && <BasicBadge>기본</BasicBadge>}
+        </NameRow>
+        <Meta>
+          {categoryLabel[ingredient.category]} · 기본 유통기한 {ingredient.shelfLifeDays}일
+        </Meta>
+      </Info>
 
       <Actions>
-        <AddButton
-          type="button"
-          onClick={handleAdd}
-          disabled={isConfirmingDelete || !canUseFridge}
-          aria-disabled={isAddBusy || undefined}
-          aria-label={
-            addStatus === "added" ? `${ingredient.name}을(를) 장본 음식에 담았어요` : `${ingredient.name} 장본 음식에 담기`
-          }
-          $added={addStatus === "added"}
-        >
-          {addStatus === "added" ? <Check size={15} aria-hidden="true" /> : <Plus size={15} aria-hidden="true" />}
-          {addStatus === "adding" ? "담는 중..." : addStatus === "added" ? "담았어요" : "장본 음식에 담기"}
-        </AddButton>
-        <FridgeButton
-          type="button"
-          onClick={() => onOpenFridgeAdd(ingredient)}
-          disabled={isConfirmingDelete || !canUseFridge}
-          aria-label={isFridgeAdded ? `${ingredient.name}을(를) 냉장고에 넣었어요` : `${ingredient.name} 냉장고에 넣기`}
-          $added={isFridgeAdded}
-        >
-          {isFridgeAdded ? <Check size={15} aria-hidden="true" /> : <Refrigerator size={15} aria-hidden="true" />}
-          {isFridgeAdded ? "넣었어요" : "냉장고에 넣기"}
-        </FridgeButton>
-        {addStatus === "error" && <AddError role="alert">담지 못했어요. 다시 눌러 주세요.</AddError>}
-        {favoriteStatus === "error" && <AddError role="alert">즐겨찾기를 바꾸지 못했어요. 다시 눌러 주세요.</AddError>}
+        <ActionRow>
+          <AddButton
+            type="button"
+            onClick={handleAdd}
+            disabled={isConfirmingDelete || !canUseFridge}
+            aria-disabled={isAddBusy || undefined}
+            aria-label={
+              addStatus === "added" ? `${ingredient.name}을(를) 장본 음식에 담았어요` : `${ingredient.name} 장본 음식에 담기`
+            }
+            $added={addStatus === "added"}
+          >
+            {addStatus === "added" ? <Check size={16} aria-hidden="true" /> : <Plus size={16} aria-hidden="true" />}
+            <span>{addStatus === "adding" ? "담는 중..." : addStatus === "added" ? "담았어요" : "담기"}</span>
+          </AddButton>
+          <FridgeButton
+            type="button"
+            onClick={() => onOpenFridgeAdd(ingredient)}
+            disabled={isConfirmingDelete || !canUseFridge}
+            aria-label={isFridgeAdded ? `${ingredient.name}을(를) 냉장고에 넣었어요` : `${ingredient.name} 냉장고에 넣기`}
+            title="냉장고에 넣기"
+            $added={isFridgeAdded}
+          >
+            {isFridgeAdded ? <Check size={16} aria-hidden="true" /> : <Refrigerator size={16} aria-hidden="true" />}
+          </FridgeButton>
+        </ActionRow>
+        {addStatus === "error" && <ActionError role="alert">담지 못했어요. 다시 눌러 주세요.</ActionError>}
+        {favoriteStatus === "error" && (
+          <ActionError role="alert">즐겨찾기를 바꾸지 못했어요. 다시 눌러 주세요.</ActionError>
+        )}
       </Actions>
 
       {isConfirmingDelete && (
@@ -239,66 +247,85 @@ export default IngredientCard;
 
 const Card = styled.article`
   position: relative;
-  min-height: 176px;
+  min-width: 0;
+  min-height: 184px;
   border: 1px solid var(--border);
-  border-radius: 8px;
-  background: var(--surface-soft);
+  border-radius: 12px;
+  background: var(--surface);
   padding: 16px;
-  display: grid;
-  grid-template-rows: auto auto auto 1fr;
-  gap: 4px;
-  transition:
-    transform 0.18s ease,
-    border-color 0.18s ease;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
 
-  &:hover {
-    transform: translateY(-2px);
-    border-color: var(--text);
-  }
-
-  @media (prefers-reduced-motion: reduce) {
-    transition: none;
-
-    &:hover {
-      transform: none;
-    }
+  @media (max-width: 760px) {
+    min-height: 168px;
+    padding: 12px;
+    gap: 10px;
   }
 `;
 
-// 수정 버튼까지 놓이면 모바일의 두 줄 카드에서 버튼 줄이 넘치므로, 좁으면 버튼 줄을 아이콘 아래로 내린다.
+// 수정 버튼까지 놓이면 모바일의 두 줄 타일에서 버튼 줄이 넘치므로, 좁으면 버튼 줄을 아이콘 아래로 내린다.
 const CardTop = styled.div`
   display: flex;
   flex-wrap: wrap;
   align-items: flex-start;
   justify-content: space-between;
-  gap: 4px;
-  margin-bottom: 4px;
+  gap: 8px;
 `;
 
-const Icon = styled.span`
-  font-size: 30px;
+// IngredientIcon의 사진은 1em이라 글자 크기로 이모지와 사진 크기를 함께 맞춘다.
+const IconButton = styled.button`
+  flex-shrink: 0;
+  width: 48px;
+  height: 48px;
+  border: 0;
+  border-radius: 12px;
+  background: var(--surface-soft);
+  padding: 0;
+  display: grid;
+  place-items: center;
+  font-size: 26px;
   line-height: 1;
+  cursor: pointer;
+
+  &:hover:not(:disabled) {
+    box-shadow: inset 0 0 0 1px var(--text-subtle);
+  }
+
+  &:disabled {
+    cursor: not-allowed;
+  }
+
+  @media (max-width: 760px) {
+    width: 40px;
+    height: 40px;
+    font-size: 22px;
+  }
 `;
 
+// 버튼 줄이 아이콘 아래로 내려가도 오른쪽에 붙어 있게 한다.
 const TopActions = styled.div`
+  margin-left: auto;
   display: flex;
   align-items: center;
-  gap: 4px;
+  gap: 2px;
 `;
 
-const FavoriteButton = styled.button<{ $active: boolean }>`
-  width: 32px;
-  height: 32px;
+const RoundButton = styled.button<{ $active?: boolean }>`
+  width: 36px;
+  height: 36px;
   border: 0;
-  border-radius: 999px;
-  background: ${(props) => (props.$active ? "var(--block-cream)" : "var(--surface)")};
-  color: var(--text);
+  border-radius: 9999px;
+  background: transparent;
+  color: ${(props) => (props.$active ? "var(--text)" : "var(--text-subtle)")};
+  padding: 0;
   display: grid;
   place-items: center;
   cursor: pointer;
 
   &:hover:not(:disabled) {
-    background: var(--block-cream);
+    background: var(--surface-soft);
+    color: var(--text);
   }
 
   &[aria-disabled="true"] {
@@ -308,101 +335,101 @@ const FavoriteButton = styled.button<{ $active: boolean }>`
 
   &:disabled {
     cursor: not-allowed;
-    opacity: 0.3;
+    opacity: 0.4;
+  }
+
+  @media (max-width: 760px) {
+    width: 32px;
+    height: 32px;
   }
 `;
 
-const DeleteButton = styled.button`
-  width: 32px;
-  height: 32px;
-  border: 0;
-  border-radius: 999px;
-  background: var(--surface);
-  display: grid;
-  place-items: center;
-  cursor: pointer;
-
-  &:hover {
-    background: var(--block-pink);
-  }
+const Info = styled.div`
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
 `;
 
-const PhotoButton = styled.button`
-  width: 32px;
-  height: 32px;
-  border: 0;
-  border-radius: 999px;
-  background: var(--surface);
-  color: var(--text);
-  display: grid;
-  place-items: center;
-  cursor: pointer;
-
-  &:hover:not(:disabled) {
-    background: var(--block-lilac);
-  }
-
-  &:disabled {
-    cursor: not-allowed;
-    opacity: 0.3;
-  }
-`;
-
-const EditButton = styled(PhotoButton)``;
-
-// 사진 버튼이 생겨 윗줄이 좁아져도 "기본"이 한 글자씩 꺾이지 않게 줄바꿈과 줄어듦을 막는다.
-const BasicBadge = styled.span`
-  flex: none;
-  white-space: nowrap;
-  border: 1px solid var(--border);
-  border-radius: 999px;
-  background: var(--surface);
-  padding: 3px 9px;
-  font-size: 12px;
-  font-weight: 540;
-  line-height: 1.4;
+const NameRow = styled.div`
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 6px;
 `;
 
 const Name = styled.strong`
-  font-size: 18px;
-  font-weight: 700;
-  letter-spacing: -0.14px;
-  overflow-wrap: anywhere;
+  min-width: 0;
+  font-size: 16px;
+  font-weight: 600;
+  line-height: 1.4;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+`;
+
+const BasicBadge = styled.span`
+  flex-shrink: 0;
+  border-radius: 6px;
+  background: var(--surface-soft);
+  color: var(--text-muted);
+  padding: 2px 6px;
+  font-size: 12px;
+  font-weight: 600;
+  white-space: nowrap;
 `;
 
 const Meta = styled.span`
   font-size: 13px;
-  font-weight: 330;
+  line-height: 1.4;
+  color: var(--text-subtle);
+  overflow-wrap: anywhere;
 `;
 
 const Actions = styled.div`
-  align-self: end;
-  margin-top: 8px;
-  display: grid;
+  margin-top: auto;
+  display: flex;
+  flex-direction: column;
   gap: 6px;
 `;
 
+const ActionRow = styled.div`
+  display: flex;
+  align-items: center;
+  gap: 8px;
+`;
+
+// 담기 전에는 회색 칸, 담은 뒤에는 테두리만 남겨 눌렀다는 것을 보여 준다.
 const AddButton = styled.button<{ $added: boolean }>`
-  min-height: 36px;
-  border: 1px solid var(--text);
-  border-radius: 50px;
-  background: ${(props) => (props.$added ? "var(--block-mint)" : "var(--text)")};
-  color: ${(props) => (props.$added ? "var(--text)" : "var(--surface)")};
-  padding: 6px 10px;
-  display: inline-flex;
+  flex: 1;
+  min-width: 0;
+  height: 36px;
+  border: 1px solid ${(props) => (props.$added ? "var(--border)" : "var(--surface-soft)")};
+  border-radius: 9999px;
+  background: ${(props) => (props.$added ? "var(--surface)" : "var(--surface-soft)")};
+  color: ${(props) => (props.$added ? "var(--text-muted)" : "var(--text)")};
+  padding: 0 12px;
+  display: flex;
   align-items: center;
   justify-content: center;
   gap: 4px;
-  font-size: 13px;
-  font-weight: 480;
+  font-size: 14px;
+  font-weight: 600;
   white-space: nowrap;
   cursor: pointer;
-  transition:
-    background 0.18s ease,
-    color 0.18s ease;
 
-  &:active:not([aria-disabled]) {
-    transform: scale(0.98);
+  span {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  svg {
+    flex-shrink: 0;
+  }
+
+  &:hover:not(:disabled):not([aria-disabled]) {
+    border-color: var(--border);
   }
 
   &[aria-disabled="true"] {
@@ -411,24 +438,55 @@ const AddButton = styled.button<{ $added: boolean }>`
 
   &:disabled {
     cursor: not-allowed;
-    opacity: 0.3;
+    opacity: 0.4;
   }
 
-  svg {
-    flex-shrink: 0;
+  @media (max-width: 760px) {
+    padding: 0 8px;
+    font-size: 13px;
+  }
+
+  /* 가장 좁은 휴대폰에서는 글자가 잘리지 않게 아이콘을 뺀다. */
+  @media (max-width: 400px) {
+    svg {
+      display: none;
+    }
   }
 `;
 
-// 장본 음식에 담기와 모양은 같고, 카드마다 검은 버튼이 두 개면 무거워서 흰 바탕으로 둔다.
-const FridgeButton = styled(AddButton)`
-  background: ${(props) => (props.$added ? "var(--block-mint)" : "var(--surface)")};
+const FridgeButton = styled.button<{ $added: boolean }>`
+  flex-shrink: 0;
+  width: 36px;
+  height: 36px;
+  border: 1px solid var(--border);
+  border-radius: 9999px;
+  background: ${(props) => (props.$added ? "var(--surface-soft)" : "var(--surface)")};
   color: var(--text);
+  padding: 0;
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+
+  &:hover:not(:disabled) {
+    background: var(--surface-soft);
+  }
+
+  &:disabled {
+    cursor: not-allowed;
+    opacity: 0.4;
+  }
+
+  @media (max-width: 760px) {
+    width: 32px;
+    height: 32px;
+  }
 `;
 
-const AddError = styled.p`
-  font-size: 12px;
-  font-weight: 540;
+const ActionError = styled.p`
+  font-size: 13px;
+  font-weight: 500;
   line-height: 1.4;
+  color: var(--danger);
   word-break: keep-all;
 `;
 
@@ -436,8 +494,8 @@ const ConfirmLayer = styled.div`
   position: absolute;
   inset: -1px;
   border: 1px solid var(--text);
-  border-radius: 8px;
-  background: var(--block-pink);
+  border-radius: 12px;
+  background: var(--surface);
   padding: 16px;
   display: grid;
   align-content: center;
@@ -446,7 +504,7 @@ const ConfirmLayer = styled.div`
 
   p {
     font-size: 14px;
-    font-weight: 540;
+    font-weight: 600;
     line-height: 1.4;
     word-break: keep-all;
     overflow-wrap: anywhere;
@@ -460,13 +518,13 @@ const ConfirmButtons = styled.div`
 `;
 
 const ConfirmButton = styled.button<{ $primary?: boolean }>`
-  min-height: 36px;
+  height: 36px;
   border: 0;
-  border-radius: 50px;
-  background: ${(props) => (props.$primary ? "var(--text)" : "var(--surface)")};
-  color: ${(props) => (props.$primary ? "var(--surface)" : "var(--text)")};
-  font-size: 13px;
-  font-weight: 480;
+  border-radius: 9999px;
+  background: ${(props) => (props.$primary ? "var(--primary)" : "var(--surface-soft)")};
+  color: ${(props) => (props.$primary ? "var(--on-primary)" : "var(--text)")};
+  font-size: 14px;
+  font-weight: 600;
   white-space: nowrap;
   cursor: pointer;
 

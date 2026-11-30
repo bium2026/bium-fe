@@ -1,33 +1,25 @@
 /*
  * 추천 레시피 한 개의 상세 화면이다.
- * 주소의 id로 레시피를 불러와 조리 순서, 활용 팁, 재료, 냉장고 매칭, 영양 정보를 보여 준다.
- * 재료는 냉장고 보유·기본 양념·부족으로 나눠 지금 냉장고 기준으로 표시하고, 부족 재료가 있으면 위쪽에 모아 보여 준다.
- * 부족 재료는 확인 모달에서 골라 장보기 목록에 담는다. 방금 만든 레시피면 모달을 한 번 먼저 띄운다.
+ * 주소의 id로 레시피를 불러와 왼쪽에 조리 순서와 활용 팁, 오른쪽에 재료·요리 완료와 영양 정보를 보여 준다.
+ * 재료는 냉장고에 있는 재료·그 밖의 재료·기본 양념·없는 재료로 나눠 지금 냉장고 기준으로 표시하고, 냉장고 재료에는 가장 빠른 유통기한을 붙인다.
+ * 없는 재료는 확인 모달에서 골라 장보기 목록에 담는다. 방금 만든 레시피면 모달을 한 번 먼저 띄운다.
  * 요리를 마치면 쓴 재료를 확인 모달에서 골라 냉장고에서 뺀다. 잘못 뺐으면 안내 옆 버튼이나 활동 기록에서 되돌린다.
  */
 import { useEffect, useId, useRef, useState } from "react";
+import type { ReactNode } from "react";
 import styled from "@emotion/styled";
-import { ArrowLeft, CheckCircle2, ChefHat, Clock3, Flame, ShoppingCart, Sparkles, Users } from "lucide-react";
+import { Check, CheckCircle2, ChefHat, ChevronLeft, Clock3, Flame, ShoppingCart, Undo2, Users } from "lucide-react";
 import { Link, useParams } from "react-router";
 import { ApiError } from "../../api/client";
 import { undoCooking } from "../../api/cooking";
-import { getRecipe, type IngredientSource, type Recipe, type RecipeIngredient } from "../../api/recipe";
+import { getRecipe, type Recipe, type RecipeIngredient } from "../../api/recipe";
 import { useRecipeStore } from "../../store/recipeStore";
-import {
-  DEFAULT_RECIPE_EMOJI,
-  formatCalories,
-  formatCookTime,
-  formatDifficulty,
-  formatIngredientSource,
-  formatServings,
-} from "./recipeFormat";
-import NutritionChart from "../Common/NutritionChart";
+import { formatCalories, formatCookTime, formatDifficulty, formatServings } from "./recipeFormat";
 import { getShareErrorMessage } from "../Share/shareFormat";
-import { OutlineButton } from "../Share/shareStyles";
 import CookingModal from "./CookingModal";
 import MissingIngredientModal from "./MissingIngredientModal";
 import { getHoldings, type Holdings } from "./recipeHoldings";
-import { getRecipeTone } from "./recipeTone";
+import { URGENT_DAYS, formatDaysLeft, getDaysLeft } from "./urgentItems";
 import { playSound } from "../../sound/soundEffects";
 
 type DetailView =
@@ -67,6 +59,11 @@ function getMissingIngredients(ingredients: RecipeIngredient[]) {
     }));
 }
 
+// 서버 값은 소수 둘째 자리까지 와서 소수 한 자리로 보여 준다.
+function formatGram(value: number | null) {
+  return value === null ? "-" : `${Math.round(value * 10) / 10}g`;
+}
+
 // "12abc"나 "1e3"처럼 Number()가 받아 주는 값까지 서버로 보내지 않게 숫자만 받는다.
 function parseRecipeId(value: string | undefined) {
   if (!value || !/^[1-9]\d*$/.test(value)) return null;
@@ -76,7 +73,10 @@ function parseRecipeId(value: string | undefined) {
 
 function RecipeDetailPage() {
   const recipeId = parseRecipeId(useParams().recipeId);
-  const missingTitleId = useId();
+  const stepsTitleId = useId();
+  const tipsTitleId = useId();
+  const ingredientsTitleId = useId();
+  const nutritionTitleId = useId();
   const [attempt, setAttempt] = useState(0);
   const [result, setResult] = useState<DetailResult | null>(null);
   const [isShoppingOpen, setIsShoppingOpen] = useState(false);
@@ -169,13 +169,6 @@ function RecipeDetailPage() {
     if (recipeId !== null) refreshHoldings(recipeId);
   };
 
-  const backLink = (
-    <BackLink to="/recipes">
-      <ArrowLeft size={18} aria-hidden="true" />
-      레시피 목록
-    </BackLink>
-  );
-
   const view: DetailView =
     recipeId === null
       ? { status: "notFound" }
@@ -183,153 +176,117 @@ function RecipeDetailPage() {
         ? result
         : { status: "loading" };
 
-  if (view.status === "notFound") {
-    return (
-      <DetailWrap>
-        {backLink}
-        <StatusBox role="alert">
-          <strong>레시피를 찾을 수 없어요.</strong>
-          <p>목록에서 다른 레시피를 골라 주세요.</p>
-        </StatusBox>
-      </DetailWrap>
-    );
-  }
 
-  if (view.status === "loading") {
+  if (view.status !== "success") {
     return (
       <DetailWrap>
-        {backLink}
-        <StatusBox role="status" aria-busy="true">
-          <strong>레시피를 불러오는 중이에요.</strong>
-        </StatusBox>
-      </DetailWrap>
-    );
-  }
-
-  if (view.status === "error") {
-    return (
-      <DetailWrap>
-        {backLink}
-        <StatusBox role="alert">
-          <strong>레시피를 불러오지 못했어요.</strong>
-          <p>{view.message}</p>
-          <RetryButton type="button" onClick={() => setAttempt((prev) => prev + 1)}>
-            다시 시도
-          </RetryButton>
-        </StatusBox>
+        <BackLink />
+        {view.status === "notFound" && (
+          <StatusLine role="alert">
+            <strong>레시피를 찾을 수 없어요.</strong>
+            <p>목록에서 다른 레시피를 골라 주세요.</p>
+          </StatusLine>
+        )}
+        {view.status === "loading" && (
+          <StatusLine role="status" aria-busy="true">
+            <p>레시피를 불러오는 중이에요.</p>
+          </StatusLine>
+        )}
+        {view.status === "error" && (
+          <StatusLine role="alert">
+            <strong>레시피를 불러오지 못했어요.</strong>
+            <p>{view.message}</p>
+            <PillButton type="button" onClick={() => setAttempt((prev) => prev + 1)}>
+              다시 시도
+            </PillButton>
+          </StatusLine>
+        )}
       </DetailWrap>
     );
   }
 
   const { recipe } = view;
   const owned = holdings?.recipeId === recipe.id ? holdings.owned : null;
-  // 보유·부족 표시와 없는 재료 목록을 지금 냉장고 기준으로 맞춘다. 요리로 다 쓴 재료는 부족으로, 만든 뒤에 산 재료는 보유로 바뀐다.
+  const expiresAt = holdings?.recipeId === recipe.id ? holdings.expiresAt : null;
+  // 있는 재료·없는 재료를 지금 냉장고 기준으로 맞춘다. 요리로 다 쓴 재료는 없는 재료로, 만든 뒤에 산 재료는 있는 재료로 바뀐다.
   // 기본 양념이나 후보 응답에 없는 재료, 후보를 못 받았을 때는 레시피의 source를 그대로 쓴다.
-  const isGone = (name: string) => owned?.get(name) === false;
   const shownIngredients = recipe.ingredients.map((item): RecipeIngredient => {
     const hasNow = owned?.get(item.name);
     if (item.source === "BASIC" || hasNow === undefined) return item;
     return { ...item, source: hasNow ? "FRIDGE" : "MISSING" };
   });
-  const fridgeMatches = recipe.fridgeMatches.filter((name) => !isGone(name));
-  const requiredIngredients = shownIngredients.filter((item) => item.required);
-  const optionalIngredients = shownIngredients.filter((item) => !item.required);
+  const getItemDaysLeft = (name: string) => {
+    const date = expiresAt?.get(name);
+    return date ? getDaysLeft(date) : null;
+  };
+  const fridgeIngredients = shownIngredients.filter((item) => item.source === "FRIDGE");
+  // 출처를 모르는 예전 레시피 재료 중 지금 냉장고에 있는지 알 수 없는 재료
+  const otherIngredients = shownIngredients.filter((item) => item.source === null);
+  const basicIngredients = shownIngredients.filter((item) => item.source === "BASIC");
   const missingIngredients = getMissingIngredients(shownIngredients);
+  const urgentCount = new Set(
+    fridgeIngredients
+      .filter((item) => {
+        const daysLeft = getItemDaysLeft(item.name);
+        return daysLeft !== null && daysLeft <= URGENT_DAYS;
+      })
+      .map((item) => item.name),
+  ).size;
+  const nutrition = [
+    { label: "탄수화물", grams: recipe.nutrition.carbohydrateG },
+    { label: "단백질", grams: recipe.nutrition.proteinG },
+    { label: "지방", grams: recipe.nutrition.fatG },
+  ];
+  const hasNutrition = nutrition.some((item) => item.grams !== null);
+  const isCookedShown = cooked !== null && cooked.undo !== "undone";
 
   return (
     <DetailWrap>
-      {backLink}
-
-      <Hero>
-        <HeroCopy>
-          <Badge>
-            <Sparkles size={16} aria-hidden="true" />
-            {recipe.type === "TARGET" ? "만들고 싶은 음식 레시피" : "AI 추천 레시피"}
-          </Badge>
+      <TitleBlock>
+        <BackLink />
+        <TitleLine>
           <h1>{recipe.name}</h1>
-          {recipe.summary && <p>{recipe.summary}</p>}
-          <MetaGrid>
-            <MetaItem>
-              <Clock3 size={18} aria-hidden="true" />
-              {formatCookTime(recipe.cookTimeMinutes)}
-            </MetaItem>
-            <MetaItem>
-              <ChefHat size={18} aria-hidden="true" />
-              난이도 {formatDifficulty(recipe.difficulty)}
-            </MetaItem>
-            <MetaItem>
-              <Users size={18} aria-hidden="true" />
-              {formatServings(recipe.servings)}
-            </MetaItem>
-            <MetaItem>
-              <Flame size={18} aria-hidden="true" />
-              {formatCalories(recipe.caloriesKcal)}
-            </MetaItem>
-          </MetaGrid>
-          <CookButton type="button" onClick={() => setIsCookingOpen(true)}>
-            <CheckCircle2 size={18} aria-hidden="true" />
-            요리 완료
-          </CookButton>
-          <CookedNotice ref={cookedNoticeRef} role="status" tabIndex={-1}>
-            {cooked && getCookedMessage(cooked)}
-          </CookedNotice>
-          {cooked && cooked.undo !== "undone" && (
-            <UndoCookingButton
-              type="button"
-              aria-disabled={cooked.undo === "undoing" || undefined}
-              onClick={handleUndoCooking}
-            >
-              {cooked.undo === "undoing" ? "되돌리는 중" : "되돌리기"}
-            </UndoCookingButton>
+          {urgentCount > 0 && <Badge $tone="var(--block-cream)">임박 재료 {urgentCount}개</Badge>}
+          {missingIngredients.length > 0 && (
+            <Badge $tone="var(--block-pink)">재료 {missingIngredients.length}개 부족</Badge>
           )}
-          {cooked?.error && <UndoCookingError role="alert">{cooked.error}</UndoCookingError>}
-          <CookingModal
-            recipeId={recipe.id}
-            open={isCookingOpen}
-            onClose={() => setIsCookingOpen(false)}
-            onCooked={(count, cookingLogId) => {
-              setCooked({ count, cookingLogId, undo: "idle", error: "" });
-              refreshHoldings(recipe.id);
-            }}
-          />
-        </HeroCopy>
-        <HeroVisual $tone={getRecipeTone(recipe.id)}>
-          <FoodEmoji aria-hidden="true">{recipe.emoji ?? DEFAULT_RECIPE_EMOJI}</FoodEmoji>
-        </HeroVisual>
-      </Hero>
+        </TitleLine>
+        <MetaLine>
+          {recipe.cookTimeMinutes !== null && (
+            <span>
+              <Clock3 size={16} aria-hidden="true" />
+              {formatCookTime(recipe.cookTimeMinutes)}
+            </span>
+          )}
+          {recipe.difficulty !== null && (
+            <span>
+              <ChefHat size={16} aria-hidden="true" />
+              난이도 {formatDifficulty(recipe.difficulty)}
+            </span>
+          )}
+          {recipe.servings !== null && (
+            <span>
+              <Users size={16} aria-hidden="true" />
+              {formatServings(recipe.servings)}
+            </span>
+          )}
+          {recipe.caloriesKcal !== null && (
+            <span>
+              <Flame size={16} aria-hidden="true" />
+              1인분 {formatCalories(recipe.caloriesKcal)}
+            </span>
+          )}
+        </MetaLine>
+        {recipe.summary && <Summary>{recipe.summary}</Summary>}
+      </TitleBlock>
 
-      {missingIngredients.length > 0 && (
-        <MissingBanner aria-labelledby={missingTitleId}>
-          <MissingCopy>
-            <h2 id={missingTitleId}>냉장고에 없는 재료 {missingIngredients.length}개</h2>
-            <p>이 레시피를 만들려면 사야 하는 재료예요.</p>
-            <MissingList>
-              {missingIngredients.map((item) => (
-                <li key={item.name}>
-                  {item.name}
-                  {!item.required && <span>선택</span>}
-                </li>
-              ))}
-            </MissingList>
-          </MissingCopy>
-          <ShoppingButton ref={shoppingButtonRef} type="button" onClick={() => setIsShoppingOpen(true)}>
-            <ShoppingCart size={18} aria-hidden="true" />
-            부족 재료 장보기 목록에 담기
-          </ShoppingButton>
-          <MissingIngredientModal
-            recipeId={recipe.id}
-            ingredients={missingIngredients}
-            isOpen={isShoppingOpen}
-            onClose={() => setIsShoppingOpen(false)}
-            returnFocusRef={shoppingButtonRef}
-          />
-        </MissingBanner>
-      )}
-
-      <DetailGrid>
+      <Columns>
         <MainColumn>
-          <Section>
-            <SectionTitle>조리 순서</SectionTitle>
+          <Panel aria-labelledby={stepsTitleId}>
+            <PanelHead>
+              <h2 id={stepsTitleId}>조리 순서</h2>
+              <span>{recipe.steps.length}단계</span>
+            </PanelHead>
             <StepList>
               {/* AI가 같은 문장을 두 번 줄 수 있어 순서를 key에 넣는다. */}
               {recipe.steps.map((step, index) => (
@@ -339,487 +296,618 @@ function RecipeDetailPage() {
                 </li>
               ))}
             </StepList>
-          </Section>
+          </Panel>
 
           {recipe.tips.length > 0 && (
-            <Section>
-              <SectionTitle>활용 팁</SectionTitle>
+            <Panel aria-labelledby={tipsTitleId}>
+              <PanelHead>
+                <h2 id={tipsTitleId}>활용 팁</h2>
+              </PanelHead>
               <TipList>
                 {recipe.tips.map((tip, index) => (
                   <li key={`${index}-${tip}`}>{tip}</li>
                 ))}
               </TipList>
-            </Section>
+            </Panel>
           )}
         </MainColumn>
 
-        <SideColumn>
-          <IngredientPanel title="필수 재료" ingredients={requiredIngredients} />
-          {optionalIngredients.length > 0 && (
-            <IngredientPanel title="있으면 좋은 재료" ingredients={optionalIngredients} />
-          )}
+        <SideColumn aria-label="재료와 요리 완료">
+          <Panel aria-labelledby={ingredientsTitleId}>
+            <PanelHead $divided>
+              <h2 id={ingredientsTitleId}>재료</h2>
+              {recipe.servings !== null && <span>{formatServings(recipe.servings)} 기준</span>}
+            </PanelHead>
 
-          {fridgeMatches.length > 0 && (
-            <Panel>
-              <SectionTitle>냉장고 매칭</SectionTitle>
-              <MatchList>
-                {fridgeMatches.map((item, index) => (
-                  <li key={`${index}-${item}`}>{item}</li>
+            <Blocks>
+              {fridgeIngredients.length > 0 && (
+                <IngredientGroup
+                  title="냉장고에 있는 재료"
+                  ingredients={fridgeIngredients}
+                  renderEnd={(item) => {
+                    const daysLeft = getItemDaysLeft(item.name);
+                    if (daysLeft === null) return null;
+                    return daysLeft <= URGENT_DAYS ? (
+                      <Badge $tone="var(--block-cream)">{formatDaysLeft(daysLeft)}</Badge>
+                    ) : (
+                      <EndText>{formatDaysLeft(daysLeft)}</EndText>
+                    );
+                  }}
+                />
+              )}
+
+              {otherIngredients.length > 0 && (
+                <IngredientGroup title="그 밖의 재료" ingredients={otherIngredients} />
+              )}
+
+              {basicIngredients.length > 0 && (
+                <BasicLine>
+                  <span>기본 양념</span>{" "}
+                  {basicIngredients
+                    .map((item) => (item.amount ? `${item.name} ${item.amount}` : item.name))
+                    .join(", ")}
+                </BasicLine>
+              )}
+
+              {missingIngredients.length > 0 && (
+                <div>
+                  <IngredientGroup title="없는 재료" ingredients={missingIngredients} />
+                  <ShoppingButton ref={shoppingButtonRef} type="button" onClick={() => setIsShoppingOpen(true)}>
+                    <ShoppingCart size={16} aria-hidden="true" />
+                    장보기 목록에 담기
+                  </ShoppingButton>
+                  <MissingIngredientModal
+                    recipeId={recipe.id}
+                    ingredients={missingIngredients}
+                    isOpen={isShoppingOpen}
+                    onClose={() => setIsShoppingOpen(false)}
+                    returnFocusRef={shoppingButtonRef}
+                  />
+                </div>
+              )}
+
+              <CookBlock>
+                <CookedRow $visible={cooked !== null} $boxed={isCookedShown}>
+                  {isCookedShown && <CookedIcon size={20} aria-hidden="true" />}
+                  <CookedNotice ref={cookedNoticeRef} role="status" tabIndex={-1}>
+                    {cooked && getCookedMessage(cooked)}
+                  </CookedNotice>
+                  {isCookedShown && (
+                    <PillButton
+                      type="button"
+                      aria-disabled={cooked.undo === "undoing" || undefined}
+                      onClick={handleUndoCooking}
+                    >
+                      <Undo2 size={14} aria-hidden="true" />
+                      {cooked.undo === "undoing" ? "되돌리는 중" : "되돌리기"}
+                    </PillButton>
+                  )}
+                </CookedRow>
+                {cooked?.error && <UndoCookingError role="alert">{cooked.error}</UndoCookingError>}
+                <CookButton type="button" onClick={() => setIsCookingOpen(true)}>
+                  <Check size={18} aria-hidden="true" />
+                  요리 완료
+                </CookButton>
+                <CookingModal
+                  recipeId={recipe.id}
+                  open={isCookingOpen}
+                  onClose={() => setIsCookingOpen(false)}
+                  onCooked={(count, cookingLogId) => {
+                    setCooked({ count, cookingLogId, undo: "idle", error: "" });
+                    refreshHoldings(recipe.id);
+                  }}
+                />
+              </CookBlock>
+            </Blocks>
+          </Panel>
+
+          <Panel aria-labelledby={nutritionTitleId}>
+            <PanelHead>
+              <h2 id={nutritionTitleId}>영양 정보</h2>
+              <span>1인분</span>
+            </PanelHead>
+            {hasNutrition ? (
+              <NutritionGrid>
+                {nutrition.map((item) => (
+                  <div key={item.label}>
+                    <span>{item.label}</span>
+                    <strong>{formatGram(item.grams)}</strong>
+                  </div>
                 ))}
-              </MatchList>
-            </Panel>
-          )}
-
-          <Panel>
-            <SectionTitle>영양 정보</SectionTitle>
-            <NutritionChart
-              carbohydrateG={recipe.nutrition.carbohydrateG}
-              proteinG={recipe.nutrition.proteinG}
-              fatG={recipe.nutrition.fatG}
-              caloriesKcal={recipe.caloriesKcal}
-              basis="1인분"
-            />
+              </NutritionGrid>
+            ) : (
+              <EmptyText>영양 정보가 없어요.</EmptyText>
+            )}
           </Panel>
         </SideColumn>
-      </DetailGrid>
+      </Columns>
     </DetailWrap>
   );
 }
 
 export default RecipeDetailPage;
 
-type IngredientPanelProps = {
+function BackLink() {
+  return (
+    <BackAnchor to="/recipes">
+      <ChevronLeft size={16} aria-hidden="true" />
+      레시피 목록
+    </BackAnchor>
+  );
+}
+
+type IngredientGroupProps = {
   title: string;
   ingredients: RecipeIngredient[];
+  // 줄 오른쪽 끝에 붙일 표시 (유통기한 등)
+  renderEnd?: (item: RecipeIngredient) => ReactNode;
 };
 
-function IngredientPanel({ title, ingredients }: IngredientPanelProps) {
+function IngredientGroup({ title, ingredients, renderEnd }: IngredientGroupProps) {
+  const titleId = useId();
   return (
-    <Panel>
-      <SectionTitle>{title}</SectionTitle>
-      <IngredientList>
-        {ingredients.map((item, index) => {
-          const sourceLabel = formatIngredientSource(item.source);
-          return (
-            <li key={`${index}-${item.name}`}>
+    <div>
+      <GroupTitle id={titleId}>
+        {title} <span>{ingredients.length}</span>
+      </GroupTitle>
+      <IngredientList aria-labelledby={titleId}>
+        {ingredients.map((item, index) => (
+          <li key={`${index}-${item.name}`}>
+            <Initial aria-hidden="true">{item.name.slice(0, 1)}</Initial>
+            <IngredientText>
               <strong>{item.name}</strong>
               {item.amount && <span>{item.amount}</span>}
-              {item.source && <SourceTag $source={item.source}>{sourceLabel}</SourceTag>}
-            </li>
-          );
-        })}
+            </IngredientText>
+            <IngredientEnd>
+              {!item.required && <Badge $tone="var(--surface-soft)">선택</Badge>}
+              {renderEnd?.(item)}
+            </IngredientEnd>
+          </li>
+        ))}
       </IngredientList>
-    </Panel>
+    </div>
   );
 }
 
 const DetailWrap = styled.section`
-  display: grid;
-  gap: 28px;
+  max-width: 1080px;
+  margin: 0 auto;
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
 `;
 
-const BackLink = styled(Link)`
-  width: fit-content;
-  min-height: 42px;
-  border: 1px solid var(--border);
-  border-radius: 50px;
-  background: var(--surface);
-  color: var(--text);
-  padding: 0 16px;
+const BackAnchor = styled(Link)`
+  align-self: flex-start;
   display: inline-flex;
   align-items: center;
-  gap: 7px;
+  gap: 4px;
+  color: var(--text-muted);
+  font-size: 14px;
+  font-weight: 500;
   text-decoration: none;
+
+  &:hover {
+    color: var(--text);
+  }
 
   &:focus-visible {
     outline: 2px solid var(--text);
     outline-offset: 2px;
+    border-radius: 4px;
   }
 `;
 
-const StatusBox = styled.div`
-  min-height: 220px;
-  border: 1px solid var(--border);
-  border-radius: 8px;
-  background: var(--surface-soft);
-  padding: 28px;
-  display: grid;
-  align-content: center;
-  gap: 10px;
+const StatusLine = styled.div`
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 6px;
 
   strong {
-    font-size: 24px;
+    font-size: 18px;
     font-weight: 700;
   }
 
   p {
     font-size: 15px;
-    line-height: 1.55;
+    line-height: 1.5;
+    color: var(--text-muted);
   }
 `;
 
-const RetryButton = styled.button`
-  width: fit-content;
-  margin-top: 6px;
-  border: 1px solid var(--text);
-  border-radius: 50px;
+const pillStyle = `
+  height: 36px;
+  border: 1px solid var(--border);
+  border-radius: 9999px;
   background: var(--surface);
-  padding: 10px 18px;
-  font-size: 15px;
-  font-weight: 480;
-  cursor: pointer;
-`;
-
-const Hero = styled.header`
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(280px, 420px);
-  gap: 28px;
-  border-radius: 8px;
-  background: var(--block-lilac);
-  overflow: hidden;
-
-  @media (max-width: 860px) {
-    grid-template-columns: 1fr;
-  }
-`;
-
-const HeroCopy = styled.div`
-  padding: 32px 36px;
-  display: grid;
-  align-content: center;
-  gap: 16px;
-
-  h1 {
-    font-size: clamp(28px, 4.5vw, 44px);
-    line-height: 1.12;
-    font-weight: 480;
-  }
-
-  p {
-    max-width: 680px;
-    font-size: 18px;
-    line-height: 1.55;
-    font-weight: 330;
-  }
-
-  @media (max-width: 760px) {
-    padding: 32px 24px;
-  }
-`;
-
-const Badge = styled.span`
-  width: fit-content;
-  min-height: 34px;
-  border-radius: 50px;
-  background: var(--surface);
-  padding: 0 12px;
-  display: inline-flex;
-  align-items: center;
-  gap: 7px;
-  font-size: 14px;
-  font-weight: 700;
-`;
-
-const MetaGrid = styled.div`
-  display: grid;
-  grid-template-columns: repeat(4, minmax(110px, 1fr));
-  gap: 10px;
-
-  @media (max-width: 760px) {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-`;
-
-const MetaItem = styled.div`
-  min-height: 54px;
-  border-radius: 8px;
-  background: var(--surface);
+  color: var(--text);
   padding: 0 14px;
   display: inline-flex;
   align-items: center;
-  gap: 8px;
-  font-size: 15px;
-  font-weight: 700;
-`;
+  gap: 6px;
+  font-size: 14px;
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
 
-const HeroVisual = styled.div<{ $tone: string }>`
-  min-height: 280px;
-  background: ${(props) => props.$tone};
-  display: grid;
-  place-items: center;
-  position: relative;
-
-  &::before {
-    content: "";
-    position: absolute;
-    width: min(72%, 280px);
-    aspect-ratio: 1;
-    border-radius: 50%;
-    background: var(--surface);
+  &[aria-disabled="true"] {
+    cursor: not-allowed;
     opacity: 0.45;
   }
 `;
 
-const FoodEmoji = styled.span`
-  position: relative;
-  font-size: clamp(96px, 15vw, 150px);
-  filter: drop-shadow(var(--shadow-sm));
+const PillButton = styled.button`
+  ${pillStyle}
+  flex: none;
 `;
 
-const MissingBanner = styled.section`
-  border-radius: 8px;
-  background: var(--block-pink);
-  padding: 22px 24px;
+const TitleBlock = styled.div`
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+
+  & > a {
+    margin-bottom: 6px;
+  }
+`;
+
+const TitleLine = styled.div`
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  justify-content: space-between;
-  gap: 16px 24px;
+  gap: 8px 12px;
+
+  h1 {
+    font-size: 28px;
+    font-weight: 700;
+    letter-spacing: -0.6px;
+    overflow-wrap: anywhere;
+  }
+`;
+
+const Badge = styled.span<{ $tone: string }>`
+  flex: none;
+  height: 24px;
+  border-radius: 6px;
+  background: ${(props) => props.$tone};
+  color: var(--text);
+  padding: 0 8px;
+  display: inline-flex;
+  align-items: center;
+  font-size: 13px;
+  font-weight: 600;
+  white-space: nowrap;
+`;
+
+const MetaLine = styled.div`
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 16px;
+  font-size: 14px;
+  color: var(--text-muted);
+
+  span {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+  }
+
+  &:empty {
+    display: none;
+  }
+`;
+
+const Summary = styled.p`
+  max-width: 720px;
+  font-size: 15px;
+  line-height: 1.6;
+  color: var(--text-muted);
+`;
+
+const Columns = styled.div`
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: 24px;
+`;
+
+const MainColumn = styled.div`
+  flex: 999 1 520px;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+`;
+
+const SideColumn = styled.aside`
+  flex: 1 1 340px;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+`;
+
+const Panel = styled.section`
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  background: var(--surface);
+  padding: 24px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
 
   @media (max-width: 760px) {
     padding: 20px;
   }
 `;
 
-const MissingCopy = styled.div`
-  flex: 1 1 320px;
-  min-width: 0;
-  display: grid;
-  gap: 8px;
+const PanelHead = styled.div<{ $divided?: boolean }>`
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  ${(props) => props.$divided && "padding-bottom: 16px; border-bottom: 1px solid var(--border);"}
 
   h2 {
-    font-size: 24px;
-    font-weight: 540;
-    letter-spacing: -0.26px;
+    font-size: 18px;
+    font-weight: 700;
+    letter-spacing: -0.3px;
   }
 
-  p {
-    font-size: 15px;
-    line-height: 1.5;
+  span {
+    font-size: 13px;
+    color: var(--text-subtle);
   }
 `;
 
-const MissingList = styled.ul`
-  margin-top: 4px;
+const StepList = styled.ol`
+  list-style: none;
+
+  li {
+    display: flex;
+    align-items: flex-start;
+    gap: 16px;
+    padding: 16px 0;
+    font-size: 16px;
+    line-height: 1.6;
+  }
+
+  li + li {
+    border-top: 1px solid var(--border);
+  }
+
+  li > span {
+    padding-top: 4px;
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+`;
+
+const StepNumber = styled.strong`
+  flex: none;
+  width: 32px;
+  height: 32px;
+  border-radius: 9999px;
+  background: var(--surface-soft);
+  color: var(--text);
+  display: grid;
+  place-items: center;
+  font-size: 15px;
+  font-weight: 700;
+`;
+
+const TipList = styled.ul`
   list-style: none;
   display: flex;
-  flex-wrap: wrap;
+  flex-direction: column;
   gap: 8px;
 
   li {
-    min-width: 0;
-    border-radius: 50px;
-    background: var(--surface);
-    padding: 8px 12px;
-    display: inline-flex;
+    position: relative;
+    padding-left: 14px;
+    font-size: 15px;
+    line-height: 1.6;
+    color: var(--text-muted);
+  }
+
+  li::before {
+    content: "";
+    position: absolute;
+    left: 0;
+    top: 11px;
+    width: 4px;
+    height: 4px;
+    border-radius: 9999px;
+    background: var(--text-subtle);
+  }
+`;
+
+// 블록 사이에만 구분선을 그어, 어떤 블록이 빠져도 선이 겹치거나 남지 않게 한다.
+const Blocks = styled.div`
+  display: flex;
+  flex-direction: column;
+  padding: 4px 4px 0;
+
+  & > * + * {
+    margin-top: 16px;
+    padding-top: 16px;
+    border-top: 1px solid var(--border);
+  }
+`;
+
+const GroupTitle = styled.h3`
+  font-size: 15px;
+  font-weight: 700;
+
+  span {
+    color: var(--text-subtle);
+    font-weight: 500;
+  }
+`;
+
+const IngredientList = styled.ul`
+  list-style: none;
+  margin-top: 8px;
+
+  li {
+    display: flex;
     align-items: center;
-    gap: 6px;
-    font-size: 14px;
-    font-weight: 700;
+    gap: 12px;
+    padding: 8px 0;
+  }
+`;
+
+const Initial = styled.span`
+  flex: none;
+  width: 36px;
+  height: 36px;
+  border-radius: 9999px;
+  background: var(--surface-soft);
+  color: var(--text-muted);
+  display: grid;
+  place-items: center;
+  font-size: 14px;
+  font-weight: 700;
+`;
+
+const IngredientText = styled.span`
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+
+  strong {
+    font-size: 15px;
+    font-weight: 600;
     overflow-wrap: anywhere;
   }
 
   span {
-    font-size: 12px;
-    font-weight: 330;
+    font-size: 13px;
+    color: var(--text-subtle);
   }
 `;
 
-const ShoppingButton = styled.button`
-  min-height: 48px;
-  border: 0;
-  border-radius: 50px;
-  background: var(--text);
-  color: var(--surface);
-  padding: 12px 20px;
+const IngredientEnd = styled.span`
+  flex: none;
   display: inline-flex;
   align-items: center;
-  gap: 8px;
-  font-size: 16px;
-  font-weight: 480;
-  cursor: pointer;
-
-  &:focus-visible {
-    outline: 2px solid var(--text);
-    outline-offset: 2px;
-  }
-
-  @media (max-width: 760px) {
-    width: 100%;
-    justify-content: center;
-  }
-`;
-
-const CookButton = styled(ShoppingButton)`
-  justify-self: start;
-`;
-
-const CookedNotice = styled.p`
-  font-size: 15px;
-  font-weight: 480;
-  line-height: 1.5;
-  word-break: keep-all;
+  gap: 6px;
 
   &:empty {
     display: none;
   }
+`;
+
+const EndText = styled.span`
+  font-size: 13px;
+  color: var(--text-subtle);
+`;
+
+const BasicLine = styled.p`
+  font-size: 13px;
+  line-height: 1.6;
+  color: var(--text-muted);
+
+  span {
+    color: var(--text-subtle);
+  }
+`;
+
+const ShoppingButton = styled.button`
+  ${pillStyle}
+  width: 100%;
+  height: 44px;
+  margin-top: 8px;
+  justify-content: center;
+  font-size: 15px;
+`;
+
+const CookBlock = styled.div`
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+`;
+
+const CookedRow = styled.div<{ $visible: boolean; $boxed: boolean }>`
+  display: ${(props) => (props.$visible ? "flex" : "none")};
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+  ${(props) => props.$boxed && "border-radius: 12px; background: var(--surface-soft); padding: 12px 12px 12px 16px;"}
+`;
+
+const CookedIcon = styled(CheckCircle2)`
+  flex: none;
+  color: var(--success);
+`;
+
+const CookedNotice = styled.p`
+  flex: 1 1 160px;
+  min-width: 0;
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 1.5;
+  word-break: keep-all;
 
   &:focus {
     outline: none;
   }
 `;
 
-const UndoCookingButton = styled(OutlineButton)`
-  justify-self: start;
-`;
-
 const UndoCookingError = styled.p`
   font-size: 13px;
-  font-weight: 540;
+  font-weight: 600;
   line-height: 1.4;
+  color: var(--danger);
 `;
 
-const DetailGrid = styled.div`
+const CookButton = styled.button`
+  width: 100%;
+  height: 48px;
+  border: 0;
+  border-radius: 9999px;
+  background: var(--primary);
+  color: var(--on-primary);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  font-size: 16px;
+  font-weight: 600;
+  cursor: pointer;
+`;
+
+const NutritionGrid = styled.div`
   display: grid;
-  grid-template-columns: minmax(0, 1fr) 360px;
-  align-items: start;
-  gap: 28px;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
 
-  @media (max-width: 980px) {
-    grid-template-columns: 1fr;
-  }
-`;
-
-const MainColumn = styled.div`
-  display: grid;
-  gap: 22px;
-`;
-
-const SideColumn = styled.aside`
-  display: grid;
-  gap: 16px;
-`;
-
-const Section = styled.section`
-  display: grid;
-  gap: 18px;
-`;
-
-const Panel = styled.section`
-  border: 1px solid var(--border);
-  border-radius: 8px;
-  background: var(--surface);
-  padding: 22px;
-  display: grid;
-  gap: 16px;
-`;
-
-const SectionTitle = styled.h2`
-  font-size: 24px;
-  font-weight: 540;
-`;
-
-const StepList = styled.ol`
-  list-style: none;
-  display: grid;
-  gap: 12px;
-
-  li {
-    min-height: 72px;
-    border-radius: 8px;
+  div {
+    border-radius: 12px;
     background: var(--surface-soft);
-    padding: 18px;
-    display: grid;
-    grid-template-columns: 36px 1fr;
-    align-items: center;
-    gap: 14px;
-    font-size: 16px;
-    line-height: 1.55;
-  }
-`;
-
-const StepNumber = styled.strong`
-  width: 36px;
-  height: 36px;
-  border-radius: 999px;
-  background: var(--text);
-  color: var(--surface);
-  display: grid;
-  place-items: center;
-  font-size: 15px;
-`;
-
-const TipList = styled.ul`
-  list-style: none;
-  display: grid;
-  gap: 10px;
-
-  li {
-    border-left: 4px solid var(--text);
-    border-radius: 0 8px 8px 0;
-    background: var(--block-cream);
-    padding: 16px 18px;
-    font-size: 15px;
-    line-height: 1.5;
-  }
-`;
-
-const IngredientList = styled.ul`
-  list-style: none;
-
-  li {
-    min-height: 48px;
-    border-bottom: 1px solid var(--border-soft);
-    display: grid;
-    grid-template-columns: 1fr auto;
-    align-items: center;
-    gap: 4px 12px;
-    padding: 6px 0;
-  }
-
-  li:last-of-type {
-    border-bottom: 0;
-  }
-
-  strong {
-    font-size: 15px;
+    padding: 12px;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
   }
 
   span {
-    font-size: 14px;
+    font-size: 13px;
+    color: var(--text-muted);
+  }
+
+  strong {
+    font-size: 20px;
     font-weight: 700;
+    letter-spacing: -0.4px;
   }
 `;
 
-// 부족 재료는 사야 하는 재료라 다른 출처보다 눈에 띄게 진한 글자와 핑크 배경으로 보여 준다.
-const sourceTones: Record<IngredientSource, string> = {
-  FRIDGE: "var(--block-lime)",
-  BASIC: "var(--surface-soft)",
-  MISSING: "var(--block-pink)",
-};
-
-const SourceTag = styled.em<{ $source: IngredientSource }>`
-  grid-column: 1 / -1;
-  width: fit-content;
-  border-radius: 50px;
-  background: ${(props) => sourceTones[props.$source]};
-  padding: 3px 9px;
-  font-size: 12px;
-  font-style: normal;
-  font-weight: ${(props) => (props.$source === "MISSING" ? 700 : 480)};
-`;
-
-const MatchList = styled.ul`
-  list-style: none;
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-
-  li {
-    border-radius: 50px;
-    background: var(--block-lime);
-    padding: 8px 12px;
-    font-size: 14px;
-    font-weight: 700;
-  }
+const EmptyText = styled.p`
+  font-size: 14px;
+  color: var(--text-subtle);
 `;

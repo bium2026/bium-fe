@@ -1,62 +1,63 @@
 /*
- * 냉장고 피드 화면들이 함께 쓰는 머리 영역, 상태 상자, 버튼 스타일이다.
+ * 냉장고 피드 화면들이 함께 쓰는 페이지 틀, 상태 안내, 버튼 스타일이다.
  */
 import { keyframes } from "@emotion/react";
 import styled from "@emotion/styled";
 
 export const Wrapper = styled.section`
+  width: min(1180px, 100%);
+  margin: 0 auto;
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 24px;
 `;
 
-export const Hero = styled.header`
+export const PageTitle = styled.h1`
+  font-size: 28px;
+  line-height: 1.3;
+  font-weight: 700;
+  letter-spacing: -0.6px;
+  overflow-wrap: anywhere;
+`;
+
+export const Panel = styled.section`
+  border: 1px solid var(--border);
   border-radius: 16px;
-  background: var(--block-lime);
-  padding: 24px 28px;
+  background: var(--surface);
+  padding: 24px;
   display: grid;
-  justify-items: start;
-  gap: 10px;
-
-  h1 {
-    font-size: clamp(26px, 4vw, 38px);
-    line-height: 1.16;
-    font-weight: 480;
-    letter-spacing: -0.26px;
-  }
-
-  p {
-    font-size: 15px;
-    font-weight: 330;
-    line-height: 1.5;
-  }
+  grid-template-columns: minmax(0, 1fr);
+  gap: 20px;
 
   @media (max-width: 760px) {
-    border-radius: 0;
-    margin-inline: -12px;
-    padding: 22px 20px;
+    padding: 16px;
   }
 `;
 
+// 불러오기 실패·빈 목록 안내. 회색 상자 없이 글자와 행동 버튼만 가운데에 둔다.
 export const StatusBox = styled.div`
-  min-height: 220px;
-  border: 1px solid var(--border);
-  border-radius: 8px;
-  background: var(--surface-soft);
-  padding: 28px;
+  padding: 48px 0;
   display: grid;
-  align-content: center;
-  justify-items: start;
-  gap: 10px;
+  justify-items: center;
+  gap: 8px;
+  text-align: center;
 
   strong {
-    font-size: 24px;
-    font-weight: 700;
+    font-size: 16px;
+    font-weight: 600;
+    color: var(--text);
   }
 
   p {
     max-width: 540px;
-    font-size: 15px;
-    line-height: 1.55;
+    font-size: 14px;
+    line-height: 1.5;
+    color: var(--text-muted);
+  }
+
+  button,
+  a {
+    margin-top: 8px;
   }
 `;
 
@@ -77,19 +78,20 @@ export const Skeleton = styled.div<{ $height?: number }>`
   }
 `;
 
+// 보조 버튼. 테두리만 있는 알약이라 흰 패널과 페이지 바탕 어디에 놓여도 같은 모습이다.
 export const OutlineButton = styled.button`
-  min-height: 42px;
-  border: 1px solid var(--text);
-  border-radius: 999px;
-  background: var(--surface);
+  min-height: 44px;
+  border: 1px solid var(--border);
+  border-radius: 9999px;
+  background: transparent;
   color: var(--text);
-  padding: 10px 18px;
+  padding: 0 20px;
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 6px;
+  gap: 4px;
   font-size: 15px;
-  font-weight: 480;
+  font-weight: 600;
   white-space: nowrap;
   cursor: pointer;
 
@@ -106,12 +108,16 @@ export const OutlineButton = styled.button`
 `;
 
 export const MineBadge = styled.span`
-  border-radius: 999px;
-  background: var(--text);
-  color: var(--surface);
-  padding: 3px 9px;
+  flex: none;
+  min-height: 20px;
+  border-radius: 9999px;
+  background: var(--surface-soft);
+  color: var(--text-muted);
+  padding: 0 7px;
+  display: inline-flex;
+  align-items: center;
   font-size: 12px;
-  font-weight: 540;
+  font-weight: 700;
   white-space: nowrap;
 `;
 
@@ -124,16 +130,35 @@ export const ScreenReaderText = styled.span`
   white-space: nowrap;
 `;
 
-// 냉장고 주인을 닉네임 첫 글자로 보여 주는 동그란 표시. 색 블록 위에 흰색으로 놓는다.
-export const Avatar = styled.span`
-  width: 40px;
-  height: 40px;
+// 냉장고 주인이나 코멘트 쓴 사람을 닉네임 첫 글자로 보여 주는 동그란 표시다.
+export const Avatar = styled.span<{ $size?: number }>`
+  width: ${(props) => props.$size ?? 40}px;
+  height: ${(props) => props.$size ?? 40}px;
   flex: none;
-  border-radius: 999px;
-  background: var(--surface);
-  color: var(--text);
+  border-radius: 9999px;
+  background: var(--surface-soft);
+  color: var(--text-muted);
   display: grid;
   place-items: center;
-  font-size: 16px;
+  font-size: ${(props) => ((props.$size ?? 40) < 40 ? 14 : 15)}px;
   font-weight: 700;
+`;
+
+// 3일 안에 먹어야 할 재료 수. 시계 아이콘만 위험 색으로 칠한다.
+export const Expiring = styled.p`
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 14px;
+  color: var(--text-muted);
+
+  svg {
+    flex: none;
+    color: var(--danger);
+  }
+
+  strong {
+    color: var(--text);
+    font-weight: 700;
+  }
 `;

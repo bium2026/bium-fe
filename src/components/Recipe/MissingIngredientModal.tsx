@@ -270,7 +270,7 @@ const Card = styled.div`
   max-height: calc(100vh - 32px);
   overflow-y: auto;
   border: 1px solid var(--border);
-  border-radius: 24px;
+  border-radius: 16px;
   background: var(--surface);
   box-shadow: var(--shadow-md);
   padding: 24px;
@@ -292,7 +292,7 @@ const Header = styled.div`
   h2 {
     padding-top: 6px;
     font-size: 22px;
-    font-weight: 540;
+    font-weight: 700;
     line-height: 1.35;
     letter-spacing: -0.26px;
 
@@ -337,7 +337,7 @@ const Form = styled.form`
 
 const Description = styled.p`
   font-size: 14px;
-  font-weight: 330;
+  font-weight: 400;
   line-height: 1.5;
 `;
 
@@ -353,7 +353,7 @@ const Fieldset = styled.fieldset`
     margin-bottom: 8px;
     padding: 0;
     font-size: 13px;
-    font-weight: 540;
+    font-weight: 700;
   }
 `;
 
@@ -366,7 +366,7 @@ const ChoiceList = styled.ul`
 const Choice = styled.label`
   min-height: 52px;
   border: 1px solid var(--border);
-  border-radius: 8px;
+  border-radius: 12px;
   background: var(--surface);
   padding: 10px 14px;
   display: grid;
@@ -393,7 +393,7 @@ const Choice = styled.label`
     width: 20px;
     height: 20px;
     margin: 0;
-    accent-color: var(--text);
+    accent-color: var(--primary);
     cursor: inherit;
   }
 
@@ -415,7 +415,7 @@ const ChoiceName = styled.span`
 
   span {
     font-size: 13px;
-    font-weight: 330;
+    font-weight: 400;
   }
 `;
 
@@ -430,21 +430,22 @@ const RequiredTag = styled.span<{ $required: boolean }>`
 
 const Hint = styled.p`
   font-size: 13px;
-  font-weight: 540;
+  font-weight: 700;
 `;
 
 const ErrorBox = styled.p`
   display: flex;
   align-items: center;
   gap: 6px;
-  border-radius: 8px;
-  background: var(--block-pink);
+  border-radius: 12px;
+  background: color-mix(in srgb, var(--danger) 12%, transparent);
   padding: 12px 14px;
   font-size: 14px;
-  font-weight: 480;
+  font-weight: 600;
 
   svg {
     flex-shrink: 0;
+    color: var(--danger);
   }
 `;
 
@@ -454,11 +455,11 @@ const Done = styled.div`
 `;
 
 const Feedback = styled.p`
-  border-radius: 8px;
-  background: var(--block-mint);
+  border-radius: 12px;
+  background: color-mix(in srgb, var(--success) 12%, transparent);
   padding: 12px 14px;
   font-size: 15px;
-  font-weight: 480;
+  font-weight: 600;
   line-height: 1.5;
 `;
 
@@ -478,7 +479,7 @@ const buttonBase = `
   align-items: center;
   justify-content: center;
   font-size: 15px;
-  font-weight: 480;
+  font-weight: 600;
   text-decoration: none;
   white-space: nowrap;
   cursor: pointer;
@@ -499,20 +500,20 @@ const buttonBase = `
 const PrimaryButton = styled.button`
   ${buttonBase}
   border: 0;
-  background: var(--text);
-  color: var(--surface);
+  background: var(--primary);
+  color: var(--on-primary);
 `;
 
 const OutlineButton = styled.button`
   ${buttonBase}
-  border: 1px solid var(--text);
+  border: 1px solid var(--border);
   background: var(--surface);
   color: var(--text);
 `;
 
 const OutlineLink = styled(Link)`
   ${buttonBase}
-  border: 1px solid var(--text);
+  border: 1px solid var(--border);
   background: var(--surface);
   color: var(--text);
 `;

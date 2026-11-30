@@ -13,7 +13,7 @@ BIUM 프론트엔드에서 AI에게 개발을 맡길 때 따르는 규칙이다.
 - 아이콘: lucide-react, react-icons
 - 라우팅: react-router (`src/routes.tsx`)
 - 기준 문서: API 명세서, 노션 스프린트 계획, 요구사항 목록
-- 디자인 기준: [yunho09/Bium-v1](https://github.com/yunho09/Bium-v1) 레포지토리, 레포 안의 `DESIGN.md`, `src/styles/GlobalStyle.tsx`
+- 디자인 기준: 레포 안의 `DESIGN.md`(Bium 디자인 시스템), `src/styles/themeTokens.ts`
 - 협업: 기능 단위 브랜치(`develop`에서 생성) → Pull Request 리뷰 → `develop` 병합
 
 ### 폴더 구조
@@ -91,9 +91,9 @@ src/
 ### 디자인
 - 디자인은 [yunho09/Bium-v1](https://github.com/yunho09/Bium-v1) 레포지토리를 참고해서 따라간다.
 - 새 화면을 만들기 전에 Bium-v1의 비슷한 화면(냉장고, 레시피, 재료 라이브러리, 헤더)과 `DESIGN.md`를 먼저 확인하고 레이아웃과 스타일을 맞춘다. 코드는 복사하지 않고 TypeScript로 새로 작성한다.
-- 색상은 `src/styles/GlobalStyle.tsx`의 CSS 변수(`--bg`, `--text`, `--border`, `--block-lime` 등)를 사용한다. 새 색상 값을 직접 쓰지 않고, 필요한 색이 없으면 먼저 알린다.
-- 기본 톤은 흰 배경에 검은 글자·강조색이고, 카드와 블록에는 파스텔 색(라임, 라일락, 크림, 핑크, 민트, 코랄)을 쓴다.
-- 글꼴은 전역 설정(Inter, Pretendard)을 그대로 쓴다.
+- 색상은 `src/styles/themeTokens.ts`의 CSS 변수(`--bg`, `--surface`, `--text`, `--primary`, `--border` 등)만 사용한다. 새 색상 값을 직접 쓰지 않고, 필요한 색이 없으면 라이트·다크 값을 함께 더하고 알린다.
+- 기본 톤은 흰 바탕(다크: 검은 바탕)의 흰 패널과 글자다. 페이지 머리에 색 상자를 두지 않고, 파스텔은 작은 표시와 냉장고 구역에만 쓴다. 화면은 라이트·다크 두 테마에서 모두 확인한다.
+- 글꼴은 전역 설정(Pretendard Variable, `index.html`에서 불러옴)을 그대로 쓴다.
 - 모서리 둥글기, 그림자(`--shadow-sm`, `--shadow-md`), 글자 굵기는 기존 컴포넌트에서 쓰는 값을 재사용한다.
 - 모바일 기준은 기존 코드의 `@media (max-width: 760px)`를 따른다.
 - 아이콘은 이미 쓰고 있는 lucide-react, react-icons 안에서 고른다.

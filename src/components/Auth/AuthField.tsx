@@ -67,14 +67,14 @@ function AuthField({
             onClick={() => setIsPasswordVisible((prev) => !prev)}
             aria-label={isPasswordVisible ? "비밀번호 숨기기" : "비밀번호 보기"}
           >
-            {isPasswordVisible ? <EyeOff size={18} /> : <Eye size={18} />}
+            {isPasswordVisible ? <EyeOff size={18} aria-hidden="true" /> : <Eye size={18} aria-hidden="true" />}
           </ToggleButton>
         )}
       </InputBox>
 
       {message && (
         <Message id={messageId} $error={Boolean(error)}>
-          {error && <CircleAlert size={14} aria-hidden="true" />}
+          {error && <CircleAlert size={16} aria-hidden="true" />}
           {message}
         </Message>
       )}
@@ -86,12 +86,12 @@ export default AuthField;
 
 const Wrapper = styled.div`
   display: grid;
-  gap: 6px;
+  gap: 8px;
 `;
 
 const Label = styled.label`
-  font-size: 13px;
-  font-weight: 540;
+  font-size: 14px;
+  font-weight: 600;
   color: var(--text);
 `;
 
@@ -99,46 +99,56 @@ const InputBox = styled.div`
   position: relative;
 `;
 
+// 테두리 없는 회색 칸이다. 오류일 때만 안쪽 1px 빨간 줄로 표시해 칸 크기가 바뀌지 않게 한다.
 const Input = styled.input<{ $hasToggle: boolean; $invalid: boolean }>`
   width: 100%;
-  min-height: 48px;
-  border: 1px solid ${(props) => (props.$invalid ? "var(--block-pink)" : "var(--border)")};
-  border-radius: 8px;
-  padding: 12px ${(props) => (props.$hasToggle ? "48px" : "14px")} 12px 14px;
+  height: 48px;
+  border: 0;
+  border-radius: 12px;
+  padding: 0 ${(props) => (props.$hasToggle ? "52px" : "16px")} 0 16px;
+  background: var(--surface-soft);
+  box-shadow: ${(props) => (props.$invalid ? "inset 0 0 0 1px var(--danger)" : "none")};
   font-size: 16px;
   color: var(--text);
-  background: ${(props) => (props.$invalid ? "var(--block-pink)" : "var(--surface)")};
   outline-color: var(--text);
+
+  &::placeholder {
+    color: var(--text-subtle);
+  }
 `;
 
 const ToggleButton = styled.button`
   position: absolute;
-  top: 50%;
+  top: 4px;
   right: 4px;
-  transform: translateY(-50%);
   width: 40px;
   height: 40px;
   border: 0;
-  border-radius: 999px;
+  border-radius: 9999px;
   background: transparent;
+  color: var(--text-muted);
   display: grid;
   place-items: center;
   cursor: pointer;
 
   &:hover {
-    background: var(--surface-soft);
+    color: var(--text);
   }
 `;
 
+// 비밀번호 규칙처럼 두 줄로 넘어가는 오류도 있어 아이콘을 첫 줄에 맞춘다.
 const Message = styled.p<{ $error: boolean }>`
   display: flex;
-  align-items: center;
-  gap: 4px;
+  align-items: flex-start;
+  gap: 6px;
   font-size: 13px;
-  font-weight: ${(props) => (props.$error ? 540 : 330)};
-  color: var(--text-muted);
+  font-weight: ${(props) => (props.$error ? 500 : 400)};
+  line-height: 1.4;
+  color: ${(props) => (props.$error ? "var(--text)" : "var(--text-muted)")};
 
   svg {
     flex-shrink: 0;
+    margin-top: 1px;
+    color: var(--danger);
   }
 `;

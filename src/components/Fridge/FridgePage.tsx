@@ -9,7 +9,7 @@
  * 유통기한 지난 재료는 모든 구역에서 모아 확인 모달을 거쳐 한 번에 지운다.
  * 속한 냉장고가 하나도 없으면 새 냉장고를 만들 수 있다.
  */
-import { useEffect, useRef, useState } from "react";
+import { Fragment, useEffect, useRef, useState } from "react";
 import {
   DndContext,
   DragOverlay,
@@ -28,8 +28,8 @@ import {
 } from "@dnd-kit/core";
 import { keyframes } from "@emotion/react";
 import styled from "@emotion/styled";
-import { ChartPie, ChevronLeft, ChevronRight, ReceiptText, ShoppingBag, Trash2 } from "lucide-react";
-import { useSearchParams } from "react-router";
+import { ChartPie, ChevronLeft, ChevronRight, Plus, ReceiptText, ShoppingBag, Trash2 } from "lucide-react";
+import { Link, useSearchParams } from "react-router";
 import { ApiError, NETWORK_ERROR } from "../../api/client";
 import {
   addFridgeItems,
@@ -92,6 +92,12 @@ const ZONE_SWITCH_DELAY_MS = 700;
 // 안내는 다음 동작까지 남지 않도록 이만큼 지나면 지운다.
 const NOTICE_VISIBLE_MS = 5000;
 const zoneWithParticle: Record<ZoneId, string> = { fridge: "냉장실로", freezer: "냉동실로", pantry: "실온으로" };
+// 구역 바로 가기 줄은 좁은 화면에서도 한 줄에 들어가도록 짧은 이름을 쓴다.
+const zoneShortTitle: Record<ZoneId, string> = { fridge: "냉장", freezer: "냉동", pantry: "실온" };
+
+function countZoneItems(zone: ZoneIngredients) {
+  return zone.shelf.length + zone.leftDoor.length + zone.rightDoor.length;
+}
 
 // 카드는 칸 안에 들어 있어 포인터 아래에 칸과 재료가 함께 잡힌다.
 // 재료가 잡히면 그 재료 자리에 놓고, 빈 곳이면 그 칸 맨 뒤에 놓는다. 냉장고 밖에서 놓으면 아무것도 하지 않는다.
@@ -269,15 +275,14 @@ function FridgePage() {
   const nextZone = zoneMeta[adjacentZone(zoneId, "next")];
 
   const contents = fridgeContents[zoneId];
-  const itemCount = contents.shelf.length + contents.leftDoor.length + contents.rightDoor.length;
+  const itemCount = countZoneItems(contents);
   const isLoading = load.status === "loading";
   const purchasedItems = purchased.status === "success" ? purchased.items : [];
   const expiredItems = findExpiredIngredients(fridgeContents);
   // API가 한 번에 받는 수까지만 지운다. 더 많으면 남은 재료는 버튼에 그대로 남아 한 번 더 지울 수 있다.
   const expiredTargets = expiredItems.slice(0, MAX_BULK_DELETE_ITEMS);
 
-  // 끄는 동안 타이머로도 불러서, 그때 화면에 그려진 구역이 아니라 주소에 있는 지금 구역을 기준으로 넘긴다.
-  const moveZone = (nextDirection: SlideDirection) => {
+  const changeZone = (nextDirection: SlideDirection, pickZone: (current: ZoneId) => ZoneId) => {
     setDirection(nextDirection);
     // 구역을 넘길 때마다 방문 기록이 쌓이면 뒤로 가기로 냉장고 화면을 벗어나기 어려워서 주소를 바꿔치기한다.
     setSearchParams(
@@ -285,11 +290,22 @@ function FridgePage() {
         const params = new URLSearchParams(prev);
         const currentZoneId = params.get("zone");
         const current = isZoneId(currentZoneId) ? currentZoneId : zoneOrder[0];
-        params.set("zone", adjacentZone(current, nextDirection));
+        params.set("zone", pickZone(current));
         return params;
       },
       { replace: true },
     );
+  };
+
+  // 끄는 동안 타이머로도 불러서, 그때 화면에 그려진 구역이 아니라 주소에 있는 지금 구역을 기준으로 넘긴다.
+  const moveZone = (nextDirection: SlideDirection) =>
+    changeZone(nextDirection, (current) => adjacentZone(current, nextDirection));
+
+  // 바로 가기 줄에서 고른 구역은 줄에 놓인 순서대로, 왼쪽 구역이면 왼쪽에서 오른쪽 구역이면 오른쪽에서 밀려 들어온다.
+  const selectZone = (targetZoneId: ZoneId) => {
+    if (targetZoneId === zoneId) return;
+    const nextDirection = zoneOrder.indexOf(targetZoneId) < zoneOrder.indexOf(zoneId) ? "prev" : "next";
+    changeZone(nextDirection, () => targetZoneId);
   };
 
   const removeIngredient = (id: number) => {
@@ -640,21 +656,47 @@ function FridgePage() {
             highlighted={highlightedNav === "prev"}
             onClick={() => moveZone("prev")}
           />
-          <ZoneHeading aria-live="polite">
-            <ZoneTitle ref={zoneTitleRef} tabIndex={-1} $tone={zone.tone}>
-              {zone.title}
-            </ZoneTitle>
-            <ZoneSubtitle>
-              {activeDrag ? (
-                "화살표 위에 잠시 머무르면 옆 구역으로 넘어가요"
-              ) : (
-                <>
-                  {zone.subtitle}
-                  {load.status === "success" && ` · 재료 ${itemCount}개`}
-                </>
-              )}
-            </ZoneSubtitle>
-          </ZoneHeading>
+          <ZoneCenter>
+            <ZoneHeading aria-live="polite">
+              <ZoneTitle ref={zoneTitleRef} tabIndex={-1} $tone={zone.tone}>
+                {zone.title}
+              </ZoneTitle>
+              <ZoneSubtitle>
+                {activeDrag ? (
+                  "화살표 위에 잠시 머무르면 옆 구역으로 넘어가요"
+                ) : (
+                  <>
+                    {zone.subtitle}
+                    {load.status === "success" && ` · 재료 ${itemCount}개`}
+                  </>
+                )}
+              </ZoneSubtitle>
+            </ZoneHeading>
+            {/* 재료 수가 바뀔 때마다 읽어 주지 않도록 구역 이름 알림 영역 밖에 둔다. */}
+            <ZoneShortcuts role="group" aria-label="구역 바로 가기">
+              {zoneOrder.map((id, index) => {
+                const count = load.status === "success" ? countZoneItems(fridgeContents[id]) : null;
+                return (
+                  <Fragment key={id}>
+                    {index > 0 && <ZoneShortcutDivider aria-hidden="true">·</ZoneShortcutDivider>}
+                    <ZoneShortcut
+                      type="button"
+                      aria-pressed={id === zoneId}
+                      aria-label={
+                        count === null ? `${zoneMeta[id].title} 보기` : `${zoneMeta[id].title} 재료 ${count}개 보기`
+                      }
+                      onClick={() => selectZone(id)}
+                      $current={id === zoneId}
+                    >
+                      <ZoneDot aria-hidden="true" $tone={zoneMeta[id].tone} />
+                      {zoneShortTitle[id]}
+                      {count !== null && ` ${count}`}
+                    </ZoneShortcut>
+                  </Fragment>
+                );
+              })}
+            </ZoneShortcuts>
+          </ZoneCenter>
           <ZoneNavButton
             direction="next"
             targetTitle={nextZone.title}
@@ -665,6 +707,11 @@ function FridgePage() {
 
         <Toolbar>
           <Notice role="status">{notice}</Notice>
+          {/* 이 화면에는 재료를 직접 적어 넣는 칸이 없어, 아무 재료나 골라 냉장고에 넣는 식재료 도감으로 보낸다. */}
+          <AddIngredientLink to="/library">
+            <Plus size={18} aria-hidden="true" />
+            재료 추가
+          </AddIngredientLink>
           {load.status === "success" && (
             <ToolbarButton type="button" aria-expanded={isPanelOpen} onClick={() => setIsPanelOpen((prev) => !prev)}>
               <ShoppingBag size={18} aria-hidden="true" />
@@ -678,6 +725,7 @@ function FridgePage() {
               aria-label={`유통기한 지난 재료 ${expiredItems.length}개 삭제`}
               disabled={expiredItems.length === 0 || isMoving}
               onClick={() => setIsExpiredModalOpen(true)}
+              $quiet={expiredItems.length === 0}
             >
               <Trash2 size={18} aria-hidden="true" />
               유통기한 지난 재료 삭제
@@ -878,11 +926,39 @@ const Notice = styled.p`
   word-break: keep-all;
 `;
 
-const ToolbarButton = styled.button`
+// 주요 버튼은 재료 추가 하나만 채워 칠하고, 나머지 버튼은 옅은 테두리로 둔다.
+const AddIngredientLink = styled(Link)`
   min-height: 44px;
-  border: 1px solid var(--text);
+  border: 1px solid var(--primary);
   border-radius: 50px;
-  background: var(--surface);
+  background: var(--primary);
+  color: var(--on-primary);
+  padding: 10px 20px;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 15px;
+  font-weight: 600;
+  letter-spacing: -0.1px;
+  text-decoration: none;
+
+  &:hover {
+    background: color-mix(in srgb, var(--primary) 86%, var(--bg));
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--text);
+    outline-offset: 2px;
+  }
+`;
+
+// $quiet: 지울 재료가 없어 누를 일이 없는 버튼이다. 흐리게 비치는 대신 회색 칸으로 조용히 보이게 한다.
+const ToolbarButton = styled.button<{ $quiet?: boolean }>`
+  min-height: 44px;
+  border: 1px solid ${(props) => (props.$quiet ? "transparent" : "var(--border)")};
+  border-radius: 50px;
+  background: ${(props) => (props.$quiet ? "var(--surface-soft)" : "var(--surface)")};
+  color: ${(props) => (props.$quiet ? "var(--text-subtle)" : "var(--text)")};
   padding: 10px 18px;
   display: inline-flex;
   align-items: center;
@@ -897,8 +973,15 @@ const ToolbarButton = styled.button`
 
   &:disabled {
     cursor: not-allowed;
-    opacity: 0.4;
+    opacity: ${(props) => (props.$quiet ? 1 : 0.4)};
   }
+`;
+
+const ZoneCenter = styled.div`
+  min-width: 0;
+  display: grid;
+  justify-items: center;
+  gap: 8px;
 `;
 
 const ZoneHeading = styled.div`
@@ -906,6 +989,52 @@ const ZoneHeading = styled.div`
   justify-items: center;
   gap: 8px;
   text-align: center;
+`;
+
+const ZoneShortcuts = styled.div`
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 2px;
+`;
+
+const ZoneShortcut = styled.button<{ $current: boolean }>`
+  height: 32px;
+  border: 0;
+  border-radius: 999px;
+  background: ${(props) => (props.$current ? "var(--surface-soft)" : "transparent")};
+  padding: 0 12px;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: ${(props) => (props.$current ? "var(--text)" : "var(--text-muted)")};
+  font-size: 14px;
+  font-weight: ${(props) => (props.$current ? 700 : 480)};
+  cursor: pointer;
+
+  &:hover {
+    color: var(--text);
+  }
+
+  @media (max-width: 760px) {
+    padding: 0 8px;
+  }
+`;
+
+// 다크 테마의 짙은 구역 색도 바탕에 묻히지 않게 구역 제목과 같은 테두리를 두른다.
+const ZoneDot = styled.span<{ $tone: string }>`
+  flex-shrink: 0;
+  width: 8px;
+  height: 8px;
+  border: 1px solid color-mix(in srgb, ${(props) => props.$tone} 82%, var(--text));
+  border-radius: 999px;
+  background: ${(props) => props.$tone};
+`;
+
+const ZoneShortcutDivider = styled.span`
+  color: var(--text-subtle);
+  font-size: 14px;
 `;
 
 const ZoneTitle = styled.h1<{ $tone: string }>`
