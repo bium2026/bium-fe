@@ -3,7 +3,7 @@
  * - 내가 추가한 재료: 이름·아이콘·카테고리·기본 유통기한·구매 주기를 고친다(IngredientForm).
  * - 기본 재료: 공용 재료라 이모지·기본 유통기한만 나에게만 바꾸고, 바꾼 값은 기본값으로 되돌릴 수 있다.
  * 같은 모달에서 즐겨찾기, 장본 음식에 담기, 냉장고에 넣기, 사진 바꾸기, 삭제도 한다.
- * 장본 음식 목록에 있는 재료는 담기 버튼이 "담김"으로, 방금 냉장고에 넣은 재료는 넣기 버튼이 잠깐 "넣음"으로 바뀐다.
+ * 담기·넣기는 같은 재료로 여러 번 할 수 있어, 성공하면 버튼이 잠깐 "담았어요"·"넣었어요"로 바뀌었다가 돌아온다.
  * 바꾼 값이 없으면 저장할 수 없고, 저장하면 모달을 닫는다. 취소·Esc·바깥 누르기는 바꾼 값을 버리고 닫는다.
  * 삭제는 내가 추가한 재료만 할 수 있고, 모달 안에서 한 번 더 확인한다.
  * 요청 중에는 같은 버튼을 다시 누를 수 없고, 저장·삭제 중에는 모달이 닫히지 않는다.
@@ -34,8 +34,6 @@ type IngredientDetailModalProps = {
   existingNames: string[];
   // 연결된 냉장고가 없으면 장본 음식에 담거나 냉장고에 넣을 수 없다.
   canUseFridge: boolean;
-  // 같은 이름의 재료가 장본 음식 목록에 있으면 true
-  inGroceries: boolean;
   isFridgeAdded: boolean;
   onClose: () => void;
   onAddToGroceries: (ingredient: CatalogIngredient) => Promise<void>;
@@ -76,13 +74,12 @@ type AddStatus = "idle" | "adding" | "added" | "error";
 type FavoriteStatus = "idle" | "saving" | "error";
 type DeleteStatus = "idle" | "confirming" | "deleting" | "error";
 
-const ADDED_FEEDBACK_MS = 1200;
+const ADDED_FEEDBACK_MS = 1500;
 
 function DetailBody({
   ingredient,
   existingNames,
   canUseFridge,
-  inGroceries,
   isFridgeAdded,
   isBusy,
   onBusyChange,
@@ -103,16 +100,16 @@ function DetailBody({
 
   useEffect(() => () => window.clearTimeout(timerRef.current), []);
 
-  const isAddBusy = addStatus === "adding" || addStatus === "added";
-  const isAdded = inGroceries && addStatus !== "adding";
+  const isAddBusy = addStatus === "adding";
+  const isAdded = addStatus === "added";
   const isSavingFavorite = favoriteStatus === "saving";
   const isDeleting = deleteStatus === "deleting";
   const isConfirmingDelete = deleteStatus !== "idle";
 
   const handleAdd = async () => {
-    // 같은 재료를 두 번 사는 경우도 있어 담김에서 다시 누르면 한 번 더 담는다.
-    // 요청 중이거나 방금 담았을 때는 잘못 두 번 눌러 겹쳐 담기지 않게 막는다.
+    // 요청 중에 다시 누르면 같은 재료가 겹쳐 담기므로 응답이 올 때까지만 막는다.
     if (isAddBusy || !canUseFridge) return;
+    window.clearTimeout(timerRef.current);
     setAddStatus("adding");
     try {
       await onAddToGroceries(ingredient);
@@ -195,24 +192,25 @@ function DetailBody({
           onClick={handleAdd}
           disabled={!canUseFridge}
           aria-disabled={isAddBusy || undefined}
-          aria-label={isAdded ? "장본 음식에 담김, 한 번 더 담기" : undefined}
+          aria-busy={isAddBusy || undefined}
+          aria-label={isAdded ? "장본 음식에 담았어요, 한 번 더 담기" : undefined}
           $done={isAdded}
         >
           <ButtonInner>
             {isAdded ? <Check size={18} aria-hidden="true" /> : <Plus size={18} aria-hidden="true" />}
-            {addStatus === "adding" ? "담는 중..." : isAdded ? "담김" : "장본 음식에 담기"}
+            {isAddBusy ? "담는 중..." : isAdded ? "담았어요" : "장본 음식에 담기"}
           </ButtonInner>
         </StateButton>
         <StateButton
           type="button"
           onClick={() => onOpenFridgeAdd(ingredient)}
           disabled={!canUseFridge}
-          aria-label={isFridgeAdded ? "냉장고에 넣음, 한 번 더 넣기" : undefined}
+          aria-label={isFridgeAdded ? "냉장고에 넣었어요, 한 번 더 넣기" : undefined}
           $done={isFridgeAdded}
         >
           <ButtonInner>
             {isFridgeAdded ? <Check size={18} aria-hidden="true" /> : <Refrigerator size={18} aria-hidden="true" />}
-            {isFridgeAdded ? "넣음" : "냉장고에 넣기"}
+            {isFridgeAdded ? "넣었어요" : "냉장고에 넣기"}
           </ButtonInner>
         </StateButton>
       </MainActions>
@@ -504,7 +502,7 @@ const MainActions = styled.div`
   }
 `;
 
-// 담김·넣음은 도감 카드처럼 회색 칸 대신 테두리만 남겨 눌렀다는 것을 보여 준다.
+// 방금 담았거나 넣었을 때만 도감 카드처럼 회색 칸 대신 테두리만 남겨 결과를 보여 준다.
 const StateButton = styled(ModalButton)<{ $done: boolean }>`
   border: 1px solid ${(props) => (props.$done ? "var(--border)" : "var(--surface-soft)")};
   background: ${(props) => (props.$done ? "var(--surface)" : "var(--surface-soft)")};

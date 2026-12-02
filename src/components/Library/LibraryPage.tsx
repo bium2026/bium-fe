@@ -62,7 +62,7 @@ type GroceryState =
   | { status: "success"; fridgeId: number | null }
   | { status: "error" };
 
-const FRIDGE_ADDED_FEEDBACK_MS = 2000;
+const FRIDGE_ADDED_FEEDBACK_MS = 1500;
 
 const skeletonKeys = ["s1", "s2", "s3", "s4", "s5", "s6", "s7", "s8"];
 
@@ -98,7 +98,7 @@ function LibraryPage() {
   const [imageTarget, setImageTarget] = useState<CatalogIngredient | null>(null);
   // 재료 정보 모달로 연 재료의 id. 목록에서 찾아 넘겨서 즐겨찾기·사진·수정 결과가 모달에 바로 보인다.
   const [detailId, setDetailId] = useState<number | null>(null);
-  // 방금 냉장고에 넣은 도감 재료와 넣은 곳. 카드·모달의 냉장고에 넣기 버튼이 잠깐 "넣음"으로 바뀐다.
+  // 방금 냉장고에 넣은 도감 재료와 넣은 곳. 카드·모달의 냉장고에 넣기 버튼이 잠깐 "넣었어요"로 바뀐다.
   const [fridgeAdded, setFridgeAdded] = useState<{ id: number; storage: StorageType } | null>(null);
   const fridgeAddedTimerRef = useRef<number | undefined>(undefined);
   // 즐겨찾기를 바꾼 뒤 다시 받는 목록 요청의 순번. 마지막 요청의 응답만 반영한다.
@@ -148,8 +148,6 @@ function LibraryPage() {
   const keyword = query.trim().toLowerCase();
   const isLoading = status === "loading";
   const showSkeleton = useDelayedFlag(isLoading, SKELETON_DELAY_MS);
-  // 장본 음식에는 도감 id가 없어 이름으로 맞춘다. 담은 뒤 도감 이름을 바꾸면 담김으로 보이지 않는다.
-  const groceryNames = new Set(groceries.map((item) => item.name));
   // 지워져 목록에서 빠지면 모달이 저절로 닫힌다.
   const detailTarget = ingredients.find((item) => item.id === detailId) ?? null;
 
@@ -370,7 +368,6 @@ function LibraryPage() {
               key={ingredient.id}
               ingredient={ingredient}
               canUseFridge={fridgeId !== null}
-              inGroceries={groceryNames.has(ingredient.name)}
               fridgeAddedTo={fridgeAdded?.id === ingredient.id ? fridgeAdded.storage : null}
               onAddToGroceries={handleAddToGroceries}
               onOpenFridgeAdd={setFridgeTarget}
@@ -456,7 +453,6 @@ function LibraryPage() {
         // 고치는 재료의 이름은 그대로 저장할 수 있게 뺀다.
         existingNames={ingredients.filter((item) => item.id !== detailId).map((item) => item.name)}
         canUseFridge={fridgeId !== null}
-        inGroceries={detailTarget !== null && groceryNames.has(detailTarget.name)}
         isFridgeAdded={detailTarget !== null && fridgeAdded?.id === detailTarget.id}
         onClose={() => setDetailId(null)}
         onAddToGroceries={handleAddToGroceries}
