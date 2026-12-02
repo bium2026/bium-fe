@@ -165,7 +165,6 @@ export default function NutritionChart({
           <small>{isEstimate ? "약" : " "}</small>
           <strong>{kcal}</strong>
           <span>kcal</span>
-          <em>{basis}</em>
         </Center>
       </DonutBox>
 
@@ -254,13 +253,6 @@ const Center = styled.div<{ $layout: "stack" | "row" }>`
     font-size: 12px;
     font-weight: 700;
   }
-
-  em {
-    margin-top: 3px;
-    font-size: 11px;
-    font-style: normal;
-    font-weight: 480;
-  }
 `;
 
 const Legend = styled.ul`
@@ -304,13 +296,18 @@ const DotSpace = styled.span`
   width: 12px;
 `;
 
+// 비율은 g 값과 붙어 한 숫자처럼 읽히지 않게 작고 옅게 둔다.
 const Percent = styled.span`
-  min-width: 40px;
+  min-width: 36px;
   text-align: right;
-  font-weight: 700;
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--text-muted);
+  font-variant-numeric: tabular-nums;
 
   @media (max-width: 760px) {
-    min-width: 34px;
+    min-width: 30px;
+    font-size: 11px;
   }
 `;
 

@@ -61,6 +61,8 @@ export const lightTokens = css`
   --zone-fridge: #d5e9fa;
   --zone-freezer: #ddd4f7;
   --zone-pantry: #f6e9cc;
+  /* 구역 점(ZoneDot) 속을 구역 색과 글자색(--text)으로 섞는 비율. 라이트는 구역 색 그대로 쓴다 */
+  --zone-dot-mix: 100%;
   /* 3D 클레이 냉장고(FridgeBoard). 몸체·문은 분홍기 도는 따뜻한 흰색이고, 왼쪽 위 빛과 오른쪽 아래 그늘을 겹쳐 말랑하게 보인다 */
   --fridge-body: #faf0ea;
   --fridge-body-light: rgba(255, 255, 255, 0.95);
@@ -131,6 +133,8 @@ export const darkTokens = css`
   --zone-fridge: #24455f;
   --zone-freezer: #3c3566;
   --zone-pantry: #574531;
+  /* 짙은 구역 색 그대로면 점이 바탕에 묻혀서, 글자색을 섞어 한 단계 밝힌다 */
+  --zone-dot-mix: 60%;
   /* 짙은 바탕에서 흰 냉장고는 눈부셔서 따뜻한 짙은 회색 클레이로 그린다. 바탕(#111215)보다 두 단계 밝혀 윤곽이 보이게 한다 */
   --fridge-body: #2e2b2b;
   --fridge-body-light: rgba(255, 255, 255, 0.1);

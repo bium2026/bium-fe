@@ -468,6 +468,8 @@ const Pocket = styled.span`
 // 받침(Pockets) 위에 재료 카드가 올라가도록 쌓는 순서를 올린다.
 const DoorSlots = styled.ul`
   position: relative;
+  /* 재료 카드가 문칸 폭에 맞춰 배치를 바꾸도록(IngredientItem) 문칸 폭을 기준으로 둔다. */
+  container: door-slot / inline-size;
   z-index: 1;
   list-style: none;
   display: grid;

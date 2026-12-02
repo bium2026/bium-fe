@@ -137,8 +137,10 @@ const Title = styled.h2`
   letter-spacing: -0.2px;
 `;
 
+// 제목보다 앞서 읽히지 않게 개수는 옅고 한 단계 가볍게 둔다.
 const Count = styled.span`
-  font-weight: 700;
+  font-weight: 600;
+  color: var(--text-muted);
 `;
 
 const Message = styled.p`

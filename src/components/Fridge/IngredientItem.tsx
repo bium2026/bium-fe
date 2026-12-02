@@ -7,11 +7,9 @@
 import type { DraggableSyntheticListeners } from "@dnd-kit/core";
 import { css, keyframes } from "@emotion/react";
 import styled from "@emotion/styled";
-import { getDaysLeft } from "./fridgeLayout";
+import { getBadgeDescription, getBadgeText, getDaysLeft, getFreshness, type Freshness } from "./fridgeLayout";
 import type { FridgeIngredient } from "./fridgeTypes";
 import IngredientIcon from "../Common/IngredientIcon";
-
-type Freshness = "expired" | "urgent" | "soon" | "safe";
 
 type IngredientItemProps = {
   ingredient: FridgeIngredient;
@@ -23,25 +21,6 @@ type IngredientItemProps = {
   // 손을 따라다니는 DragOverlay 복제 카드처럼 움직임이 어색한 곳에서는 끈다.
   animated?: boolean;
 };
-
-function getFreshness(daysLeft: number): Freshness {
-  if (daysLeft < 0) return "expired";
-  if (daysLeft <= 3) return "urgent";
-  if (daysLeft <= 6) return "soon";
-  return "safe";
-}
-
-function getBadgeText(daysLeft: number) {
-  if (daysLeft < 0) return `만료 ${Math.abs(daysLeft)}일`;
-  if (daysLeft === 0) return "오늘";
-  return `D-${daysLeft}`;
-}
-
-function getBadgeDescription(daysLeft: number) {
-  if (daysLeft < 0) return `유통기한 ${Math.abs(daysLeft)}일 지남`;
-  if (daysLeft === 0) return "오늘까지";
-  return `유통기한 ${daysLeft}일 남음`;
-}
 
 // 유통기한 막대: 넣은 날부터 유통기한까지 중 남은 비율. 넣은 날이나 유통기한을 모르거나 이미 지났으면 그리지 않는다.
 function getRemainingRatio(purchasedAt: string | null | undefined, expiresAt: string, daysLeft: number | null) {
@@ -83,7 +62,7 @@ function IngredientItem({
       $freshness={freshness}
       $dragging={isDragging}
     >
-      <IconWrap aria-hidden="true">
+      <IconWrap aria-hidden="true" $variant={variant}>
         <Icon $variant={variant} $freshness={freshness} $motion={motion} $offset={offset}>
           <IngredientIcon
             emoji={ingredient.emoji}
@@ -109,7 +88,7 @@ function IngredientItem({
         </Badge>
       )}
       {remaining !== null && (
-        <ExpiryBar aria-hidden="true">
+        <ExpiryBar aria-hidden="true" $variant={variant}>
           <ExpiryFill $freshness={freshness} style={{ width: `${Math.max(remaining * 100, 4)}%` }} />
         </ExpiryBar>
       )}
@@ -245,23 +224,36 @@ const Card = styled.button<StyleProps & { $dragging: boolean; $interactive: bool
       : `
         /* 24px 이모지는 글꼴에 따라 30px 넘게 그려지므로 아이콘 칸을 32px로 두고 이름과 8px 띄운다. */
         grid-template-columns: 32px minmax(0, 1fr) auto;
+        grid-template-areas: "icon name badge";
         align-items: center;
         gap: 8px;
         padding: 0 6px;
 
+        /* 문칸이 좁으면 한 줄에 이름이 들어갈 자리가 없어 배지를 아이콘·이름 아래 줄로 내린다(문칸 폭은 FridgeBoard DoorSlots). */
+        @container door-slot (max-width: 150px) {
+          grid-template-columns: 28px minmax(0, 1fr);
+          grid-template-areas: "icon name" "badge badge";
+          align-content: center;
+          justify-items: start;
+          gap: 2px 4px;
+          padding: 0 5px;
+        }
+
         @media (max-width: 760px) {
-          grid-template-columns: 1fr;
+          grid-template-columns: minmax(0, 1fr);
+          grid-template-areas: "icon" "name" "badge";
           justify-items: center;
           align-content: center;
-          gap: 2px;
-          padding: 3px 2px;
+          gap: 1px;
+          padding: 2px;
         }
       `}
 `;
 
 // 아이콘이 흔들려도 냄새 줄은 제자리에 있도록 아이콘과 따로 둔다.
-const IconWrap = styled.span`
+const IconWrap = styled.span<{ $variant: IngredientItemProps["variant"] }>`
   position: relative;
+  grid-area: ${(props) => (props.$variant === "door" ? "icon" : "auto")};
   display: inline-grid;
   place-items: center;
   line-height: 1;
@@ -312,7 +304,7 @@ const Icon = styled.span<MotionProps>`
   ${getIconAnimation}
 
   @media (max-width: 760px) {
-    font-size: ${(props) => (props.$variant === "shelf" ? "24px" : "18px")};
+    font-size: ${(props) => (props.$variant === "shelf" ? "24px" : "16px")};
   }
 `;
 
@@ -331,8 +323,9 @@ const Initial = styled.span`
   vertical-align: middle;
 `;
 
-// 모바일 문칸은 폭이 좁아 이름 대신 아이콘과 배지만 보여 주고, 이름은 화면 읽기 프로그램용으로 남긴다.
+// 문칸이 좁아도 이름은 한 줄로 보여 주고, 넘치면 말줄임표로 줄인다.
 const Name = styled.strong<{ $variant: IngredientItemProps["variant"] }>`
+  grid-area: ${(props) => (props.$variant === "door" ? "name" : "auto")};
   width: 100%;
   font-size: ${(props) => (props.$variant === "shelf" ? "14px" : "13px")};
   font-weight: 540;
@@ -343,8 +336,9 @@ const Name = styled.strong<{ $variant: IngredientItemProps["variant"] }>`
   text-overflow: ellipsis;
 
   @media (max-width: 760px) {
-    font-size: 13px;
-    ${(props) => (props.$variant === "door" ? screenReaderOnly : "")}
+    font-size: ${(props) => (props.$variant === "shelf" ? "13px" : "11px")};
+    line-height: 1.1;
+    text-align: center;
   }
 `;
 
@@ -356,7 +350,11 @@ const Badge = styled.span<MotionProps & { $today: boolean }>`
         top: 5px;
         right: 5px;
       `
-      : ""}
+      : `
+        grid-area: badge;
+        max-width: 100%;
+        overflow: hidden;
+      `}
   border: 1px solid
     ${(props) => (isSolidBadge(props) ? "color-mix(in srgb, var(--danger) 35%, var(--surface))" : "var(--border)")};
   border-radius: 999px;
@@ -383,9 +381,26 @@ const Badge = styled.span<MotionProps & { $today: boolean }>`
     background: ${(props) => badgeDot[props.$freshness]};
   }
 
+  span {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  /* 모바일 문칸은 폭이 40px 남짓이라 앞의 점을 빼고 여백을 줄여 배지가 칸 안에 들어가게 한다. */
   @media (max-width: 760px) {
     padding: 0 5px;
     font-size: 10px;
+
+    ${(props) =>
+      props.$variant === "door"
+        ? `
+          padding: 0 4px;
+          &::before {
+            display: none;
+          }
+        `
+        : ""}
   }
 `;
 
@@ -402,7 +417,8 @@ const barColor: Record<Freshness, string> = {
 };
 
 // 카드 아래쪽에 붙는 유통기한 막대. 남은 기간만큼 채우고, 배지와 같은 색으로 신선도를 보여 준다.
-const ExpiryBar = styled.span`
+// 모바일 문칸은 높이가 모자라 막대가 배지를 가리므로 막대를 빼고 배지로만 보여 준다.
+const ExpiryBar = styled.span<{ $variant: IngredientItemProps["variant"] }>`
   position: absolute;
   left: 8px;
   right: 8px;
@@ -412,6 +428,10 @@ const ExpiryBar = styled.span`
   background: var(--border-soft);
   overflow: hidden;
   pointer-events: none;
+
+  @media (max-width: 760px) {
+    display: ${(props) => (props.$variant === "door" ? "none" : "block")};
+  }
 `;
 
 const ExpiryFill = styled.span<{ $freshness: Freshness }>`
