@@ -10,7 +10,6 @@ import { Check, Copy, Link2, RefreshCw } from "lucide-react";
 import type { InviteCode } from "../../api/fridgeShare";
 import { formatExpiresAt, formatInviteCode, getShareErrorMessage, isExpired } from "./shareFormat";
 import { Feedback, OutlineButton, PrimaryButton, ScreenReaderText, SmallButton } from "./shareStyles";
-import { playSound } from "../../sound/soundEffects";
 
 const COPIED_FEEDBACK_MS = 2000;
 
@@ -63,11 +62,9 @@ function InvitePanel({ invite, isRevoked, canInvite, onCreate }: InvitePanelProp
     const isFirstCode = !activeInvite;
     try {
       await onCreate();
-      playSound("success");
       // 첫 코드(만료 뒤 새 코드 포함)를 만들면 만들기 버튼이 사라지므로, 바로 쓸 복사 버튼으로 포커스를 옮긴다.
       if (isFirstCode) requestAnimationFrame(() => copyButtonRef.current?.focus());
     } catch (error) {
-      playSound("error");
       setErrorMessage(getShareErrorMessage(error, "초대 코드를 만들지 못했어요. 잠시 후 다시 시도해 주세요."));
     } finally {
       setIsCreating(false);
@@ -81,13 +78,11 @@ function InvitePanel({ invite, isRevoked, canInvite, onCreate }: InvitePanelProp
     try {
       await navigator.clipboard.writeText(target === "code" ? code : getInviteLink(code));
       if (currentCodeRef.current !== code) return;
-      playSound("success");
       setCopyState({ status: "copied", target });
       copyTimerRef.current = window.setTimeout(() => setCopyState({ status: "idle" }), COPIED_FEEDBACK_MS);
     } catch {
       // 브라우저가 클립보드 권한을 막으면 코드나 링크를 직접 골라 복사할 수 있게 안내한다.
       if (currentCodeRef.current !== code) return;
-      playSound("error");
       setCopyState({ status: "failed", target });
     }
   };

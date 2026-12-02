@@ -14,7 +14,6 @@ import { ArrowDown, ArrowUp, Check, ChefHat, Pencil, X } from "lucide-react";
 import { Link } from "react-router";
 import { ApiError, NETWORK_ERROR } from "../../api/client";
 import type { MarketPrice, ShoppingListItem } from "../../api/shoppingList";
-import { playSound } from "../../sound/soundEffects";
 import type { IngredientCategory } from "../../api/ingredientCatalog";
 import { categoryLabel, categoryOrder } from "../Library/libraryCategories";
 
@@ -271,9 +270,7 @@ function NameEditor({ item, onSave, onCancel }: NameEditorProps) {
     setErrorMessage("");
     try {
       await onSave(name);
-      playSound("success");
     } catch (error) {
-      playSound("error");
       setErrorMessage(getRenameErrorMessage(error));
       setIsSaving(false);
     }

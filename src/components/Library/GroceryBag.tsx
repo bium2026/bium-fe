@@ -13,7 +13,6 @@ import { Link } from "react-router";
 import type { PurchasedItem } from "../../api/purchasedItem";
 import IngredientIcon from "../Common/IngredientIcon";
 import ExpiryDateButton from "../Common/ExpiryDateButton";
-import { playSound } from "../../sound/soundEffects";
 
 type GroceryBagProps = {
   items: PurchasedItem[];
@@ -38,9 +37,7 @@ function GroceryBag({ items, status, onRemove, onExpirySave, onRetry }: GroceryB
     try {
       // 성공하면 재료가 목록에서 빠지므로 따로 알리지 않는다.
       await onRemove(item);
-      playSound("delete");
     } catch {
-      playSound("error");
       setFailedIds((prev) => [...prev, item.id]);
     } finally {
       setRemovingIds((prev) => prev.filter((id) => id !== item.id));

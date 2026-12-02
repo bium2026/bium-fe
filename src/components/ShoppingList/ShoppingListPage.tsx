@@ -243,14 +243,12 @@ function ShoppingListPage() {
     setPending(item.id, true);
     setItemError(item.id, "");
     updateItems((prev) => prev.filter((prevItem) => prevItem.id !== item.id));
-    playSound("delete");
     try {
       await removeShoppingListItem(item.id);
       // 기다리는 사이 다른 재료 때문에 목록을 새로 불러왔으면 이 재료가 다시 들어 있을 수 있어 한 번 더 뺀다.
       updateItems((prev) => prev.filter((prevItem) => prevItem.id !== item.id));
       setAnnouncement(`${item.name}을(를) 장보기 목록에서 뺐어요.`);
     } catch (error) {
-      playSound("error");
       if (needsRefresh(error) && (await refreshAfterConflict(item))) return;
       // 순서는 담은 시각으로 정하므로 맨 뒤에 붙여도 원래 자리로 돌아간다. 새로 불러온 목록에 이미 있으면 그대로 둔다.
       updateItems((prev) => (prev.some((prevItem) => prevItem.id === item.id) ? prev : [...prev, item]));
@@ -266,7 +264,6 @@ function ShoppingListPage() {
     setClearState("clearing");
     setClearError("");
     updateItems((prev) => prev.filter((item) => !item.checked));
-    playSound("delete");
     // 산 것이 비면 확인 줄이 사라져 포커스를 잃으므로 산 것 접기 버튼으로 옮긴다.
     requestAnimationFrame(() => boughtToggleRef.current?.focus({ preventScroll: true }));
     try {
@@ -275,7 +272,6 @@ function ShoppingListPage() {
       updateItems((prev) => prev.filter((item) => !removed.some((removedItem) => removedItem.id === item.id)));
       setAnnouncement(`산 것 ${removed.length}개를 장보기 목록에서 뺐어요.`);
     } catch (error) {
-      playSound("error");
       if (isFridgeGone(error)) {
         setPage(getErrorState(error));
       } else {

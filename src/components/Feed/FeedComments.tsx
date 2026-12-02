@@ -19,7 +19,6 @@ import useDelayedFlag, { SKELETON_DELAY_MS } from "../Common/useDelayedFlag";
 import { formatActivityTime } from "../Share/shareFormat";
 import { getFeedErrorMessage } from "./feedFormat";
 import { Avatar, MineBadge, OutlineButton, ScreenReaderText, Skeleton } from "./feedStyles";
-import { playSound } from "../../sound/soundEffects";
 
 const MAX_CONTENT_LENGTH = 200;
 const MAX_DISH_LENGTH = 50;
@@ -135,12 +134,10 @@ function FeedComments({ fridgeId, count, canWrite, onCountChange }: FeedComments
         dishName: dishName.trim() || null,
       });
       setList((prev) => (prev.status === "success" ? { ...prev, comments: [created, ...prev.comments] } : prev));
-      playSound("success");
       onCountChange(1);
       setContent("");
       setDishName("");
     } catch (error) {
-      playSound("error");
       setFormError({
         message: getFeedErrorMessage(error, "코멘트를 남기지 못했어요. 잠시 후 다시 시도해 주세요."),
         // 400은 서버가 알려 준 입력 오류라 칸을 고치면 맞지 않게 된다.
@@ -163,7 +160,6 @@ function FeedComments({ fridgeId, count, canWrite, onCountChange }: FeedComments
     setDeleteError("");
     try {
       await deleteFeedComment(fridgeId, commentId);
-      playSound("delete");
       removeComment(commentId);
     } catch (error) {
       // 다른 곳에서 먼저 지웠으면 이미 없는 코멘트이므로 목록에서도 뺀다.
@@ -171,7 +167,6 @@ function FeedComments({ fridgeId, count, canWrite, onCountChange }: FeedComments
         removeComment(commentId);
         return;
       }
-      playSound("error");
       setDeleteError(getFeedErrorMessage(error, "코멘트를 지우지 못했어요. 잠시 후 다시 시도해 주세요."));
     } finally {
       setIsDeleting(false);
@@ -236,7 +231,6 @@ function FeedComments({ fridgeId, count, canWrite, onCountChange }: FeedComments
             }
           : prev,
       );
-      playSound("success");
       closeEdit(commentId);
     } catch (error) {
       // 다른 곳에서 먼저 지웠으면 고칠 코멘트가 없으므로 목록에서도 뺀다.
@@ -245,7 +239,6 @@ function FeedComments({ fridgeId, count, canWrite, onCountChange }: FeedComments
         removeComment(commentId);
         return;
       }
-      playSound("error");
       setEditError(getFeedErrorMessage(error, "코멘트를 고치지 못했어요. 잠시 후 다시 시도해 주세요."));
     } finally {
       setIsSaving(false);

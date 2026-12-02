@@ -25,7 +25,6 @@ import {
   ModalSelect,
 } from "./libraryModalStyles";
 import { getEmojiError, getShelfLifeError, SHELF_LIFE_MAX_DAYS } from "./libraryValidation";
-import { playSound } from "../../sound/soundEffects";
 
 type AddField = "name" | "icon" | "shelfLifeDays" | "purchaseCycleDays";
 
@@ -138,11 +137,9 @@ function IngredientForm({
         shelfLifeDays: days,
         purchaseCycleDays: cycleDays,
       });
-      playSound("success");
       onBusyChange(false);
       onClose();
     } catch (error) {
-      playSound("error");
       onBusyChange(false);
       if (error instanceof ApiError && error.code === "DUPLICATE_CATALOG_NAME") {
         setTakenName(trimmedName);
