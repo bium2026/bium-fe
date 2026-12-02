@@ -348,6 +348,7 @@ function ShoppingListPage() {
             pendingIds={pendingIds}
             itemErrors={itemErrors}
             checkboxRefs={checkboxRefs}
+            groupByCategory
             onToggle={handleToggle}
             onRemove={handleRemove}
             onRename={handleRename}

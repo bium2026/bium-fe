@@ -1,6 +1,6 @@
 /*
  * 추천 레시피 한 개의 상세 화면이다.
- * 주소의 id로 레시피를 불러와 왼쪽에 조리 순서와 활용 팁, 오른쪽에 재료·요리 완료와 영양 정보를 보여 준다.
+ * 주소의 id로 레시피를 불러와 왼쪽에 조리 순서(지금 단계·완료 체크)와 활용 팁, 오른쪽에 재료·요리 완료와 영양 정보를 보여 준다.
  * 재료는 냉장고에 있는 재료·그 밖의 재료·기본 양념·없는 재료로 나눠 지금 냉장고 기준으로 표시하고, 냉장고 재료에는 가장 빠른 유통기한을 붙인다.
  * 없는 재료는 확인 모달에서 골라 장보기 목록에 담는다. 방금 만든 레시피면 모달을 한 번 먼저 띄운다.
  * 요리를 마치면 쓴 재료를 확인 모달에서 골라 냉장고에서 뺀다. 잘못 뺐으면 안내 옆 버튼이나 활동 기록에서 되돌린다.
@@ -20,6 +20,7 @@ import { getShareErrorMessage } from "../Share/shareFormat";
 import CookingModal from "./CookingModal";
 import MissingIngredientModal from "./MissingIngredientModal";
 import RecipeMetaChips from "./RecipeMetaChips";
+import RecipeSteps from "./RecipeSteps";
 import { getHoldings, type Holdings } from "./recipeHoldings";
 import { getRecipeTone } from "./recipeTone";
 import { formatDaysLeft, getDaysLeft } from "./urgentItems";
@@ -275,15 +276,7 @@ function RecipeDetailPage() {
               <h2 id={stepsTitleId}>조리 순서</h2>
               <span>{recipe.steps.length}단계</span>
             </PanelHead>
-            <StepList>
-              {/* AI가 같은 문장을 두 번 줄 수 있어 순서를 key에 넣는다. */}
-              {recipe.steps.map((step, index) => (
-                <li key={`${index}-${step}`}>
-                  <StepNumber>{index + 1}</StepNumber>
-                  <span>{step}</span>
-                </li>
-              ))}
-            </StepList>
+            <RecipeSteps key={recipe.id} steps={recipe.steps} />
           </Panel>
 
           {recipe.tips.length > 0 && (
@@ -676,42 +669,6 @@ const PanelHead = styled.div<{ $divided?: boolean }>`
     font-size: 13px;
     color: var(--text-subtle);
   }
-`;
-
-const StepList = styled.ol`
-  list-style: none;
-
-  li {
-    display: flex;
-    align-items: flex-start;
-    gap: 16px;
-    padding: 16px 0;
-    font-size: 16px;
-    line-height: 1.6;
-  }
-
-  li + li {
-    border-top: 1px solid var(--border);
-  }
-
-  li > span {
-    padding-top: 4px;
-    min-width: 0;
-    overflow-wrap: anywhere;
-  }
-`;
-
-const StepNumber = styled.strong`
-  flex: none;
-  width: 32px;
-  height: 32px;
-  border-radius: 9999px;
-  background: var(--block-lime);
-  color: var(--text);
-  display: grid;
-  place-items: center;
-  font-size: 15px;
-  font-weight: 700;
 `;
 
 const TipList = styled.ul`
