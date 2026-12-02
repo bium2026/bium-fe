@@ -29,12 +29,6 @@ export const CardHeader = styled.div`
     font-size: 22px;
     font-weight: 540;
   }
-
-  p {
-    font-size: 14px;
-    font-weight: 330;
-    line-height: 1.5;
-  }
 `;
 
 export const Field = styled.div`
@@ -70,6 +64,31 @@ export const Field = styled.div`
 export const Hint = styled.p<{ $error?: boolean }>`
   font-size: 13px;
   font-weight: ${(props) => (props.$error ? 540 : 330)};
+
+  &:empty {
+    display: none;
+  }
+`;
+
+// 바꿀 수 없는 값을 담는 입력칸이다. 회색 바탕과 자물쇠 아이콘으로 고칠 수 없다는 걸 보여 준다.
+export const ReadOnlyBox = styled.div`
+  position: relative;
+
+  && input {
+    border-color: transparent;
+    background: var(--surface-soft);
+    padding-right: 42px;
+    cursor: default;
+  }
+
+  svg {
+    position: absolute;
+    top: 50%;
+    right: 14px;
+    transform: translate(0, -50%);
+    color: var(--text-muted);
+    pointer-events: none;
+  }
 `;
 
 export const Feedback = styled.p<{ $error: boolean }>`
