@@ -12,7 +12,7 @@ import type { Activity } from "../../api/fridgeShare";
 import EmptyState from "../Common/EmptyState";
 import ActivityText from "./ActivityText";
 import type { ActivityFilter, ActivityRow } from "./activityRows";
-import { actionMeta, activityFilters, getItemNamesText, groupActivities } from "./activityRows";
+import { actionMeta, activityFilters, getItemNamesText, getMovePlaceText, getRowPlaceText, groupActivities } from "./activityRows";
 import { formatActivityTime, formatClockTime, getActivityDay, getShareErrorMessage } from "./shareFormat";
 import { Avatar, Feedback, OutlineButton, SmallButton, getAvatarTone } from "./shareStyles";
 
@@ -168,6 +168,9 @@ function ActivityTimeline({ activities, hasMore, onLoadMore, onUndoCooking }: Ac
                   const undoError = cookingLogId !== null ? undoErrors[cookingLogId] : undefined;
                   const isRepeated = row.repeats.length > 1;
                   const isExpanded = expandedIds.includes(row.id);
+                  // 묶은 기록의 위치가 서로 다르면 줄 머리 대신 각 시각 옆에 위치를 적는다.
+                  const showsRepeatPlace =
+                    getRowPlaceText(row) === null && row.repeats.some((repeat) => getMovePlaceText(repeat) !== null);
                   return (
                     <li key={row.id}>
                       <SmallAvatar aria-hidden="true" $tone={getAvatarTone(row.nickname)}>
@@ -216,12 +219,20 @@ function ActivityTimeline({ activities, hasMore, onLoadMore, onUndoCooking }: Ac
                       </Meta>
                       {undoError && <UndoError role="alert">{undoError}</UndoError>}
                       {isRepeated && isExpanded && (
-                        <RepeatList id={`${repeatsId}-${row.id}`} aria-label="각 기록 시각">
-                          {row.repeats.map((repeat) => (
-                            <li key={repeat.id}>
-                              <time dateTime={repeat.createdAt}>{formatClockTime(repeat.createdAt)}</time>
-                            </li>
-                          ))}
+                        <RepeatList
+                          id={`${repeatsId}-${row.id}`}
+                          aria-label="각 기록 시각"
+                          $hasPlace={showsRepeatPlace}
+                        >
+                          {row.repeats.map((repeat) => {
+                            const placeText = showsRepeatPlace ? getMovePlaceText(repeat) : null;
+                            return (
+                              <li key={repeat.id}>
+                                <time dateTime={repeat.createdAt}>{formatClockTime(repeat.createdAt)}</time>
+                                {placeText && <span>{placeText}</span>}
+                              </li>
+                            );
+                          })}
                         </RepeatList>
                       )}
                     </li>
@@ -394,6 +405,14 @@ const Text = styled.p`
     font-weight: 700;
   }
 
+  .place {
+    display: block;
+    margin-top: 2px;
+    color: var(--text-muted);
+    font-size: 13px;
+    line-height: 18px;
+  }
+
   @media (max-width: 760px) {
     grid-column: 2;
     grid-row: 1;
@@ -457,11 +476,12 @@ const ToggleButton = styled(SmallButton)`
   }
 `;
 
-// 묶음을 펼치면 문장 아래에 각 기록의 시각을 최근 순으로 늘어놓는다.
-const RepeatList = styled.ol`
+// 묶음을 펼치면 문장 아래에 각 기록의 시각을 최근 순으로 늘어놓는다. 시각마다 위치가 붙으면 한 줄에 하나씩 둔다.
+const RepeatList = styled.ol<{ $hasPlace: boolean }>`
   grid-column: 2 / -1;
   list-style: none;
   display: flex;
+  flex-direction: ${({ $hasPlace }) => ($hasPlace ? "column" : "row")};
   flex-wrap: wrap;
   gap: 4px 12px;
   color: var(--text-muted);
@@ -471,7 +491,8 @@ const RepeatList = styled.ol`
 
   && li {
     padding: 0;
-    display: block;
+    display: flex;
+    gap: 8px;
     border-top: none;
   }
 `;
