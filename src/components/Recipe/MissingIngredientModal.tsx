@@ -220,7 +220,7 @@ function MissingIngredientForm({
 
           <Buttons>
             <OutlineButton type="button" onClick={onClose} aria-disabled={isAdding || undefined}>
-              취소
+              닫기
             </OutlineButton>
             <PrimaryButton
               type="submit"

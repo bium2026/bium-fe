@@ -98,7 +98,7 @@ function JoinCodePanel() {
             $invalid={Boolean(message)}
           />
           <JoinButton type="submit" aria-disabled={isJoining || undefined}>
-            {isJoining ? "참여하는 중" : "참여"}
+            {isJoining ? "참여하는 중" : "참여하기"}
           </JoinButton>
         </Form>
         {message && (

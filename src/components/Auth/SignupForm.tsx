@@ -41,16 +41,16 @@ function validateSignup(values: SignupValues): SignupErrors {
   const errors: SignupErrors = {};
 
   if (!EMAIL_PATTERN.test(values.email.trim())) {
-    errors.email = "이메일 형식에 맞게 입력하세요.";
+    errors.email = "이메일 형식에 맞게 입력해 주세요.";
   }
   if (!PASSWORD_PATTERN.test(values.password)) {
-    errors.password = "비밀번호는 영문과 숫자를 포함해 공백 없이 8~20자로 입력하세요.";
+    errors.password = "비밀번호는 영문과 숫자를 넣어 공백 없이 8~20자로 입력해 주세요.";
   }
   if (values.passwordConfirm !== values.password) {
-    errors.passwordConfirm = "비밀번호가 일치하지 않습니다.";
+    errors.passwordConfirm = "비밀번호가 서로 달라요.";
   }
   if (values.nickname.trim().length < NICKNAME_MIN_LENGTH) {
-    errors.nickname = "닉네임은 2~10자로 입력하세요.";
+    errors.nickname = "닉네임은 2~10자로 입력해 주세요.";
   }
 
   return errors;
@@ -131,7 +131,7 @@ function SignupForm({ onSuccess }: SignupFormProps) {
         onChange={changeField("email")}
         onBlur={touchField("email")}
         autoComplete="email"
-        placeholder="이메일을 입력하세요"
+        placeholder="이메일을 입력해 주세요"
         maxLength={255}
         hint="로그인할 때 쓰고, 유통기한 알림도 이 주소로 받아요"
         error={visibleError("email")}
@@ -143,7 +143,7 @@ function SignupForm({ onSuccess }: SignupFormProps) {
         onChange={changeField("password")}
         onBlur={touchField("password")}
         autoComplete="new-password"
-        placeholder="비밀번호를 입력하세요"
+        placeholder="비밀번호를 입력해 주세요"
         maxLength={20}
         hint="영문, 숫자 포함 8~20자"
         error={visibleError("password")}
@@ -155,7 +155,7 @@ function SignupForm({ onSuccess }: SignupFormProps) {
         onChange={changeField("passwordConfirm")}
         onBlur={touchField("passwordConfirm")}
         autoComplete="new-password"
-        placeholder="비밀번호를 한 번 더 입력하세요"
+        placeholder="비밀번호를 한 번 더 입력해 주세요"
         maxLength={20}
         error={visibleError("passwordConfirm")}
       />
@@ -165,7 +165,7 @@ function SignupForm({ onSuccess }: SignupFormProps) {
         onChange={changeField("nickname")}
         onBlur={touchField("nickname")}
         autoComplete="nickname"
-        placeholder="닉네임을 입력하세요"
+        placeholder="닉네임을 입력해 주세요"
         maxLength={10}
         hint="2~10자"
         error={visibleError("nickname")}

@@ -125,7 +125,7 @@ function RecipeCard({ recipe, urgentDays, onDelete, layout = "row" }: RecipeCard
       {/* 실수로 지우지 않도록 취소에 먼저 포커스를 둔다. */}
       {/* disabled 대신 aria-disabled로 막아, 요청 중에도 포커스가 버튼에서 빠져나가지 않게 한다. */}
       <ConfirmButton type="button" onClick={cancelDelete} aria-disabled={isDeleting || undefined} autoFocus>
-        취소
+        닫기
       </ConfirmButton>
       <ConfirmButton type="button" $danger onClick={handleDelete} aria-disabled={isDeleting || undefined}>
         {isDeleting ? "지우는 중..." : "지우기"}

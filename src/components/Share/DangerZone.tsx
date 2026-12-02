@@ -188,7 +188,7 @@ function DangerZone({ members, myRole, onRemove, onTransfer, onLeave }: DangerZo
                   <ConfirmButtons>
                     {/* 실수로 진행하지 않도록 취소에 먼저 포커스를 둔다. */}
                     <ConfirmOutline type="button" onClick={cancelConfirm} aria-disabled={isBusy || undefined} autoFocus>
-                      취소
+                      닫기
                     </ConfirmOutline>
                     <ConfirmPrimary
                       type="button"

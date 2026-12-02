@@ -147,7 +147,7 @@ function SharePage() {
         open={isRenameOpen && currentFridge !== null}
         title="냉장고 이름 바꾸기"
         initialName={currentFridge?.name ?? ""}
-        submitLabel="저장"
+        submitLabel="저장하기"
         busyLabel="저장하는 중..."
         fallbackError="이름을 바꾸지 못했어요. 잠시 후 다시 시도해 주세요."
         onClose={() => setIsRenameOpen(false)}

@@ -114,7 +114,7 @@ async function requestNewToken(failedToken: string): Promise<string | null> {
   if (!response.ok || !result?.success) {
     // 만료됐거나 이미 쓴 리프레시 토큰이면 다시 로그인해야 한다. 그 밖의 서버 오류는 로그인을 지우지 않고 요청 실패로 알린다.
     if (response.status === 401 || response.status === 400) return null;
-    throw new ApiError(response.status, result?.error?.code ?? "UNKNOWN_ERROR", result?.error?.message ?? "요청을 처리하지 못했어요.");
+    throw new ApiError(response.status, result?.error?.code ?? "UNKNOWN_ERROR", result?.error?.message ?? "요청을 처리하지 못했어요. 잠시 후 다시 시도해 주세요.");
   }
   // 기다리는 사이 로그아웃했거나 다른 계정으로 로그인했으면 받은 토큰을 버린다.
   if (useAuthStore.getState().sessionId !== sessionId) return useAuthStore.getState().accessToken;
@@ -150,7 +150,7 @@ async function readData<T>(response: Response): Promise<T> {
     throw new ApiError(
       response.status,
       result?.error?.code ?? "UNKNOWN_ERROR",
-      result?.error?.message ?? "요청을 처리하지 못했어요.",
+      result?.error?.message ?? "요청을 처리하지 못했어요. 잠시 후 다시 시도해 주세요.",
     );
   }
 

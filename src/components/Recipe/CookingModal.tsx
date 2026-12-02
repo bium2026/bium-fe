@@ -210,7 +210,7 @@ function CookingContent({ recipeId, isCooking, onCookingChange, onClose, onCooke
           {error && <ModalError message={error} />}
           <ModalActions>
             <ModalButton type="button" disabled={isCooking} onClick={onClose}>
-              취소
+              다음에
             </ModalButton>
             <ModalButton type="button" $primary disabled={isCooking} onClick={handleCook}>
               {getCookButtonLabel(isCooking, selectedItems.length)}

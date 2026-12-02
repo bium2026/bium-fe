@@ -172,7 +172,7 @@ function JoinForm({ titleId, isJoining, onJoiningChange, onClose, onJoin, onOpen
           )}
           <Buttons>
             <OutlineButton type="button" onClick={onClose} aria-disabled={isJoining || undefined}>
-              취소
+              다음에
             </OutlineButton>
             <PrimaryButton type="submit" aria-disabled={isJoining || undefined}>
               {isJoining ? "참여하는 중..." : "참여하기"}
