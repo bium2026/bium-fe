@@ -468,19 +468,28 @@ function FridgePage() {
       }
     } catch (error) {
       playSound("error");
+      // 화면에서는 자리가 있었는데 그사이 다른 멤버가 문칸을 채웠다면, 서버 기준으로 다시 받아야 화면이 맞는다.
+      const doorFull = error instanceof ApiError && error.code === "FRIDGE_DOOR_FULL";
       // 다시 받은 냉장고가 화면을 덮으므로, 다시 받지 못했을 때만 옮겨 둔 재료를 제자리로 돌린다.
-      const reloaded = isStaleItemError(error) && (await refreshContents(targetFridgeId)) !== null;
+      const reloaded =
+        (doorFull || isStaleItemError(error)) && (await refreshContents(targetFridgeId)) !== null;
       if (reloaded) {
-        showNotice("다른 멤버가 먼저 바꾼 재료라 냉장고를 다시 불러왔어요.");
+        showNotice(
+          doorFull
+            ? "문칸이 가득 차서 옮기지 못했어요. 냉장고를 다시 불러왔어요."
+            : "다른 멤버가 먼저 바꾼 재료라 냉장고를 다시 불러왔어요.",
+        );
       } else {
         setFridgeContents((prev) => {
           const current = findInContents(prev, ingredient.id);
           return current ? moveIngredientTo(prev, current, from) : prev;
         });
         showNotice(
-          isStaleItemError(error)
-            ? "다른 멤버가 먼저 바꾼 재료라 옮기지 못했어요. 새로고침해서 확인해 주세요."
-            : getSaveErrorMessage(error, "재료를 옮기지 못했어요. 다시 시도해 주세요."),
+          doorFull
+            ? "문칸이 가득 차서 옮기지 못했어요. 새로고침해서 확인해 주세요."
+            : isStaleItemError(error)
+              ? "다른 멤버가 먼저 바꾼 재료라 옮기지 못했어요. 새로고침해서 확인해 주세요."
+              : getSaveErrorMessage(error, "재료를 옮기지 못했어요. 다시 시도해 주세요."),
         );
       }
     } finally {
