@@ -384,7 +384,9 @@ const UndoSlot = styled.div`
   }
 `;
 
+// 되돌리기 칸이 없는 줄도 시간이 같은 오른쪽 끝에 오도록 마지막 칸에 둔다.
 const Meta = styled.span`
+  grid-column: 4;
   display: inline-flex;
   align-items: center;
   gap: 6px;
