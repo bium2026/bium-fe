@@ -7,7 +7,7 @@
  */
 import { useEffect, useState } from "react";
 import styled from "@emotion/styled";
-import { ArrowLeft, Clock3, EyeOff } from "lucide-react";
+import { ArrowLeft, EyeOff } from "lucide-react";
 import { Link, useParams } from "react-router";
 import { ApiError } from "../../api/client";
 import { getFeedFridge, type FeedFridge, type FeedReaction } from "../../api/feed";
@@ -16,7 +16,7 @@ import FeedComments from "./FeedComments";
 import FeedFridgeBoard from "./FeedFridgeBoard";
 import FeedReactions from "./FeedReactions";
 import { getAvatarText, getFeedErrorMessage } from "./feedFormat";
-import { Avatar, Expiring, MineBadge, OutlineButton, PageTitle, ScreenReaderText, Skeleton, StatusBox, Wrapper } from "./feedStyles";
+import { Avatar, MineBadge, OutlineButton, PageTitle, ScreenReaderText, Skeleton, StatusBox, Wrapper } from "./feedStyles";
 
 type DetailState =
   | { status: "loading" }
@@ -153,13 +153,6 @@ function FeedFridgePage() {
             {fridge.mine && <MineBadge>내 냉장고</MineBadge>}
           </Owner>
           <PageTitle>{fridge.name}</PageTitle>
-          {fridge.expiringCount > 0 && (
-            <Expiring>
-              <Clock3 size={16} aria-hidden="true" />
-              3일 안에 먹어야 할 재료
-              <strong>{fridge.expiringCount}개</strong>
-            </Expiring>
-          )}
         </HeadText>
         {fridge.isPublic ? (
           <FeedReactions
@@ -250,7 +243,7 @@ const Owner = styled.div`
 
   p span {
     font-size: 13px;
-    color: var(--text-subtle);
+    color: var(--text-muted);
   }
 `;
 

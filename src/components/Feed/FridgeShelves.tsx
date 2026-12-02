@@ -1,5 +1,5 @@
 /*
- * 피드 카드와 내 냉장고 패널이 함께 쓰는 구역별 재료 줄이다.
+ * 피드 카드에 보이는 구역별 재료 줄이다.
  * 냉장실·냉동실·실온을 한 줄씩 두고, 작은 구역 색 점과 재료 수, 앞에서부터 재료 이름 몇 개를 보여 준다.
  * 다 못 보여 준 재료는 '+n'으로 센다.
  */
@@ -12,18 +12,17 @@ type FridgeShelvesProps = {
   storages: FeedStorages;
   // 냉장고 이름. 화면 읽기 프로그램에 어느 냉장고의 재료인지 알려 준다.
   label: string;
-  // 내 냉장고 패널처럼 좁은 자리에서는 줄마다 이름을 덜 보여 준다.
-  compact?: boolean;
 };
 
-function FridgeShelves({ storages, label, compact = false }: FridgeShelvesProps) {
-  const maxNames = compact ? 3 : 4;
+const MAX_NAMES = 4;
+
+function FridgeShelves({ storages, label }: FridgeShelvesProps) {
 
   return (
     <Rows aria-label={`${label} 구역별 재료`}>
       {feedStorages.map(({ key, meta }) => {
         const storage = storages[key];
-        const shown = storage.items.slice(0, maxNames).map((item) => item.name);
+        const shown = storage.items.slice(0, MAX_NAMES).map((item) => item.name);
         const hiddenCount = storage.count - shown.length;
         return (
           <Row key={key}>
@@ -82,7 +81,7 @@ const ZoneLabel = styled.span`
 `;
 
 const Count = styled.span`
-  color: var(--text-subtle);
+  color: var(--text-muted);
   font-size: 13px;
   font-variant-numeric: tabular-nums;
 `;

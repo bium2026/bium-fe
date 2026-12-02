@@ -324,7 +324,7 @@ const Hint = styled.p`
   justify-content: flex-end;
   gap: 8px;
   font-size: 13px;
-  color: var(--text-subtle);
+  color: var(--text-muted);
 
   &:empty {
     display: none;

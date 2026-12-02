@@ -143,22 +143,3 @@ export const Avatar = styled.span<{ $size?: number }>`
   font-size: ${(props) => ((props.$size ?? 40) < 40 ? 14 : 15)}px;
   font-weight: 700;
 `;
-
-// 3일 안에 먹어야 할 재료 수. 시계 아이콘만 위험 색으로 칠한다.
-export const Expiring = styled.p`
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  font-size: 14px;
-  color: var(--text-muted);
-
-  svg {
-    flex: none;
-    color: var(--danger);
-  }
-
-  strong {
-    color: var(--text);
-    font-weight: 700;
-  }
-`;

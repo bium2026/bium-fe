@@ -24,11 +24,8 @@ function AccountPage() {
       <BackLink to="/fridge">
         <ChevronLeft size={16} aria-hidden="true" />내 냉장고
       </BackLink>
-      {/* 다른 화면처럼 색 상자 없이 제목과 설명만 둔다. */}
-      <Heading>
-        <h1>계정 설정</h1>
-        <p>로그인한 계정의 정보를 확인하고 닉네임을 바꿀 수 있어요.</p>
-      </Heading>
+      {/* 다른 화면처럼 색 상자 없이 제목만 둔다. */}
+      <Heading>계정 설정</Heading>
 
       {(me.status === "idle" || me.status === "loading") && (
         <Skeleton aria-busy="true" aria-label="계정 정보를 불러오는 중이에요." />
@@ -77,22 +74,11 @@ const BackLink = styled(Link)`
   }
 `;
 
-const Heading = styled.header`
-  display: grid;
-  gap: 6px;
-
-  h1 {
-    font-size: 28px;
-    line-height: 1.3;
-    font-weight: 700;
-    letter-spacing: -0.6px;
-  }
-
-  p {
-    color: var(--text-muted);
-    font-size: 15px;
-    line-height: 1.55;
-  }
+const Heading = styled.h1`
+  font-size: 28px;
+  line-height: 1.3;
+  font-weight: 700;
+  letter-spacing: -0.6px;
 `;
 
 const Skeleton = styled.div`

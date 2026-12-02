@@ -2,21 +2,24 @@
  * 식재료 도감의 재료 타일이다. 아이콘(이모지·사진)과 이름, 즐겨찾기, 담기·냉장고에 넣기만 보여 준다.
  * 타일을 누르면 재료 정보 모달을 열어 자세한 값을 보고 사진·수정·삭제를 한다.
  * 장본 음식에 담기는 서버에 담길 때까지 버튼을 막고, 담기면 잠깐 "담았어요"로 바꾼다. 실패하면 버튼 아래에 알린다.
- * 냉장고에 넣기는 화면의 모달을 열고, 넣고 나면 화면이 isFridgeAdded로 잠깐 체크 표시를 보여 주게 한다.
+ * 냉장고에 넣기는 화면의 모달을 열고, 넣고 나면 화면이 fridgeAddedTo로 잠깐 체크 표시와 "냉장실에 넣었어요"를 보여 주게 한다.
  * 별 버튼으로 즐겨찾기를 켜고 끈다. 서버에 반영될 때까지 버튼을 막고, 실패하면 버튼 아래에 알린다.
  */
 import { useEffect, useRef, useState } from "react";
 import styled from "@emotion/styled";
 import { Check, Plus, Refrigerator, Star } from "lucide-react";
+import type { StorageType } from "../../api/fridge";
 import type { CatalogIngredient } from "../../api/ingredientCatalog";
 import IngredientIcon from "../Common/IngredientIcon";
+import { storageLabel } from "./libraryStorage";
 import { playSound } from "../../sound/soundEffects";
 
 type IngredientCardProps = {
   ingredient: CatalogIngredient;
   // 연결된 냉장고가 없으면 장본 음식에 담거나 냉장고에 넣을 수 없다.
   canUseFridge: boolean;
-  isFridgeAdded: boolean;
+  // 방금 냉장고에 넣었으면 넣은 곳, 아니면 null
+  fridgeAddedTo: StorageType | null;
   onAddToGroceries: (ingredient: CatalogIngredient) => Promise<void>;
   onOpenFridgeAdd: (ingredient: CatalogIngredient) => void;
   onOpenDetail: (ingredient: CatalogIngredient) => void;
@@ -32,7 +35,7 @@ const ADDED_FEEDBACK_MS = 1200;
 function IngredientCard({
   ingredient,
   canUseFridge,
-  isFridgeAdded,
+  fridgeAddedTo,
   onAddToGroceries,
   onOpenFridgeAdd,
   onOpenDetail,
@@ -45,6 +48,7 @@ function IngredientCard({
   useEffect(() => () => window.clearTimeout(timerRef.current), []);
 
   const isAddBusy = addStatus === "adding" || addStatus === "added";
+  const isFridgeAdded = fridgeAddedTo !== null;
 
   const handleAdd = async () => {
     // 같은 재료를 두 번 사는 경우도 있어 막지는 않지만, 요청 중이거나 방금 담았을 때는 잘못 두 번 눌러 겹쳐 담기지 않게 막는다.
@@ -127,6 +131,8 @@ function IngredientCard({
             {isFridgeAdded ? <Check size={16} aria-hidden="true" /> : <Refrigerator size={16} aria-hidden="true" />}
           </FridgeButton>
         </ActionRow>
+        {/* 화면 읽기 프로그램에는 도감 화면이 따로 알리므로 보이는 글만 둔다. */}
+        {fridgeAddedTo && <ActionNote aria-hidden="true">{storageLabel[fridgeAddedTo]}에 넣었어요</ActionNote>}
         {addStatus === "error" && <ActionError role="alert">담지 못했어요. 다시 눌러 주세요.</ActionError>}
         {favoriteStatus === "error" && (
           <ActionError role="alert">즐겨찾기를 바꾸지 못했어요. 다시 눌러 주세요.</ActionError>
@@ -368,6 +374,14 @@ const FridgeButton = styled.button<{ $added: boolean }>`
     width: 32px;
     height: 32px;
   }
+`;
+
+const ActionNote = styled.p`
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.4;
+  color: var(--text-muted);
+  word-break: keep-all;
 `;
 
 const ActionError = styled.p`

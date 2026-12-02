@@ -92,8 +92,8 @@ export function removeCatalogFavorite(catalogId: number) {
   return request<CatalogIngredient>(`/api/ingredient-catalogs/${catalogId}/favorite`, { method: "DELETE" });
 }
 
-// 기본 재료에 올린 사진은 나에게만 보인다. 서버가 JPG·PNG인지 내용으로 확인하고 긴 변 256px PNG로 다시 만든다.
-// 바꿀 때마다 주소가 바뀐다. 바뀐 재료를 돌려준다.
+// 내가 추가한 재료와 기본 재료 모두 올릴 수 있다. 기본 재료의 사진은 사용자마다 따로 저장돼 나에게만 보인다.
+// 서버가 JPG·PNG인지 내용으로 확인하고 긴 변 256px PNG로 다시 만든다. 바꿀 때마다 주소가 바뀐다. 바뀐 재료를 돌려준다.
 // 실패: INVALID_INGREDIENT_IMAGE(400), CATALOG_NOT_FOUND(404), INGREDIENT_IMAGE_TOO_LARGE(413)
 export function changeCatalogImage(catalogId: number, image: File) {
   const body = new FormData();

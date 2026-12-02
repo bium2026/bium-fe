@@ -1,6 +1,6 @@
 /*
  * 피드 옆의 내 냉장고 카드다. 지금 보고 있는 냉장고를 피드에 공개하거나 숨기고,
- * 공개 여부와 상관없이 그 냉장고가 피드에 어떻게 보이는지(재료 수, 좋아요 수, 냉장고 칸) 늘 보여 준다.
+ * 공개 여부와 상관없이 그 냉장고의 재료 수, 좋아요 수, 3일 안에 먹어야 할 재료 수를 늘 보여 준다.
  * 공개하면 다른 사용자가 재료와 주인 닉네임을 볼 수 있어서, 냉장고 주인만 공개 여부를 바꿀 수 있다.
  */
 import { useEffect, useId, useState } from "react";
@@ -11,7 +11,6 @@ import { ApiError } from "../../api/client";
 import { getFeedFridge, type FeedFridge } from "../../api/feed";
 import { changeFridgeVisibility, type Fridge } from "../../api/fridge";
 import { pickFridge, useFridgeStore } from "../../store/fridgeStore";
-import FridgeShelves from "./FridgeShelves";
 import { getFeedErrorMessage } from "./feedFormat";
 import { OutlineButton, Skeleton } from "./feedStyles";
 import { playSound } from "../../sound/soundEffects";
@@ -35,7 +34,7 @@ function MyFridgeCard({ onChange }: MyFridgeCardProps) {
 
   // 냉장고 목록은 헤더가 불러온다. 목록을 받기 전·받지 못했을 때·속한 냉장고가 없을 때도 이유를 알려 준다.
   if (list.status !== "success") {
-    if (list.status !== "error") return <Skeleton aria-hidden="true" $height={240} />;
+    if (list.status !== "error") return <Skeleton aria-hidden="true" $height={200} />;
     return (
       <Card aria-labelledby={titleId}>
         <Title id={titleId}>내 냉장고</Title>
@@ -90,11 +89,8 @@ function MyFridgeCard({ onChange }: MyFridgeCardProps) {
     }
   };
 
-  const description = !isOwner
-    ? "냉장고 주인만 공개 여부를 바꿀 수 있어요."
-    : fridge.isPublic
-      ? "재료와 주인 닉네임이 다른 사람에게 보여요."
-      : "공개하면 다른 사람이 재료를 구경하고 좋아요를 누를 수 있어요.";
+  // 주인이 아니면 스위치가 왜 안 눌리는지만 한 줄로 알린다.
+  const description = isOwner ? null : "냉장고 주인만 공개 여부를 바꿀 수 있어요.";
 
   return (
     <Card aria-labelledby={titleId}>
@@ -116,14 +112,14 @@ function MyFridgeCard({ onChange }: MyFridgeCardProps) {
           role="switch"
           aria-checked={fridge.isPublic}
           aria-disabled={isDisabled}
-          aria-describedby={descriptionId}
+          aria-describedby={description ? descriptionId : undefined}
           onClick={handleToggle}
           $on={fridge.isPublic}
         >
           {isSaving ? "바꾸는 중" : "피드에 공개"}
           <span aria-hidden="true" className="track" />
         </Switch>
-        <p id={descriptionId}>{description}</p>
+        {description && <p id={descriptionId}>{description}</p>}
       </Controls>
       {message && (
         <Feedback role={message.error ? "alert" : "status"} $error={message.error}>
@@ -171,7 +167,7 @@ function MyFridgePreview({ fridge, onFridgeRetry }: { fridge: Fridge; onFridgeRe
     };
   }, [fridge.id, attempt]);
 
-  if (preview.status === "loading") return <Skeleton aria-hidden="true" $height={200} />;
+  if (preview.status === "loading") return <Skeleton aria-hidden="true" $height={72} />;
 
   if (preview.status === "error") {
     return (
@@ -195,23 +191,20 @@ function MyFridgePreview({ fridge, onFridgeRetry }: { fridge: Fridge; onFridgeRe
 
   const summary = preview.fridge;
   return (
-    <>
-      <Stats>
-        <div>
-          <dt>재료</dt>
-          <dd>{summary.itemCount}</dd>
-        </div>
-        <div>
-          <dt>좋아요</dt>
-          <dd>{summary.likeCount}</dd>
-        </div>
-        <div>
-          <dt>3일 안에</dt>
-          <dd className={summary.expiringCount > 0 ? "danger" : undefined}>{summary.expiringCount}</dd>
-        </div>
-      </Stats>
-      <FridgeShelves storages={summary.storages} label={summary.name} compact />
-    </>
+    <Stats>
+      <div>
+        <dt>재료</dt>
+        <dd>{summary.itemCount}</dd>
+      </div>
+      <div>
+        <dt>좋아요</dt>
+        <dd>{summary.likeCount}</dd>
+      </div>
+      <div>
+        <dt>3일 안에</dt>
+        <dd className={summary.expiringCount > 0 ? "danger" : undefined}>{summary.expiringCount}</dd>
+      </div>
+    </Stats>
   );
 }
 
