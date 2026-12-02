@@ -12,6 +12,7 @@ import { Check, CheckCircle2, ChevronLeft, Lightbulb, ShoppingCart, Undo2 } from
 import { Link, useParams } from "react-router";
 import { ApiError } from "../../api/client";
 import { undoCooking } from "../../api/cooking";
+import { getMyCatalog } from "../../api/ingredientCatalog";
 import { getRecipe, type Recipe, type RecipeIngredient } from "../../api/recipe";
 import { useRecipeStore } from "../../store/recipeStore";
 import Chip, { type ChipTone } from "../Common/Chip";
@@ -110,7 +111,24 @@ function RecipeDetailPage() {
   // 그래서 지금 냉장고를 읽는 요리 재료 후보로 "냉장고 보유" 표시를 맞춘다.
   const [holdings, setHoldings] = useState<Holdings | null>(null);
   const holdingsRequestRef = useRef(0);
+  // 냉장고에 없는 재료는 이름이 같은 도감 재료의 이모지를 보여 준다. 받지 못하면 기본 이모지로 둔다.
+  const [catalogEmoji, setCatalogEmoji] = useState<Map<string, string> | null>(null);
   const requestKey = `${recipeId}-${attempt}`;
+
+  useEffect(() => {
+    let ignore = false;
+    getMyCatalog().then(
+      (catalog) => {
+        if (!ignore) setCatalogEmoji(new Map(catalog.map((item) => [item.name, item.emoji])));
+      },
+      () => {
+        // 도감을 못 받으면 냉장고 재료 이모지와 기본 이모지만 쓴다.
+      },
+    );
+    return () => {
+      ignore = true;
+    };
+  }, []);
 
   useEffect(() => {
     if (recipeId === null) return;
@@ -222,7 +240,9 @@ function RecipeDetailPage() {
   const { recipe } = view;
   const owned = holdings?.recipeId === recipe.id ? holdings.owned : null;
   const expiresAt = holdings?.recipeId === recipe.id ? holdings.expiresAt : null;
-  const ingredientEmoji = holdings?.recipeId === recipe.id ? holdings.emoji : null;
+  const fridgeEmoji = holdings?.recipeId === recipe.id ? holdings.emoji : null;
+  // 냉장고 재료 이모지(내가 바꾼 아이콘)를 도감 이모지보다 먼저 쓴다.
+  const ingredientEmoji = new Map([...(catalogEmoji ?? []), ...(fridgeEmoji ?? [])]);
   // 있는 재료·없는 재료를 지금 냉장고 기준으로 맞춘다. 요리로 다 쓴 재료는 없는 재료로, 만든 뒤에 산 재료는 있는 재료로 바뀐다.
   // 기본 양념이나 후보 응답에 없는 재료, 후보를 못 받았을 때는 레시피의 source를 그대로 쓴다.
   const shownIngredients = recipe.ingredients.map((item): RecipeIngredient => {
@@ -432,13 +452,16 @@ type IngredientTone = "fridge" | "other" | "missing";
 type IngredientGroupProps = {
   title: string;
   ingredients: RecipeIngredient[];
-  // 재료 이름별 냉장고 재료 이모지. 없으면 이름 첫 글자를 보여 준다.
-  emoji: Map<string, string> | null;
+  // 재료 이름별 냉장고·도감 재료 이모지. 없으면 기본 재료 이모지를 보여 준다.
+  emoji: Map<string, string>;
   // fridge: 있는 재료(파스텔 칸), other: 있는지 모르는 재료(회색 칸), missing: 없는 재료(점선 칸)
   tone: IngredientTone;
   // 줄 오른쪽 끝에 붙일 표시 (유통기한 등)
   renderEnd?: (item: RecipeIngredient) => ReactNode;
 };
+
+// 냉장고와 도감 어디에도 없는 재료에 쓰는 이모지
+const DEFAULT_INGREDIENT_EMOJI = "🥄";
 
 function IngredientGroup({ title, ingredients, emoji, tone, renderEnd }: IngredientGroupProps) {
   const titleId = useId();
@@ -451,14 +474,14 @@ function IngredientGroup({ title, ingredients, emoji, tone, renderEnd }: Ingredi
         {ingredients.map((item, index) => (
           <li key={`${index}-${item.name}`}>
             <Initial aria-hidden="true" $tone={tone}>
-              {emoji?.get(item.name) ?? item.name.slice(0, 1)}
+              {emoji.get(item.name) ?? DEFAULT_INGREDIENT_EMOJI}
             </Initial>
             <IngredientText $missing={tone === "missing"}>
               <strong>{item.name}</strong>
               {item.amount && <span>{item.amount}</span>}
             </IngredientText>
             <IngredientEnd>
-              {!item.required && <Badge size="sm">선택</Badge>}
+              {!item.required && <OptionalText>선택 재료</OptionalText>}
               {renderEnd?.(item)}
             </IngredientEnd>
           </li>
@@ -600,6 +623,14 @@ const Title = styled.h1`
 
 const Badge = styled(Chip)`
   flex: none;
+`;
+
+const OptionalText = styled.span`
+  flex: none;
+  color: var(--text-muted);
+  font-size: 13px;
+  font-weight: 500;
+  white-space: nowrap;
 `;
 
 const Summary = styled.p`
@@ -747,8 +778,7 @@ const Initial = styled.span<{ $tone: IngredientTone }>`
   color: var(--text-muted);
   display: grid;
   place-items: center;
-  font-size: ${(props) => (props.$tone === "missing" ? "14px" : "20px")};
-  font-weight: 700;
+  font-size: 20px;
   line-height: 1;
 `;
 
