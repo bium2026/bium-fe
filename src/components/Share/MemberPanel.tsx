@@ -7,6 +7,7 @@ import type { ReactNode } from "react";
 import styled from "@emotion/styled";
 import type { MemberRole } from "../../api/fridge";
 import type { FridgeMember } from "../../api/fridgeShare";
+import Chip from "../Common/Chip";
 import { Avatar, PanelTitle, RoleTag, SidePanel, getAvatarTone } from "./shareStyles";
 
 type MemberPanelProps = {
@@ -40,7 +41,7 @@ function MemberPanel({ members, invite }: MemberPanelProps) {
                 </Avatar>
                 <Name>
                   <span>{member.nickname}</span>
-                  {member.isMe && <MeTag>나</MeTag>}
+                  {member.isMe && <MeTag size="sm">나</MeTag>}
                   <RoleTag size="sm" $owner={member.role === "OWNER"}>{roleLabel[member.role]}</RoleTag>
                 </Name>
               </Row>
@@ -90,9 +91,7 @@ const Name = styled.p`
   }
 `;
 
-const MeTag = styled.span`
+// 닉네임과 붙어 이름처럼 읽히지 않게 작은 테두리 칩으로 둔다.
+const MeTag = styled(Chip)`
   flex: none;
-  color: var(--text-subtle);
-  font-size: 13px;
-  font-weight: 500;
 `;
