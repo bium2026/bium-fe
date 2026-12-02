@@ -119,11 +119,13 @@ function IngredientItem({
 
 export default IngredientItem;
 
-const badgeBackground: Record<Freshness, string> = {
+// 배지는 공용 칩(Common/Chip)처럼 테두리만 두고 글자색으로 신선도를 보여 준다.
+// 상태 색에 글자색을 섞어 두 테마 모두 4.5:1을 넘긴다. 지난 재료는 테두리까지 본문 색으로 진하게 둔다.
+const badgeColor: Record<Freshness, string> = {
   expired: "var(--text)",
-  urgent: "var(--block-coral)",
-  soon: "var(--block-cream)",
-  safe: "var(--block-mint)",
+  urgent: "color-mix(in srgb, var(--danger) 70%, var(--text))",
+  soon: "color-mix(in srgb, var(--warning) 70%, var(--text))",
+  safe: "color-mix(in srgb, var(--success) 70%, var(--text))",
 };
 
 type StyleProps = {
@@ -352,10 +354,11 @@ const Badge = styled.span<MotionProps>`
         right: 5px;
       `
       : ""}
+  border: 1px solid ${(props) => (props.$freshness === "expired" ? "var(--text)" : "var(--border)")};
   border-radius: 999px;
-  background: ${(props) => badgeBackground[props.$freshness]};
-  color: ${(props) => (props.$freshness === "expired" ? "var(--surface)" : "var(--text)")};
-  padding: 2px 6px;
+  background: var(--surface);
+  color: ${(props) => badgeColor[props.$freshness]};
+  padding: 1px 6px;
   font-size: 11px;
   font-weight: 700;
   line-height: 1.2;
@@ -363,7 +366,7 @@ const Badge = styled.span<MotionProps>`
   ${getBadgeAnimation}
 
   @media (max-width: 760px) {
-    padding: 1px 5px;
+    padding: 0 5px;
     font-size: 10px;
   }
 `;
@@ -372,7 +375,7 @@ const ScreenReaderText = styled.span`
   ${screenReaderOnly}
 `;
 
-// 막대는 얇아서 배지의 옅은 파스텔 대신 진한 색을 쓴다. 지난 재료는 막대를 그리지 않는다.
+// 막대는 얇아서 섞지 않은 상태 색을 그대로 쓴다. 지난 재료는 막대를 그리지 않는다.
 const barColor: Record<Freshness, string> = {
   expired: "var(--text)",
   urgent: "var(--accent-magenta)",
