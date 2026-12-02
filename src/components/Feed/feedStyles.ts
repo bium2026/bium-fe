@@ -1,5 +1,5 @@
 /*
- * 냉장고 피드 화면들이 함께 쓰는 페이지 틀, 상태 안내, 버튼 스타일이다.
+ * 냉장고 피드 화면들이 함께 쓰는 페이지 틀, 버튼 스타일이다.
  */
 import { keyframes } from "@emotion/react";
 import styled from "@emotion/styled";
@@ -35,40 +35,16 @@ export const Panel = styled.section`
   }
 `;
 
-// 불러오기 실패·빈 목록 안내. 회색 상자 없이 글자와 행동 버튼만 가운데에 둔다.
-export const StatusBox = styled.div`
-  padding: 48px 0;
-  display: grid;
-  justify-items: center;
-  gap: 8px;
-  text-align: center;
-
-  strong {
-    font-size: 16px;
-    font-weight: 600;
-    color: var(--text);
-  }
-
-  p {
-    max-width: 540px;
-    font-size: 14px;
-    line-height: 1.5;
-    color: var(--text-muted);
-  }
-
-  button,
-  a {
-    margin-top: 8px;
-  }
-`;
 
 const shimmer = keyframes`
   from { background-position: 100% 0; }
   to { background-position: -100% 0; }
 `;
 
-export const Skeleton = styled.div<{ $height?: number }>`
+// $hidden: 첫 로딩 1초 동안은 자리만 차지하고 그리지 않는다.
+export const Skeleton = styled.div<{ $height?: number; $hidden?: boolean }>`
   height: ${(props) => props.$height ?? 260}px;
+  visibility: ${(props) => (props.$hidden ? "hidden" : "visible")};
   border-radius: 16px;
   background: linear-gradient(90deg, var(--surface-soft) 25%, var(--border-soft) 50%, var(--surface-soft) 75%);
   background-size: 200% 100%;

@@ -20,6 +20,8 @@ type FridgeBoardProps = {
   zone: ZoneMeta;
   contents: ZoneIngredients;
   loading: boolean;
+  // 첫 로딩이 1초를 넘겼을 때만 스켈레톤을 그린다. 그 전에는 자리만 비워 둔다.
+  showSkeleton: boolean;
   // 옮기기 요청을 기다리는 동안에는 다시 끌지 못하게 막는다.
   dragDisabled: boolean;
   // 끌고 있는 재료가 놓일 칸. 그 칸을 강조해서 어디에 놓일지 보여 준다.
@@ -39,6 +41,7 @@ function FridgeBoard({
   zone,
   contents,
   loading,
+  showSkeleton,
   dragDisabled,
   highlightedSection,
   onSelectIngredient,
@@ -56,6 +59,7 @@ function FridgeBoard({
         side="left"
         items={contents.leftDoor}
         loading={loading}
+        showSkeleton={showSkeleton}
         dragDisabled={dragDisabled}
         highlighted={highlightedSection === "leftDoor"}
         onSelectIngredient={onSelectIngredient}
@@ -78,7 +82,7 @@ function FridgeBoard({
                   {loading
                     ? Array.from({ length: SHELF_SKELETON_COUNT }, (_, index) => (
                         <li key={index} aria-hidden="true">
-                          <Skeleton />
+                          <Skeleton $hidden={!showSkeleton} />
                         </li>
                       ))
                     : contents.shelf.map((ingredient) => (
@@ -102,6 +106,7 @@ function FridgeBoard({
         side="right"
         items={contents.rightDoor}
         loading={loading}
+        showSkeleton={showSkeleton}
         dragDisabled={dragDisabled}
         highlighted={highlightedSection === "rightDoor"}
         onSelectIngredient={onSelectIngredient}
@@ -143,12 +148,13 @@ type DoorProps = {
   side: DoorSide;
   items: FridgeIngredient[];
   loading: boolean;
+  showSkeleton: boolean;
   dragDisabled: boolean;
   highlighted: boolean;
   onSelectIngredient: (ingredient: FridgeIngredient) => void;
 };
 
-function Door({ side, items, loading, dragDisabled, highlighted, onSelectIngredient }: DoorProps) {
+function Door({ side, items, loading, showSkeleton, dragDisabled, highlighted, onSelectIngredient }: DoorProps) {
   const sectionId: SectionId = side === "left" ? "leftDoor" : "rightDoor";
   const { setNodeRef } = useDroppable({ id: sectionDropId(sectionId), disabled: loading });
   const emptySlotCount = Math.max(DOOR_SLOT_COUNT - items.length, 0);
@@ -176,7 +182,7 @@ function Door({ side, items, loading, dragDisabled, highlighted, onSelectIngredi
             {loading
               ? Array.from({ length: DOOR_SLOT_COUNT }, (_, index) => (
                   <li key={index} aria-hidden="true">
-                    <Skeleton />
+                    <Skeleton $hidden={!showSkeleton} />
                   </li>
                 ))
               : items.map((ingredient) => (
@@ -623,8 +629,9 @@ const ShelfList = styled.ul`
   }
 `;
 
-const Skeleton = styled.div`
+const Skeleton = styled.div<{ $hidden: boolean }>`
   height: 100%;
+  visibility: ${(props) => (props.$hidden ? "hidden" : "visible")};
   border-radius: 14px;
   background: linear-gradient(
     90deg,

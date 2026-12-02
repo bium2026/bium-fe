@@ -12,11 +12,13 @@ import { Link, useParams } from "react-router";
 import { ApiError } from "../../api/client";
 import { getFeedFridge, type FeedFridge, type FeedReaction } from "../../api/feed";
 import type { FridgeContentsResponse } from "../../api/fridge";
+import EmptyState from "../Common/EmptyState";
+import useDelayedFlag, { SKELETON_DELAY_MS } from "../Common/useDelayedFlag";
 import FeedComments from "./FeedComments";
 import FeedFridgeBoard from "./FeedFridgeBoard";
 import FeedReactions from "./FeedReactions";
 import { getAvatarText, getFeedErrorMessage } from "./feedFormat";
-import { Avatar, MineBadge, OutlineButton, PageTitle, ScreenReaderText, Skeleton, StatusBox, Wrapper } from "./feedStyles";
+import { Avatar, MineBadge, PageTitle, ScreenReaderText, Skeleton, Wrapper } from "./feedStyles";
 
 type DetailState =
   | { status: "loading" }
@@ -61,6 +63,7 @@ function FeedFridgePage() {
   // 주소의 냉장고가 바뀌면 이전 냉장고의 결과를 보여 주지 않고 다시 불러오는 중으로 둔다.
   const state: DetailState =
     fridgeId === null ? { status: "notFound" } : result?.fridgeId === fridgeId ? result.state : { status: "loading" };
+  const showSkeleton = useDelayedFlag(state.status === "loading", SKELETON_DELAY_MS);
 
   const handleRetry = () => {
     setResult(null);
@@ -102,8 +105,8 @@ function FeedFridgePage() {
       <DetailWrapper aria-busy="true">
         {backLink}
         <ScreenReaderText role="status">냉장고를 불러오는 중이에요.</ScreenReaderText>
-        <Skeleton aria-hidden="true" $height={160} />
-        <Skeleton aria-hidden="true" $height={320} />
+        <Skeleton aria-hidden="true" $height={160} $hidden={!showSkeleton} />
+        <Skeleton aria-hidden="true" $height={320} $hidden={!showSkeleton} />
       </DetailWrapper>
     );
   }
@@ -112,10 +115,12 @@ function FeedFridgePage() {
     return (
       <DetailWrapper>
         {backLink}
-        <StatusBox role="alert">
-          <strong>냉장고를 찾을 수 없어요.</strong>
-          <p>주인이 피드 공개를 멈췄거나 없는 냉장고예요. 피드에서 다른 냉장고를 골라 주세요.</p>
-        </StatusBox>
+        <EmptyState
+          kind="error"
+          icon={EyeOff}
+          title="냉장고를 찾을 수 없어요."
+          description="주인이 피드 공개를 멈췄거나 없는 냉장고예요. 피드에서 다른 냉장고를 골라 주세요."
+        />
       </DetailWrapper>
     );
   }
@@ -124,13 +129,12 @@ function FeedFridgePage() {
     return (
       <DetailWrapper>
         {backLink}
-        <StatusBox role="alert">
-          <strong>냉장고를 불러오지 못했어요.</strong>
-          <p>{state.message}</p>
-          <OutlineButton type="button" onClick={handleRetry}>
-            다시 시도
-          </OutlineButton>
-        </StatusBox>
+        <EmptyState
+          kind="error"
+          title="냉장고를 불러오지 못했어요."
+          description={state.message}
+          action={{ label: "다시 시도", onClick: handleRetry }}
+        />
       </DetailWrapper>
     );
   }

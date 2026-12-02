@@ -15,6 +15,7 @@ import {
   updateFeedComment,
   type FeedComment,
 } from "../../api/feed";
+import useDelayedFlag, { SKELETON_DELAY_MS } from "../Common/useDelayedFlag";
 import { formatActivityTime } from "../Share/shareFormat";
 import { getFeedErrorMessage } from "./feedFormat";
 import { Avatar, MineBadge, OutlineButton, ScreenReaderText, Skeleton } from "./feedStyles";
@@ -48,6 +49,7 @@ function FeedComments({ fridgeId, count, canWrite, onCountChange }: FeedComments
   const [attempt, setAttempt] = useState(0);
   const [isLoadingMore, setIsLoadingMore] = useState(false);
   const [moreError, setMoreError] = useState("");
+  const showSkeleton = useDelayedFlag(list.status === "loading", SKELETON_DELAY_MS);
 
   const [content, setContent] = useState("");
   const [dishName, setDishName] = useState("");
@@ -310,7 +312,7 @@ function FeedComments({ fridgeId, count, canWrite, onCountChange }: FeedComments
       {list.status === "loading" && (
         <div aria-busy="true">
           <ScreenReaderText role="status">코멘트를 불러오는 중이에요.</ScreenReaderText>
-          <Skeleton aria-hidden="true" $height={72} />
+          <Skeleton aria-hidden="true" $height={72} $hidden={!showSkeleton} />
         </div>
       )}
 
