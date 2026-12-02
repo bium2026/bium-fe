@@ -50,16 +50,18 @@ export function formatActivityTime(value: string, now = Date.now()) {
   return `${date.getMonth() + 1}월 ${date.getDate()}일`;
 }
 
+const WEEKDAYS = ["일", "월", "화", "수", "목", "금", "토"];
+
 // 활동 기록을 날짜별로 묶을 때 쓰는 제목이다. 서머타임이 있는 기기에서도 하루 차이가 맞도록 반올림한다.
-export function getActivityDayLabel(value: string, now = Date.now()) {
+export function getActivityDay(value: string, now = Date.now()) {
   const date = new Date(value);
   const today = new Date(now);
   const startOfDay = (target: Date) => new Date(target.getFullYear(), target.getMonth(), target.getDate()).getTime();
   const days = Math.round((startOfDay(today) - startOfDay(date)) / (24 * 60 * 60 * 1000));
-  if (days <= 0) return "오늘";
-  if (days === 1) return "어제";
-  const monthDay = `${date.getMonth() + 1}월 ${date.getDate()}일`;
-  return date.getFullYear() === today.getFullYear() ? monthDay : `${date.getFullYear()}년 ${monthDay}`;
+  const year = date.getFullYear() === today.getFullYear() ? "" : `${date.getFullYear()}년 `;
+  const dateText = `${year}${date.getMonth() + 1}월 ${date.getDate()}일 ${WEEKDAYS[date.getDay()]}요일`;
+  const prefix = days <= 0 ? "오늘 · " : days === 1 ? "어제 · " : "";
+  return { title: `${prefix}${dateText}`, isToday: days <= 0 };
 }
 
 // 날짜 제목 아래 지난 기록은 그날 몇 시였는지만 보여 준다.

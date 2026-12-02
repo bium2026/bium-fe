@@ -1,31 +1,29 @@
 /*
  * 냉장고 공유 화면이다.
- * 지금 보고 있는 냉장고에 초대 코드로 다른 사람을 부르고, 멤버와 활동 기록을 본다.
+ * 지금 보고 있는 냉장고에 초대 코드로 다른 사람을 부르고, 멤버를 본다. 활동 기록은 따로 연 화면(/share/activity)에서 본다.
  * 받은 코드로 다른 냉장고에 참여하는 칸도 함께 두며, 헤더의 '초대 코드로 참여'와 같은 API를 쓴다.
- * 냉장고 이름과 내 역할은 헤더에서 고른 냉장고를 따르고, 초대 코드·멤버·활동 기록은 그 냉장고 기준으로 서버에서 불러온다.
+ * 냉장고 이름과 내 역할은 헤더에서 고른 냉장고를 따르고, 초대 코드·멤버는 그 냉장고 기준으로 서버에서 불러온다.
  * 주인은 이름 옆 연필 버튼으로 냉장고 이름을 바꾼다. 서버에 반영된 뒤 헤더 목록의 이름도 함께 바뀐다.
  */
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 import { keyframes } from "@emotion/react";
 import styled from "@emotion/styled";
 import { Pencil } from "lucide-react";
 import { useNavigate } from "react-router";
 import { ApiError } from "../../api/client";
-import { undoCooking } from "../../api/cooking";
 import { renameFridge } from "../../api/fridge";
 import type { Fridge, MemberRole } from "../../api/fridge";
 import {
   createInvite,
   getActiveInvite,
-  getActivities,
   getFridgeMembers,
   leaveFridge,
   removeFridgeMember,
   transferFridgeOwner,
 } from "../../api/fridgeShare";
-import type { Activity, ActivityPage, FridgeMember, InviteCode } from "../../api/fridgeShare";
+import type { FridgeMember, InviteCode } from "../../api/fridgeShare";
 import { pickFridge, useFridgeStore } from "../../store/fridgeStore";
-import ActivityPanel from "./ActivityPanel";
+import ActivityLink from "./ActivityLink";
 import FridgeNameModal from "./FridgeNameModal";
 import InvitePanel from "./InvitePanel";
 import JoinCodePanel from "./JoinCodePanel";
@@ -37,9 +35,6 @@ type ShareData = {
   // 주인이 아니거나 지금 쓸 수 있는 코드가 없으면 null
   invite: InviteCode | null;
   members: FridgeMember[];
-  activities: Activity[];
-  // 더 오래된 활동 기록을 받을 cursor. 다 받았으면 null
-  activityCursor: number | null;
 };
 
 type ShareState =
@@ -49,27 +44,11 @@ type ShareState =
 
 // 초대 코드는 주인만 볼 수 있어서 멤버일 때는 부르지 않는다.
 async function getShareData(fridgeId: number, myRole: MemberRole): Promise<ShareData> {
-  const [invite, members, activityPage] = await Promise.all([
+  const [invite, members] = await Promise.all([
     myRole === "OWNER" ? getActiveInvite(fridgeId) : null,
     getFridgeMembers(fridgeId),
-    getActivities(fridgeId),
   ]);
-  return { invite, members, activities: activityPage.activities, activityCursor: activityPage.nextCursor };
-}
-
-// 다시 받은 첫 페이지로 앞쪽 기록을 바꾸고, 더 보기로 받아 둔 기록은 첫 페이지 마지막 기록 다음부터 그대로 둔다.
-// 그 기록을 지금 목록에서 찾지 못하면(그사이 기록이 한 페이지보다 많이 쌓임) 사이가 비지 않게 첫 페이지만 남긴다.
-function mergeFirstActivityPage(prev: ShareData, page: ActivityPage): ShareData {
-  const last = page.activities.at(-1);
-  const index = last ? prev.activities.findIndex((activity) => activity.id === last.id) : -1;
-  if (page.nextCursor === null || index === -1) {
-    return { ...prev, activities: page.activities, activityCursor: page.nextCursor };
-  }
-  return {
-    ...prev,
-    activities: [...page.activities, ...prev.activities.slice(index + 1)],
-    activityCursor: prev.activityCursor,
-  };
+  return { invite, members };
 }
 
 function SharePage() {
@@ -122,7 +101,6 @@ function SharePage() {
       {list.status === "error" && (
         <StatusPanel role="alert">
           <strong>공유 정보를 불러오지 못했어요.</strong>
-          <p>잠시 후 다시 시도해 주세요. 문제가 계속되면 새로고침해 주세요.</p>
           {/* 냉장고 목록부터 다시 불러온다. 목록을 받으면 이 화면이 그 냉장고의 공유 정보를 불러온다. */}
           <OutlineButton type="button" onClick={() => loadFridges()}>
             다시 시도
@@ -136,7 +114,6 @@ function SharePage() {
         <Columns>
           <StatusPanel>
             <strong>아직 속한 냉장고가 없어요.</strong>
-            <p>냉장고 화면에서 새 냉장고를 만들거나, 받은 초대 코드를 넣어 그 냉장고를 함께 쓸 수 있어요.</p>
           </StatusPanel>
           <Side aria-label="냉장고 참여">
             <JoinCodePanel />
@@ -146,7 +123,7 @@ function SharePage() {
 
       {transferNotice && currentFridge?.id === transferNotice.fridgeId && !isOwner && (
         <Feedback role="status">
-          {transferNotice.nickname} 님에게 주인을 넘겼어요. 이제 멤버로 함께 쓰고, 원하면 냉장고에서 나갈 수도 있어요.
+          {transferNotice.nickname} 님에게 주인을 넘겼어요.
         </Feedback>
       )}
 
@@ -178,10 +155,13 @@ export default SharePage;
 function ShareSkeleton() {
   return (
     <Columns aria-busy="true">
-      <Skeleton aria-hidden="true" $height={480} />
+      <Main aria-hidden="true">
+        <Skeleton $height={70} />
+        <Skeleton $height={260} />
+      </Main>
       <Side aria-hidden="true">
         <Skeleton $height={260} />
-        <Skeleton $height={220} />
+        <Skeleton $height={160} />
       </Side>
       <ScreenReaderText role="status">공유 정보를 불러오는 중이에요.</ScreenReaderText>
     </Columns>
@@ -216,7 +196,7 @@ function ShareContent({ fridge, onTransferred }: ShareContentProps) {
         setShare({
           status: "error",
           code: error instanceof ApiError ? error.code : "UNKNOWN_ERROR",
-          message: getShareErrorMessage(error, "잠시 후 다시 시도해 주세요. 문제가 계속되면 새로고침해 주세요."),
+          message: getShareErrorMessage(error, "잠시 후 다시 시도해 주세요."),
         });
       },
     );
@@ -235,30 +215,8 @@ function ShareContent({ fridge, onTransferred }: ShareContentProps) {
     setLoadAttempt((prev) => prev + 1);
   };
 
-  // 내보내기·되돌리기를 이어서 하면 활동 기록 요청이 겹친다.
-  // 먼저 보낸 요청이 늦게 와서 새 기록을 덮지 않게 마지막 요청의 응답만 반영하고, 못 받으면 지금 기록을 그대로 둔다.
-  const activitiesRequestRef = useRef(0);
-  const refreshActivities = () => {
-    const requestId = ++activitiesRequestRef.current;
-    getActivities(fridgeId).then(
-      (page) => {
-        if (requestId === activitiesRequestRef.current) updateData((prev) => mergeFirstActivityPage(prev, page));
-      },
-      () => undefined,
-    );
-  };
-
-  // 실패하면 활동 기록이 오류를 보여 주도록 그대로 던진다.
-  const handleLoadMoreActivities = async () => {
-    if (share.status !== "success" || share.data.activityCursor === null) return;
-    const cursor = share.data.activityCursor;
-    const page = await getActivities(fridgeId, cursor);
-    updateData((prev) => {
-      // 기다리는 사이 기록을 다시 받아 이어 붙일 자리가 바뀌었으면 받은 페이지를 버린다. 버튼은 바뀐 자리부터 다시 받는다.
-      if (prev.activityCursor !== cursor) return prev;
-      return { ...prev, activities: [...prev.activities, ...page.activities], activityCursor: page.nextCursor };
-    });
-  };
+  // 멤버를 내보내면 서버가 내보낸 기록을 남기므로 활동 기록 미리 보기를 다시 받는다.
+  const [activityRefreshKey, setActivityRefreshKey] = useState(0);
 
   // 아래 요청들은 서버에 반영된 뒤에 화면을 바꾼다. 실패하면 화면은 그대로 두고, 각 영역이 오류를 보여 주도록 그대로 던진다.
   const handleCreateInvite = async () => {
@@ -280,8 +238,7 @@ function ShareContent({ fridge, onTransferred }: ShareContentProps) {
       if (!(error instanceof ApiError && error.code === "FRIDGE_MEMBER_NOT_FOUND")) throw error;
     }
     updateData((prev) => ({ ...prev, members: prev.members.filter((item) => item.userId !== member.userId) }));
-    // 내보내면 서버가 내보낸 기록을 남기므로 활동 기록을 다시 받는다.
-    refreshActivities();
+    setActivityRefreshKey((prev) => prev + 1);
   };
 
   // 넘기면 내 역할이 멤버로 바뀌어 이 화면이 공유 정보를 처음부터 다시 불러온다(멤버 목록·넘긴 기록 포함).
@@ -291,24 +248,6 @@ function ShareContent({ fridge, onTransferred }: ShareContentProps) {
     // 고른 냉장고가 없으면 헤더는 내가 주인인 냉장고를 보여 주므로, 주인이 아니게 돼도 지금 냉장고를 계속 보게 고른다.
     if (useFridgeStore.getState().selectedFridgeId === null) selectFridge(fridgeId);
     updateFridge({ ...fridge, role: "MEMBER" });
-  };
-
-  // 실패하면 활동 기록이 오류를 보여 주도록 그대로 던진다.
-  const handleUndoCooking = async (cookingLogId: number) => {
-    try {
-      await undoCooking(cookingLogId);
-    } catch (error) {
-      // 다른 멤버가 먼저 되돌렸으면 되돌리려던 결과와 같으므로 그대로 넘어간다.
-      if (!(error instanceof ApiError && error.code === "ALREADY_UNDONE")) throw error;
-    }
-    updateData((prev) => ({
-      ...prev,
-      activities: prev.activities.map((activity) =>
-        activity.cookingLogId === cookingLogId ? { ...activity, undone: true } : activity,
-      ),
-    }));
-    // 되돌리면 서버가 재료마다 되돌림 기록을 남기므로 다시 받는다.
-    refreshActivities();
   };
 
   // 나가면 이 냉장고를 더 볼 수 없으므로 내가 주인인 냉장고로 돌아가 냉장고 화면을 보여 준다.
@@ -352,13 +291,8 @@ function ShareContent({ fridge, onTransferred }: ShareContentProps) {
 
   return (
     <Columns>
-      <ActivityPanel
-        activities={share.data.activities}
-        hasMore={share.data.activityCursor !== null}
-        onLoadMore={handleLoadMoreActivities}
-        onUndoCooking={handleUndoCooking}
-      />
-      <Side aria-label="멤버와 초대">
+      <Main>
+        <ActivityLink fridgeId={fridgeId} refreshKey={activityRefreshKey} />
         <MemberPanel
           members={share.data.members}
           myRole={myRole}
@@ -366,6 +300,8 @@ function ShareContent({ fridge, onTransferred }: ShareContentProps) {
           onTransfer={handleTransfer}
           onLeave={handleLeave}
         />
+      </Main>
+      <Side aria-label="초대와 참여">
         <InvitePanel
           invite={share.data.invite}
           isRevoked={isInviteRevoked}
@@ -449,7 +385,7 @@ const RenameButton = styled.button`
   }
 `;
 
-// 넓은 화면에서는 왼쪽 활동 기록 옆에 340px 칸을 두고, 둘이 나란히 들어가지 않으면 오른쪽 칸을 아래로 내린다.
+// 넓은 화면에서는 왼쪽 활동 기록·멤버 옆에 340px 칸을 두고, 둘이 나란히 들어가지 않으면 오른쪽 칸을 아래로 내린다.
 const Columns = styled.div`
   display: flex;
   flex-wrap: wrap;
@@ -465,6 +401,12 @@ const Columns = styled.div`
   @media (max-width: 760px) {
     gap: 16px;
   }
+`;
+
+const Main = styled.div`
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 16px;
 `;
 
 const Side = styled.aside`
