@@ -353,7 +353,7 @@ function LibraryPage() {
                 ? `‘${query.trim()}’ 재료를 찾지 못했어요.`
                 : `${category !== "all" ? categoryLabel[category] : ""} 재료가 없어요.`
           }
-          action={{ label: "새 재료 추가", icon: Plus, onClick: () => setIsAddOpen(true) }}
+          action={{ label: "새 재료 추가하기", icon: Plus, onClick: () => setIsAddOpen(true) }}
         />
       );
     }
@@ -391,7 +391,7 @@ function LibraryPage() {
           {status === "success" && <Total>재료 {ingredients.length}개</Total>}
         </TitleGroup>
         <AddButton type="button" onClick={() => setIsAddOpen(true)} disabled={status !== "success"}>
-          <Plus size={18} aria-hidden="true" />새 재료 추가
+          <Plus size={18} aria-hidden="true" />새 재료 추가하기
         </AddButton>
       </TitleRow>
 

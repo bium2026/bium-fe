@@ -338,7 +338,7 @@ function SettingsForm({ saved, onSaved }: SettingsFormProps) {
               }}
             />
             <PrimaryButton type="submit" aria-disabled={!isEmailDirty || isSavingEmail}>
-              {isSavingEmail ? "저장하는 중" : "저장"}
+              {isSavingEmail ? "저장하는 중" : "저장하기"}
             </PrimaryButton>
           </EmailLine>
           {hasEmailError && (

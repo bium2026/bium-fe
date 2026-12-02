@@ -77,7 +77,7 @@ function LoginForm({ signedUpEmail }: LoginFormProps) {
         value={email}
         onChange={setEmail}
         autoComplete="username"
-        placeholder="이메일을 입력하세요"
+        placeholder="이메일을 입력해 주세요"
         maxLength={255}
       />
       <AuthField
@@ -86,7 +86,7 @@ function LoginForm({ signedUpEmail }: LoginFormProps) {
         value={password}
         onChange={setPassword}
         autoComplete="current-password"
-        placeholder="비밀번호를 입력하세요"
+        placeholder="비밀번호를 입력해 주세요"
         maxLength={20}
       />
     </AuthForm>

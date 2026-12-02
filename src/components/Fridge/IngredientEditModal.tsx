@@ -352,7 +352,7 @@ function IngredientEditForm({
             <p>{ingredient.name}을(를) 냉장고에서 삭제할까요?</p>
             <ConfirmButtons>
               <Button type="button" onClick={() => setIsConfirmingDelete(false)} disabled={isBusy}>
-                취소
+                닫기
               </Button>
               <Button type="button" $variant="primary" onClick={handleDelete} disabled={isBusy}>
                 {status === "deleting" ? "삭제하는 중..." : "삭제하기"}
@@ -369,7 +369,7 @@ function IngredientEditForm({
                 닫기
               </Button>
               <Button type="submit" $variant="primary" disabled={!canSave}>
-                {status === "saving" ? "저장하는 중..." : "저장"}
+                {status === "saving" ? "저장하는 중..." : "저장하기"}
               </Button>
             </ButtonRow>
           </Actions>

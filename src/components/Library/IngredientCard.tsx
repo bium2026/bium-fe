@@ -143,9 +143,9 @@ function IngredientCard({
             {isFridgeAdded && <span>넣음</span>}
           </FridgeButton>
         </ActionRow>
-        {addStatus === "error" && <ActionError role="alert">담지 못했어요. 다시 눌러 주세요.</ActionError>}
+        {addStatus === "error" && <ActionError role="alert">담지 못했어요. 다시 시도해 주세요.</ActionError>}
         {favoriteStatus === "error" && (
-          <ActionError role="alert">즐겨찾기를 바꾸지 못했어요. 다시 눌러 주세요.</ActionError>
+          <ActionError role="alert">즐겨찾기를 바꾸지 못했어요. 다시 시도해 주세요.</ActionError>
         )}
       </Actions>
     </Card>

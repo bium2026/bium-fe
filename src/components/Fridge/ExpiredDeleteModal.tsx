@@ -26,7 +26,7 @@ function getDeleteErrorMessage(error: unknown) {
   if (error instanceof ApiError) {
     if (error.code === NETWORK_ERROR || error.code === STALE_NOT_RELOADED) return error.message;
     if (error.code === "CONCURRENT_MODIFICATION" || error.code === "FRIDGE_ITEM_NOT_FOUND") {
-      return "다른 멤버가 먼저 바꾼 재료가 있어 목록을 다시 불러왔어요. 확인하고 다시 눌러 주세요.";
+      return "다른 멤버가 먼저 바꾼 재료가 있어 목록을 다시 불러왔어요. 확인하고 다시 시도해 주세요.";
     }
   }
   return "재료를 지우지 못했어요. 잠시 후 다시 시도해 주세요.";
@@ -81,10 +81,10 @@ function ExpiredDeleteModal({ open, items, onClose, onDelete }: ExpiredDeleteMod
         {error && <ModalError message={error} />}
         <ModalActions>
           <ModalButton type="button" disabled={isDeleting} onClick={handleClose}>
-            취소
+            닫기
           </ModalButton>
           <ModalButton type="button" $primary disabled={isDeleting || items.length === 0} onClick={handleDelete}>
-            {isDeleting ? "지우는 중" : "삭제"}
+            {isDeleting ? "삭제하는 중..." : "삭제하기"}
           </ModalButton>
         </ModalActions>
       </Content>
