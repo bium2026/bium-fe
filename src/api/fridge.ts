@@ -16,7 +16,7 @@ export type Fridge = {
   role: MemberRole;
   // 냉장고 피드에 공개했는지
   isPublic: boolean;
-  // 멤버들이 장을 보는 요일, 정하지 않았으면 null
+  // 멤버들이 장을 보는 요일, 정하지 않았으면 null. BE가 계속 주지만 FE에서는 쓰지 않는다.
   shoppingDay: DayOfWeek | null;
 };
 
@@ -75,11 +75,6 @@ export function renameFridge(fridgeId: number, name: string) {
 // 실패: FRIDGE_OWNER_ONLY(403), FRIDGE_NOT_FOUND(404, 멤버가 아닌 냉장고 포함)
 export function changeFridgeVisibility(fridgeId: number, isPublic: boolean) {
   return request<Fridge>(`/api/fridges/${fridgeId}/visibility`, { method: "PATCH", body: { isPublic } });
-}
-
-// 장보는 요일을 정하거나 null로 지운다. 멤버 누구나 할 수 있다. 실패: FRIDGE_NOT_FOUND(404)
-export function changeShoppingDay(fridgeId: number, shoppingDay: DayOfWeek | null) {
-  return request<Fridge>(`/api/fridges/${fridgeId}/shopping-day`, { method: "PATCH", body: { shoppingDay } });
 }
 
 // 실패: FRIDGE_NOT_FOUND(404, 멤버가 아닌 냉장고 포함)
