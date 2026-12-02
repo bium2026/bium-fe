@@ -1,8 +1,7 @@
 /*
  * 레시피의 조리 시간·난이도·인분(상세 화면에서는 칼로리까지)을 테두리 칩 한 줄로 보여 준다.
- * 상세 화면 머리와 추천 레시피 카드가 같이 쓴다. AI가 주지 않아 null인 값의 칩은 뺀다.
+ * 상세 화면 머리에서 쓴다. AI가 주지 않아 null인 값의 칩은 뺀다.
  */
-import type { ReactNode } from "react";
 import styled from "@emotion/styled";
 import Chip from "../Common/Chip";
 import { ChefHat, Clock3, Flame, Users } from "lucide-react";
@@ -12,14 +11,11 @@ import { formatCalories, formatCookTime, formatDifficulty, formatServings } from
 type RecipeMetaChipsProps = {
   recipe: Pick<Recipe, "cookTimeMinutes" | "difficulty" | "servings" | "caloriesKcal">;
   showCalories?: boolean;
-  // 칩 줄 맨 앞에 함께 둘 칩
-  children?: ReactNode;
 };
 
-function RecipeMetaChips({ recipe, showCalories = false, children }: RecipeMetaChipsProps) {
+function RecipeMetaChips({ recipe, showCalories = false }: RecipeMetaChipsProps) {
   return (
     <MetaLine>
-      {children}
       {recipe.cookTimeMinutes !== null && (
         <Chip>
           <Clock3 size={15} aria-hidden="true" />
@@ -41,7 +37,7 @@ function RecipeMetaChips({ recipe, showCalories = false, children }: RecipeMetaC
       {showCalories && recipe.caloriesKcal !== null && (
         <Chip>
           <Flame size={15} aria-hidden="true" />
-          1인분 {formatCalories(recipe.caloriesKcal)}
+          {formatCalories(recipe.caloriesKcal)}
         </Chip>
       )}
     </MetaLine>
