@@ -341,7 +341,7 @@ function FeedComments({ fridgeId, count, canWrite, onCountChange }: FeedComments
                   <Body>
                     <Meta>
                       <strong>{comment.authorNickname}</strong>
-                      {comment.mine && <MineBadge>나</MineBadge>}
+                      {comment.mine && <MineBadge size="sm">나</MineBadge>}
                       <time dateTime={comment.createdAt}>· {formatActivityTime(comment.createdAt)}</time>
                       <CommentActions>
                         {comment.mine && (
