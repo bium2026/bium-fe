@@ -1,5 +1,6 @@
 /*
  * 장보기 목록의 재료 목록(살 것 또는 산 것)이다. 묶음 제목과 담기 입력칸은 화면 쪽이 그린다.
+ * 살 것은 도감 종류(채소·육류·유제품·과일·기타)별로 작은 제목을 달아 묶을 수 있다. 빈 종류는 숨긴다.
  * 토스 체크리스트처럼 한 줄에 체크 원, 재료 이름과 부가 정보(레시피, 담은 날), 시세, 이름 고치기·빼기 버튼을 둔다.
  * 이름 고치기는 그 자리에서 입력칸으로 바꿔, 서버에 저장된 뒤에만 이름을 바꾼다.
  * 시세가 있는 살 것에는 KAMIS 소매가 시세와 1주 전과의 차이를 보여 준다. 산 것은 시세를 볼 일이 없어 숨긴다.
@@ -14,6 +15,8 @@ import { Link } from "react-router";
 import { ApiError, NETWORK_ERROR } from "../../api/client";
 import type { MarketPrice, ShoppingListItem } from "../../api/shoppingList";
 import { playSound } from "../../sound/soundEffects";
+import type { IngredientCategory } from "../../api/ingredientCatalog";
+import { categoryLabel, categoryOrder } from "../Library/libraryCategories";
 
 // 백엔드 검사(1~50자)와 같은 기준이다.
 const NAME_MAX_LENGTH = 50;
@@ -49,6 +52,11 @@ function getTrend({ price, weekAgoPrice }: MarketPrice) {
   return { direction: "same", Icon: null, short: "변동 없음", text: "1주 전과 같아요" } as const;
 }
 
+// 종류가 없거나(null, 아직 값을 주지 않는 서버) 모르는 값이면 기타로 묶는다.
+function getCategory(item: ShoppingListItem): IngredientCategory {
+  return categoryOrder.find((category) => category === item.category) ?? "ETC";
+}
+
 // 담은 날을 지역 날짜로 세어 "오늘 담음", "3일 전 담음"처럼 보여 준다. 읽을 수 없는 시각이면 비워 둔다.
 function getAddedText(createdAt: string) {
   const created = new Date(createdAt);
@@ -73,6 +81,8 @@ type ShoppingSectionProps = {
   checkboxRefs: RefObject<Map<number, HTMLInputElement>>;
   // 산 것 묶음은 줄 높이와 글자를 줄여 살 것보다 덜 눈에 띄게 한다.
   muted?: boolean;
+  // 살 것은 도감 종류 순서로 묶어 종류마다 작은 제목을 단다. 묶음 안에서는 받은 순서를 지킨다.
+  groupByCategory?: boolean;
   onToggle: (item: ShoppingListItem, checked: boolean) => void;
   onRemove: (item: ShoppingListItem) => void;
   // 실패하면 입력칸이 오류를 보여 주도록 던진다.
@@ -86,6 +96,7 @@ function ShoppingSection({
   itemErrors,
   checkboxRefs,
   muted = false,
+  groupByCategory = false,
   onToggle,
   onRemove,
   onRename,
@@ -101,9 +112,9 @@ function ShoppingSection({
 
   if (items.length === 0) return emptyText ? <Empty $muted={muted}>{emptyText}</Empty> : null;
 
-  return (
+  const renderList = (listItems: ShoppingListItem[]) => (
     <List $muted={muted}>
-      {items.map((item) => {
+      {listItems.map((item) => {
         const isPending = pendingIds.includes(item.id);
         const error = itemErrors[item.id];
         const checkboxId = `${listId}-${item.id}-check`;
@@ -200,6 +211,31 @@ function ShoppingSection({
         );
       })}
     </List>
+  );
+
+  if (!groupByCategory) return renderList(items);
+
+  // 묶음마다 목록을 따로 두되 고치기 상태와 포커스 id는 이 컴포넌트 하나가 맡아, 이름을 고쳐 종류가 바뀌어도 이어진다.
+  return (
+    <div>
+      {categoryOrder.map((category) => {
+        const groupItems = items.filter((item) => getCategory(item) === category);
+        if (groupItems.length === 0) return null;
+        const titleId = `${listId}-${category}-title`;
+        return (
+          <section key={category} aria-labelledby={titleId}>
+            <GroupTitle id={titleId}>
+              {categoryLabel[category]}
+              <span>
+                {groupItems.length}
+                <ScreenReaderOnly>개</ScreenReaderOnly>
+              </span>
+            </GroupTitle>
+            {renderList(groupItems)}
+          </section>
+        );
+      })}
+    </div>
   );
 }
 
@@ -321,6 +357,27 @@ const Empty = styled.p<{ $muted: boolean }>`
   line-height: 1.55;
   color: var(--text-muted);
   word-break: keep-all;
+
+  @media (max-width: 760px) {
+    padding-inline: 16px;
+  }
+`;
+
+// 패널 제목보다 작게, 왼쪽을 체크 원의 왼쪽 끝(패널 안쪽 여백 24, 좁은 화면 16)에 맞춘다.
+const GroupTitle = styled.h3`
+  padding: 12px 24px 0;
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+  font-size: 14px;
+  font-weight: 700;
+  line-height: 1.5;
+  color: var(--text-muted);
+
+  > span {
+    font-weight: 600;
+    color: var(--text-subtle);
+  }
 
   @media (max-width: 760px) {
     padding-inline: 16px;

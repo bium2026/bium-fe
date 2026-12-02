@@ -2,9 +2,11 @@
  * 피드 냉장고의 좋아요·저장 버튼이다.
  * 누르면 바로 바꿔 보여 주고 서버 응답으로 맞춘다. 실패하면 누르기 전으로 되돌리고 무엇이 문제인지 알려 준다.
  * 같은 버튼은 요청이 끝날 때까지 다시 보내지 않는다. 좋아요와 저장은 따로 누를 수 있다.
+ * 평소에는 테두리 아이콘이고, 누른 상태면 채운다(좋아요는 위험 색 하트, 저장은 글자 색 북마크).
  * 내가 주인이나 멤버인 냉장고는 서버가 좋아요·저장을 받지 않으므로 좋아요 수만 보여 준다.
  */
 import { useState } from "react";
+import { keyframes } from "@emotion/react";
 import styled from "@emotion/styled";
 import { Bookmark, Heart } from "lucide-react";
 import { setFeedLike, setFeedSave, type FeedReaction } from "../../api/feed";
@@ -42,10 +44,13 @@ function FeedReactions({
 }: FeedReactionsProps) {
   const [pending, setPending] = useState<ReactionKind[]>([]);
   const [error, setError] = useState("");
+  // 누를 때마다 숫자를 올려 아이콘을 새로 그리면 눌림 애니메이션이 다시 돈다. 처음 그릴 때(0)는 돌리지 않는다.
+  const [pops, setPops] = useState<Record<ReactionKind, number>>({ like: 0, save: 0 });
 
   const handleToggle = async (kind: ReactionKind) => {
     if (pending.includes(kind)) return;
     setPending((prev) => [...prev, kind]);
+    setPops((prev) => ({ ...prev, [kind]: prev[kind] + 1 }));
     setError("");
     // 화면은 누르자마자 바꿔 보여 주므로 소리도 바로 내고, 실패해서 되돌리면 오류 소리를 낸다.
     const turningOn = kind === "like" ? !reaction.liked : !reaction.saved;
@@ -96,7 +101,9 @@ function FeedReactions({
           $detail={isDetail}
           $liked={reaction.liked}
         >
-          <Heart size={18} aria-hidden="true" fill={reaction.liked ? "currentColor" : "none"} />
+          <PopIcon key={pops.like} $pop={pops.like > 0} aria-hidden="true">
+            <Heart size={18} fill={reaction.liked ? "currentColor" : "none"} />
+          </PopIcon>
           <span>{isDetail ? `좋아요 ${reaction.likeCount}` : reaction.likeCount}</span>
         </ReactionButton>
         <ReactionButton
@@ -110,7 +117,9 @@ function FeedReactions({
           $saved={reaction.saved}
           $iconOnly={!isDetail}
         >
-          <Bookmark size={18} aria-hidden="true" fill={reaction.saved ? "currentColor" : "none"} />
+          <PopIcon key={pops.save} $pop={pops.save > 0} aria-hidden="true">
+            <Bookmark size={18} fill={reaction.saved ? "currentColor" : "none"} />
+          </PopIcon>
           {isDetail && <span>{reaction.saved ? "저장됨" : "저장"}</span>}
         </ReactionButton>
       </Buttons>
@@ -151,14 +160,10 @@ const ReactionButton = styled.button<{ $detail: boolean; $liked?: boolean; $save
   font-weight: 600;
   white-space: nowrap;
   cursor: pointer;
-  transition: transform 0.12s ease;
 
-  span {
+  // 아이콘 뒤의 숫자·글자만 고른다. 앞의 아이콘 칸은 버튼 색을 그대로 받는다.
+  & > span + span {
     color: ${(props) => (props.$detail ? "var(--text)" : "var(--text-muted)")};
-  }
-
-  &:active {
-    transform: scale(0.94);
   }
 
   &:focus-visible {
@@ -169,9 +174,20 @@ const ReactionButton = styled.button<{ $detail: boolean; $liked?: boolean; $save
   &[aria-disabled="true"] {
     cursor: progress;
   }
+`;
+
+const press = keyframes`
+  from { transform: scale(0.9); }
+  to { transform: scale(1); }
+`;
+
+// 아이콘만 살짝 눌렸다 돌아온다. 움직임 줄이기를 켠 사람에게는 돌리지 않는다.
+const PopIcon = styled.span<{ $pop: boolean }>`
+  display: inline-flex;
+  animation: ${(props) => (props.$pop ? press : "none")} 0.18s ease-out;
 
   @media (prefers-reduced-motion: reduce) {
-    transition: none;
+    animation: none;
   }
 `;
 

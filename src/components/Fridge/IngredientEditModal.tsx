@@ -1,6 +1,7 @@
 /*
  * 냉장고 재료의 이름, 아이콘, 유통기한을 고치거나 재료를 삭제하는 모달이다. 재료의 100g당 영양 정보도 함께 보여 준다.
- * 여는 쪽에서 재료와 저장·삭제 함수를 넘기고, ingredient가 null이면 닫힌다.
+ * 보관 위치(구역과 칸)도 여기서 골라 옮길 수 있어, 끌기 어려운 키보드·화면 읽기 사용자도 재료를 옮길 수 있다.
+ * 여는 쪽에서 재료와 저장·삭제·옮기기 함수를 넘기고, ingredient가 null이면 닫힌다.
  * 저장·삭제가 끝날 때까지 버튼을 막고, 실패하면 모달을 연 채로 오류를 보여 준다.
  */
 import { useEffect, useId, useRef, useState } from "react";
@@ -12,6 +13,10 @@ import { ApiError } from "../../api/client";
 import IngredientNutrition from "./IngredientNutrition";
 import IngredientIcon from "../Common/IngredientIcon";
 import { playSound } from "../../sound/soundEffects";
+import { DOOR_SLOT_COUNT } from "./FridgeBoard";
+import { findInContents, sectionIds } from "./fridgeLayout";
+import type { FridgeContents, SectionId, ZoneId } from "./fridgeTypes";
+import { sectionTitle, zoneMeta, zoneOrder } from "./fridgeZones";
 
 export type EditableIngredient = {
   id: number;
@@ -28,11 +33,20 @@ export type EditableIngredient = {
 
 export type IngredientEditValues = Pick<EditableIngredient, "name" | "emoji" | "expiresAt">;
 
+// 재료를 옮길 구역과 칸. 칸 안에서는 맨 뒤에 놓는다.
+export type IngredientPlace = { zoneId: ZoneId; sectionId: SectionId };
+
 type IngredientEditModalProps = {
   ingredient: EditableIngredient | null;
   onClose: () => void;
   onSave: (ingredient: EditableIngredient, values: IngredientEditValues) => Promise<void>;
   onDelete: (ingredient: EditableIngredient) => Promise<void>;
+  // 재료가 지금 어디 있는지와 문칸이 가득 찼는지 알려고 냉장고 전체 재료를 받는다.
+  contents: FridgeContents;
+  // 다른 재료를 옮기는 중이면 옮기기를 막는다.
+  moveDisabled: boolean;
+  // 옮기기는 화면이 먼저 옮겨 보여 주고 결과를 안내하므로, 모달은 부른 뒤 바로 닫힌다.
+  onMove: (ingredient: EditableIngredient, to: IngredientPlace) => void;
 };
 
 type ModalStatus = "idle" | "saving" | "deleting";
@@ -63,7 +77,15 @@ function getErrorMessage(error: unknown, fallback: string) {
   return error instanceof ApiError ? error.message : fallback;
 }
 
-function IngredientEditModal({ ingredient, onClose, onSave, onDelete }: IngredientEditModalProps) {
+function IngredientEditModal({
+  ingredient,
+  onClose,
+  onSave,
+  onDelete,
+  contents,
+  moveDisabled,
+  onMove,
+}: IngredientEditModalProps) {
   const titleId = useId();
   const dialogRef = useRef<HTMLDialogElement>(null);
   const [status, setStatus] = useState<ModalStatus>("idle");
@@ -115,6 +137,9 @@ function IngredientEditModal({ ingredient, onClose, onSave, onDelete }: Ingredie
           onClose={requestClose}
           onSave={onSave}
           onDelete={onDelete}
+          contents={contents}
+          moveDisabled={moveDisabled}
+          onMove={onMove}
         />
       )}
     </Dialog>
@@ -131,6 +156,9 @@ type IngredientEditFormProps = {
   onClose: () => void;
   onSave: (ingredient: EditableIngredient, values: IngredientEditValues) => Promise<void>;
   onDelete: (ingredient: EditableIngredient) => Promise<void>;
+  contents: FridgeContents;
+  moveDisabled: boolean;
+  onMove: (ingredient: EditableIngredient, to: IngredientPlace) => void;
 };
 
 function IngredientEditForm({
@@ -141,6 +169,9 @@ function IngredientEditForm({
   onClose,
   onSave,
   onDelete,
+  contents,
+  moveDisabled,
+  onMove,
 }: IngredientEditFormProps) {
   const id = useId();
   const [name, setName] = useState(ingredient.name);
@@ -168,6 +199,27 @@ function IngredientEditForm({
   const isChanged =
     trimmedName !== ingredient.name || trimmedEmoji !== ingredient.emoji || expiresAt !== ingredient.expiresAt;
   const canSave = !nameError && !emojiError && !expiresAtError && isChanged && !isBusy;
+
+  // 구역마다 선반·왼쪽 문칸·오른쪽 문칸을 고를 수 있다. 다른 칸의 문칸이 가득 찼으면 고르지 못하게 한다.
+  const current = findInContents(contents, ingredient.id);
+  const placeValue = (place: IngredientPlace) => `${place.zoneId}:${place.sectionId}`;
+  const places = zoneOrder.flatMap((zoneId) =>
+    sectionIds.map((sectionId) => {
+      const isCurrent = current?.zoneId === zoneId && current.location.sectionId === sectionId;
+      const isFull = sectionId !== "shelf" && !isCurrent && contents[zoneId][sectionId].length >= DOOR_SLOT_COUNT;
+      return { zoneId, sectionId, value: placeValue({ zoneId, sectionId }), isCurrent, isFull };
+    }),
+  );
+  const currentPlace = places.find((place) => place.isCurrent);
+  const [placeSelection, setPlaceSelection] = useState(currentPlace?.value ?? "");
+  const selectedPlace = places.find((place) => place.value === placeSelection);
+  // 옮기면 모달이 닫혀 고친 내용이 사라지므로, 고친 내용이 있으면 먼저 저장하게 한다.
+  const canMove = Boolean(selectedPlace && !selectedPlace.isCurrent && !isChanged && !isBusy && !moveDisabled);
+
+  const handleMove = () => {
+    if (!canMove || !selectedPlace) return;
+    onMove(ingredient, { zoneId: selectedPlace.zoneId, sectionId: selectedPlace.sectionId });
+  };
 
   const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -248,6 +300,43 @@ function IngredientEditForm({
           disabled={isBusy}
           error={expiresAtError}
         />
+
+        {currentPlace && (
+          <FieldWrapper>
+            <Label htmlFor={`${id}-place`}>보관 위치</Label>
+            <PlaceRow>
+              <Select
+                id={`${id}-place`}
+                value={placeSelection}
+                onChange={(event) => setPlaceSelection(event.target.value)}
+                disabled={isBusy}
+                aria-describedby={isChanged ? `${id}-place-message` : undefined}
+              >
+                {zoneOrder.map((zoneId) => (
+                  <optgroup key={zoneId} label={zoneMeta[zoneId].title}>
+                    {places
+                      .filter((place) => place.zoneId === zoneId)
+                      .map((place) => (
+                        <option key={place.value} value={place.value} disabled={place.isFull}>
+                          {zoneMeta[zoneId].title} {sectionTitle[place.sectionId]}
+                          {place.isCurrent ? " (지금 위치)" : place.isFull ? " (가득 참)" : ""}
+                        </option>
+                      ))}
+                  </optgroup>
+                ))}
+              </Select>
+              <Button type="button" onClick={handleMove} disabled={!canMove}>
+                옮기기
+              </Button>
+            </PlaceRow>
+            {isChanged && (
+              <Message id={`${id}-place-message`}>
+                <CircleAlert size={14} aria-hidden="true" />
+                고친 내용을 먼저 저장하면 옮길 수 있어요.
+              </Message>
+            )}
+          </FieldWrapper>
+        )}
 
         <IngredientNutrition itemId={ingredient.id} itemName={ingredient.name} />
 
@@ -475,6 +564,30 @@ const Input = styled.input<{ $invalid: boolean }>`
   color: var(--text);
   background: ${(props) => (props.$invalid ? "var(--block-pink)" : "var(--surface)")};
   outline-color: var(--text);
+
+  &:disabled {
+    background: var(--surface-soft);
+    cursor: not-allowed;
+  }
+`;
+
+const PlaceRow = styled.div`
+  display: flex;
+  align-items: center;
+  gap: 8px;
+`;
+
+const Select = styled.select`
+  flex: 1;
+  min-width: 0;
+  min-height: 48px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 12px 14px;
+  font-size: 16px;
+  color: var(--text);
+  background: var(--surface);
+  cursor: pointer;
 
   &:disabled {
     background: var(--surface-soft);
