@@ -398,10 +398,10 @@ function FeedComments({ fridgeId, count, canWrite, onCountChange }: FeedComments
                         />
                         <EditButtons>
                           <OutlineButton type="button" onClick={cancelEdit} aria-disabled={isSaving || undefined}>
-                            취소
+                            닫기
                           </OutlineButton>
                           <SubmitButton type="submit" aria-disabled={isSaving || !editContent.trim() || undefined}>
-                            {isSaving ? "저장하는 중..." : "저장"}
+                            {isSaving ? "저장하는 중..." : "저장하기"}
                           </SubmitButton>
                         </EditButtons>
                         {editError && <ErrorText role="alert">{editError}</ErrorText>}
@@ -422,7 +422,7 @@ function FeedComments({ fridgeId, count, canWrite, onCountChange }: FeedComments
                         <p>이 코멘트를 지울까요? 되돌릴 수 없어요.</p>
                         {/* 실수로 지우지 않도록 취소에 먼저 포커스를 둔다. */}
                         <OutlineButton type="button" onClick={cancelDelete} aria-disabled={isDeleting || undefined} autoFocus>
-                          취소
+                          닫기
                         </OutlineButton>
                         <DangerButton
                           type="button"

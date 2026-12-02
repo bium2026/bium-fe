@@ -199,7 +199,7 @@ function FeedList({ saved, hiddenFridgeId, onShowAll }: FeedListProps) {
     setFeed((prev) =>
       prev.status === "success" ? { ...prev, fridges: prev.fridges.filter((fridge) => fridge.fridgeId !== fridgeId) } : prev,
     );
-    setAnnouncement("저장을 취소해 저장한 냉장고에서 뺐어요.");
+    setAnnouncement("저장한 냉장고에서 뺐어요.");
     regionRef.current?.focus();
   };
 
