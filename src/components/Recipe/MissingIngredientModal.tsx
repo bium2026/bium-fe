@@ -197,8 +197,8 @@ function MissingIngredientForm({
                       {item.amount && <span>{item.amount}</span>}
                     </ChoiceName>
                     {item.required ? (
-                      <Chip size="sm" tone="danger">
-                        <strong>필수</strong>
+                      <Chip size="sm" tone="danger" variant="status">
+                        필수
                       </Chip>
                     ) : (
                       <Chip size="sm">선택</Chip>

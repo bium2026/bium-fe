@@ -166,8 +166,7 @@ function MyFridgePreview({ fridge, onFridgeRetry }: { fridge: Fridge; onFridgeRe
         <strong>{fridge.name}</strong>
         {preview.status === "success" && <span>재료 {preview.fridge.itemCount}개</span>}
       </NameText>
-      <StatusPill size="sm">
-        <StatusDot aria-hidden="true" $public={fridge.isPublic} />
+      <StatusPill size="sm" variant="status" tone={fridge.isPublic ? "success" : "neutral"}>
         {fridge.isPublic ? "공개 중" : "나만 보기"}
       </StatusPill>
     </NameRow>
@@ -293,15 +292,8 @@ const Note = styled.p`
 // 공개 중이면 점을 성공 색으로, 나만 보기면 회색으로 칠한다.
 const StatusPill = styled(Chip)`
   flex: none;
-  color: var(--text-muted);
 `;
 
-const StatusDot = styled.span<{ $public: boolean }>`
-  width: 6px;
-  height: 6px;
-  border-radius: 9999px;
-  background: ${(props) => (props.$public ? "var(--success)" : "var(--text-subtle)")};
-`;
 // 아이콘은 보조 글자 색, 숫자만 본문 색으로 둔다.
 const Reactions = styled.ul`
   list-style: none;

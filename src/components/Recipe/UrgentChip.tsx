@@ -1,6 +1,6 @@
 /*
  * 곧 먹어야 할 재료 칩이다. 레시피 화면의 "곧 먹어야 할 재료" 줄과 추천 레시피 카드가 같이 쓴다.
- * 공용 테두리 칩에 남은 날 글자만 임박(D-3까지)·곧(D-5까지) 색을 입힌다.
+ * 공용 테두리 칩에 남은 날 글자만 임박(D-3까지)·곧(D-5까지) 색을 입히고, 오늘까지인 재료는 바탕을 옅은 빨강으로 채운다.
  */
 import styled from "@emotion/styled";
 import Chip from "../Common/Chip";
@@ -19,7 +19,7 @@ type UrgentChipProps = {
 
 function UrgentChip({ name, daysLeft, emoji, imageUrl, as = "span", hiddenLabel }: UrgentChipProps) {
   return (
-    <Chip as={as} tone={daysLeft <= 3 ? "danger" : "warning"}>
+    <Chip as={as} tone={daysLeft <= 3 ? "danger" : "warning"} variant={daysLeft <= 0 ? "solid" : "outline"}>
       {hiddenLabel && <HiddenText>{hiddenLabel} </HiddenText>}
       {(emoji || imageUrl) && (
         <span aria-hidden="true">

@@ -341,8 +341,7 @@ function PurchaseCalendar({ fridgeId, toBuyNames, onAddToList }: PurchaseCalenda
             {formatDate(selectedDate)} {weekdayLabels[getWeekday(selectedDate)]}요일
           </h3>
           {isSelectedFever && (
-            <Chip size="sm" tone="warning">
-              <Flame size={13} aria-hidden="true" />
+            <Chip size="sm" tone="warning" variant="status">
               피버타임
             </Chip>
           )}
@@ -378,14 +377,14 @@ function PurchaseCalendar({ fridgeId, toBuyNames, onAddToList }: PurchaseCalenda
                       <span>{item.cycleDays}일마다</span>
                     </ItemText>
                     {overdueDays > 0 && (
-                      <DetailChip size="sm" tone="danger">
-                        <strong>{overdueDays}일 지남</strong>
+                      <DetailChip size="sm" tone="danger" variant="solid">
+                        {overdueDays}일 지남
                       </DetailChip>
                     )}
                     {isInList && (
-                      <InListTag size="sm" id={inListId}>
+                      <DetailChip size="sm" tone="success" variant="status" id={inListId}>
                         담김
-                      </InListTag>
+                      </DetailChip>
                     )}
                   </DetailItem>
                 );
@@ -765,10 +764,6 @@ const ItemText = styled.label`
 const DetailChip = styled(Chip)`
   flex-shrink: 0;
   pointer-events: none;
-`;
-
-const InListTag = styled(DetailChip)`
-  color: var(--text-muted);
 `;
 const AddRow = styled.div`
   margin-top: 4px;

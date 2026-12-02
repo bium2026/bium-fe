@@ -287,8 +287,8 @@ function SettingsForm({ saved, onSaved }: SettingsFormProps) {
             <Row>
               <RowText>
                 <SwitchLabel htmlFor={`${id}-dday`}>
-                  오늘까지인 재료 <Chip size="sm" tone="danger">
-                    <strong>D-day</strong>
+                  오늘까지인 재료 <Chip size="sm" tone="danger" variant="solid">
+                    D-day
                   </Chip>
                 </SwitchLabel>
               </RowText>
@@ -297,8 +297,8 @@ function SettingsForm({ saved, onSaved }: SettingsFormProps) {
             <Row>
               <RowText>
                 <SwitchLabel htmlFor={`${id}-d3`}>
-                  3일 남은 재료 <Chip size="sm" tone="warning">
-                    <strong>D-3</strong>
+                  3일 남은 재료 <Chip size="sm" tone="danger" variant="status">
+                    D-3
                   </Chip>
                 </SwitchLabel>
               </RowText>

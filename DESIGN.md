@@ -9,7 +9,11 @@
 3. **내용은 흰 패널 안에.** 패널은 `--surface` + 1px `--border`, 모서리 16. 큰 화면은 본문 + 오른쪽 340px 보조 패널(당근 웹 구조), 760px 이하에서는 아래로 내린다.
 4. **주요 버튼은 화면에 하나.** `--primary` 바탕 알약(높이 44). 나머지는 1px `--border` 테두리 알약이나 `--surface-soft` 바탕.
 5. **고른 칩·탭은 뒤집는다.** `--primary` 바탕 + `--on-primary` 글자. 강조색으로 칠하지 않는다.
-6. **작은 칩·배지는 테두리 칩으로.** `--surface` 바탕 + 1px `--border` + `--text` 글자(공용 `src/components/Common/Chip.tsx`, 크기 sm 22·md 30). 배경을 칠하지 않는다. 의미 있는 색(냉장고 구역 색, D-day 급함)은 작은 점(`Common/ZoneDot.tsx`)·글자색으로만 남기고, 상태 글자색은 `color-mix(in srgb, var(--danger) 70%, var(--text))`처럼 섞어 4.5:1을 지킨다. 파스텔 면은 작은 타일과 냉장고 구역에만 쓴다.
+6. **작은 칩·배지는 테두리 칩으로.** 공용 `src/components/Common/Chip.tsx`(크기 sm 22·md 30, GitHub Primer Label 기준)를 쓰고 바탕을 파스텔로 칠하지 않는다.
+   - `outline`: `--surface` 바탕 + 1px `--border` + `--text` 글자. 이름표와 누르는 칩(필터·선택이 아닌 행동 칩)은 테두리만 둔다. tone을 주면 안의 `<strong>`(곧 먹어야 할 재료 칩의 D-5 등)만 상태 색과 `--text`를 섞은 글자색이 된다.
+   - `status`: 상태 칩(D-day, 담김, 피버타임 등). 테두리 + 앞에 6px 의미 색 점, 글자는 `--text`.
+   - `solid`: 오늘까지(D-0)와 지난 것만 `--danger`를 옅게 섞어(14%) 바탕을 채우고 글자는 `color-mix(in srgb, var(--danger) 70%, var(--text))`로 4.5:1을 지킨다.
+   - 냉장고 구역 색은 작은 점(`Common/ZoneDot.tsx`)으로만 남긴다. 파스텔 면은 작은 타일과 냉장고 구역에만 쓴다.
 7. **빈 상태는 글자 한 줄 + 행동 버튼.** 회색 빈 상자를 두지 않는다.
 8. **이모지는 재료 데이터에만.** 아이콘은 lucide-react.
 

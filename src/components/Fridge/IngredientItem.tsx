@@ -103,7 +103,7 @@ function IngredientItem({
       </IconWrap>
       <Name $variant={variant}>{ingredient.name}</Name>
       {daysLeft !== null && (
-        <Badge $variant={variant} $freshness={freshness} $motion={motion} $offset={offset}>
+        <Badge $variant={variant} $freshness={freshness} $today={daysLeft === 0} $motion={motion} $offset={offset}>
           <span aria-hidden="true">{getBadgeText(daysLeft)}</span>
           <ScreenReaderText>{getBadgeDescription(daysLeft)}</ScreenReaderText>
         </Badge>
@@ -119,15 +119,18 @@ function IngredientItem({
 
 export default IngredientItem;
 
-// 배지는 공용 칩(Common/Chip)처럼 테두리만 두고 글자색으로 신선도를 보여 준다.
-// 상태 색에 글자색을 섞어 두 테마 모두 4.5:1을 넘긴다. 지난 재료는 테두리까지 본문 색으로 진하게 둔다.
-const badgeColor: Record<Freshness, string> = {
-  expired: "var(--text)",
-  urgent: "color-mix(in srgb, var(--danger) 70%, var(--text))",
-  soon: "color-mix(in srgb, var(--warning) 70%, var(--text))",
-  safe: "color-mix(in srgb, var(--success) 70%, var(--text))",
+// 배지는 공용 칩(Common/Chip)의 상태 칩처럼 테두리 + 앞의 작은 색 점 + 본문 색 글자로 신선도를 보여 준다.
+// 오늘까지인 재료와 지난 재료만 빨강을 옅게 섞어 바탕을 채우고, 글자도 글자색과 섞은 빨강으로 4.5:1을 넘긴다.
+const badgeDot: Record<Freshness, string> = {
+  expired: "var(--danger)",
+  urgent: "var(--danger)",
+  soon: "var(--warning)",
+  safe: "var(--success)",
 };
 
+function isSolidBadge(props: StyleProps & { $today: boolean }) {
+  return props.$freshness === "expired" || props.$today;
+}
 type StyleProps = {
   $variant: IngredientItemProps["variant"];
   $freshness: Freshness;
@@ -345,7 +348,7 @@ const Name = styled.strong<{ $variant: IngredientItemProps["variant"] }>`
   }
 `;
 
-const Badge = styled.span<MotionProps>`
+const Badge = styled.span<MotionProps & { $today: boolean }>`
   ${(props) =>
     props.$variant === "shelf"
       ? `
@@ -354,16 +357,31 @@ const Badge = styled.span<MotionProps>`
         right: 5px;
       `
       : ""}
-  border: 1px solid ${(props) => (props.$freshness === "expired" ? "var(--text)" : "var(--border)")};
+  border: 1px solid
+    ${(props) => (isSolidBadge(props) ? "color-mix(in srgb, var(--danger) 35%, var(--surface))" : "var(--border)")};
   border-radius: 999px;
-  background: var(--surface);
-  color: ${(props) => badgeColor[props.$freshness]};
+  background: ${(props) =>
+    isSolidBadge(props) ? "color-mix(in srgb, var(--danger) 14%, var(--surface))" : "var(--surface)"};
+  color: ${(props) => (isSolidBadge(props) ? "color-mix(in srgb, var(--danger) 70%, var(--text))" : "var(--text)")};
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
   padding: 1px 6px;
   font-size: 11px;
   font-weight: 700;
   line-height: 1.2;
   white-space: nowrap;
   ${getBadgeAnimation}
+
+  &::before {
+    content: "";
+    display: ${(props) => (isSolidBadge(props) ? "none" : "block")};
+    flex-shrink: 0;
+    width: 5px;
+    height: 5px;
+    border-radius: 999px;
+    background: ${(props) => badgeDot[props.$freshness]};
+  }
 
   @media (max-width: 760px) {
     padding: 0 5px;
