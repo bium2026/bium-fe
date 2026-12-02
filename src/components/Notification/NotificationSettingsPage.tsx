@@ -14,6 +14,7 @@ import {
   type NotificationSetting,
   type NotificationSettingRequest,
 } from "../../api/notification";
+import Chip from "../Common/Chip";
 
 type LoadState =
   | { status: "loading" }
@@ -286,7 +287,9 @@ function SettingsForm({ saved, onSaved }: SettingsFormProps) {
             <Row>
               <RowText>
                 <SwitchLabel htmlFor={`${id}-dday`}>
-                  오늘까지인 재료 <Badge $tone="dday">D-day</Badge>
+                  오늘까지인 재료 <Chip size="sm" tone="danger">
+                    <strong>D-day</strong>
+                  </Chip>
                 </SwitchLabel>
               </RowText>
               <Switch id={`${id}-dday`} checked={form.notifyDday} onChange={(notifyDday) => change({ notifyDday })} />
@@ -294,7 +297,9 @@ function SettingsForm({ saved, onSaved }: SettingsFormProps) {
             <Row>
               <RowText>
                 <SwitchLabel htmlFor={`${id}-d3`}>
-                  3일 남은 재료 <Badge $tone="d3">D-3</Badge>
+                  3일 남은 재료 <Chip size="sm" tone="warning">
+                    <strong>D-3</strong>
+                  </Chip>
                 </SwitchLabel>
               </RowText>
               <Switch id={`${id}-d3`} checked={form.notifyD3} onChange={(notifyD3) => change({ notifyD3 })} />
@@ -687,18 +692,6 @@ const Divider = styled.div`
   @media (max-width: 760px) {
     margin-inline: 20px;
   }
-`;
-
-const Badge = styled.span<{ $tone: "dday" | "d3" }>`
-  height: 22px;
-  padding: 0 8px;
-  border-radius: 9999px;
-  background: ${(props) => (props.$tone === "dday" ? "var(--block-coral)" : "var(--block-cream)")};
-  color: var(--text);
-  font-size: 12px;
-  font-weight: 700;
-  display: inline-flex;
-  align-items: center;
 `;
 
 const SwitchBox = styled.span<{ $large: boolean }>`
