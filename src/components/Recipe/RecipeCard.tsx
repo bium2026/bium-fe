@@ -1,16 +1,17 @@
 /*
  * 레시피 한 개를 큰 카드(추천 레시피) 또는 목록 한 줄(지난 레시피)로 보여 준다.
  * 누르면 레시피 상세 화면으로 이동하고, 휴지통 버튼으로 확인한 뒤 지운다.
- * 목록에서는 이름과 짧은 한 줄만 보여 준다. 큰 카드는 가장 급한 냉장고 재료가 있으면 그 칩을, 없으면 조리 시간을,
- * 목록 줄은 급한 재료 칩만 둔다. 소개·난이도·인분·재료는 상세 화면에서 본다.
+ * 큰 카드는 이름 아래 상세 화면과 같은 시간·난이도·인분 칩 줄을 두고, 가장 급한 냉장고 재료가 있으면 그 칩을 맨 앞에 둔다.
+ * 목록 줄은 짧게 이름과 급한 재료 칩만 둔다. 소개·칼로리·재료는 상세 화면에서 본다.
  * 급한 재료는 상세 화면처럼 지금 냉장고 기준으로 맞춰, 요리 완료로 빠진 재료는 고르지 않는다.
  */
 import { useEffect, useRef, useState } from "react";
 import type { KeyboardEvent } from "react";
 import styled from "@emotion/styled";
-import { ChevronRight, Clock3, Trash2 } from "lucide-react";
+import { ChevronRight, Trash2 } from "lucide-react";
 import { Link } from "react-router";
 import type { Recipe } from "../../api/recipe";
+import RecipeMetaChips from "./RecipeMetaChips";
 import { getHoldings, type Holdings } from "./recipeHoldings";
 import { getRecipeTone } from "./recipeTone";
 import { formatDaysLeft } from "./urgentItems";
@@ -150,13 +151,7 @@ function RecipeCard({ recipe, urgentDays, onDelete, layout = "row" }: RecipeCard
               <CardName>{recipe.name}</CardName>
               <Chevron size={20} aria-hidden="true" />
             </CardNameRow>
-            {urgentChip ||
-              (recipe.cookTimeMinutes !== null && (
-                <CookTime>
-                  <Clock3 size={14} aria-hidden="true" />
-                  {recipe.cookTimeMinutes}분
-                </CookTime>
-              ))}
+            <RecipeMetaChips recipe={recipe}>{urgentChip}</RecipeMetaChips>
           </CardBody>
         </CardLink>
         {deleteButton}
@@ -318,6 +313,7 @@ const Body = styled.span`
   min-width: 0;
   display: flex;
   flex-direction: column;
+  align-items: flex-start;
   gap: 6px;
 `;
 
@@ -347,7 +343,6 @@ const chipColor: Record<"urgent" | "soon", string> = {
 // 곧 먹어야 할 재료 칩. 임박(D-3까지)·곧(D-5까지) 색을 옅게 깐다.
 // 남은 날 글자는 그 색에 글자색을 섞어, 옅은 칩 위에서도 두 테마 모두 4.5:1을 넘기게 한다.
 const UrgentChip = styled.span<{ $tone: ChipTone }>`
-  align-self: flex-start;
   position: relative;
   min-width: 0;
   height: 28px;
@@ -481,12 +476,4 @@ const CardName = styled.h3`
   letter-spacing: -0.4px;
   line-height: 1.35;
   overflow-wrap: anywhere;
-`;
-
-const CookTime = styled.span`
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  font-size: 14px;
-  color: var(--text-muted);
 `;

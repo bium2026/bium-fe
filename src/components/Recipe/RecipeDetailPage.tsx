@@ -8,27 +8,17 @@
 import { useEffect, useId, useRef, useState } from "react";
 import type { ReactNode } from "react";
 import styled from "@emotion/styled";
-import {
-  Check,
-  CheckCircle2,
-  ChefHat,
-  ChevronLeft,
-  Clock3,
-  Flame,
-  Lightbulb,
-  ShoppingCart,
-  Undo2,
-  Users,
-} from "lucide-react";
+import { Check, CheckCircle2, ChevronLeft, Lightbulb, ShoppingCart, Undo2 } from "lucide-react";
 import { Link, useParams } from "react-router";
 import { ApiError } from "../../api/client";
 import { undoCooking } from "../../api/cooking";
 import { getRecipe, type Recipe, type RecipeIngredient } from "../../api/recipe";
 import { useRecipeStore } from "../../store/recipeStore";
-import { formatCalories, formatCookTime, formatDifficulty, formatServings } from "./recipeFormat";
+import { formatServings } from "./recipeFormat";
 import { getShareErrorMessage } from "../Share/shareFormat";
 import CookingModal from "./CookingModal";
 import MissingIngredientModal from "./MissingIngredientModal";
+import RecipeMetaChips from "./RecipeMetaChips";
 import { getHoldings, type Holdings } from "./recipeHoldings";
 import { getRecipeTone } from "./recipeTone";
 import { URGENT_DAYS, formatDaysLeft, getDaysLeft } from "./urgentItems";
@@ -285,32 +275,7 @@ function RecipeDetailPage() {
                 <Badge $tone="var(--block-pink)">재료 {missingIngredients.length}개 부족</Badge>
               )}
             </TitleLine>
-            <MetaLine>
-              {recipe.cookTimeMinutes !== null && (
-                <MetaChip $tone="var(--block-mint)">
-                  <Clock3 size={15} aria-hidden="true" />
-                  {formatCookTime(recipe.cookTimeMinutes)}
-                </MetaChip>
-              )}
-              {recipe.difficulty !== null && (
-                <MetaChip $tone="var(--block-lilac)">
-                  <ChefHat size={15} aria-hidden="true" />
-                  난이도 {formatDifficulty(recipe.difficulty)}
-                </MetaChip>
-              )}
-              {recipe.servings !== null && (
-                <MetaChip $tone="var(--block-cream)">
-                  <Users size={15} aria-hidden="true" />
-                  {formatServings(recipe.servings)}
-                </MetaChip>
-              )}
-              {recipe.caloriesKcal !== null && (
-                <MetaChip $tone="var(--block-coral)">
-                  <Flame size={15} aria-hidden="true" />
-                  1인분 {formatCalories(recipe.caloriesKcal)}
-                </MetaChip>
-              )}
-            </MetaLine>
+            <RecipeMetaChips recipe={recipe} showCalories />
           </HeroText>
         </Hero>
         {recipe.summary && <Summary>{recipe.summary}</Summary>}
@@ -670,31 +635,6 @@ const Badge = styled.span<{ $tone: string }>`
   display: inline-flex;
   align-items: center;
   font-size: 13px;
-  font-weight: 600;
-  white-space: nowrap;
-`;
-
-const MetaLine = styled.div`
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 6px;
-
-  &:empty {
-    display: none;
-  }
-`;
-
-const MetaChip = styled.span<{ $tone: string }>`
-  height: 30px;
-  border-radius: 9999px;
-  background: ${(props) => props.$tone};
-  color: var(--text);
-  padding: 0 12px;
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  font-size: 14px;
   font-weight: 600;
   white-space: nowrap;
 `;

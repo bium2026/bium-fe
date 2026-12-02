@@ -47,10 +47,12 @@ export type PurchasedItemMoveRequest = {
   storage: StorageType;
   section: SectionType;
   index: number;
+  // "YYYY-MM-DD", 넣기 전에 사용자가 고친 유통기한. 빼거나 null이면 장본 음식의 expiresAt을 그대로 쓴다.
+  expiresAt?: string | null;
 };
 
-// 같은 이름·아이콘·유통기한으로 냉장고 재료를 만들어 돌려주고, 장본 음식 목록에서는 빠진다.
-// 실패: INVALID_INPUT(400), PURCHASED_ITEM_NOT_FOUND(404, 이미 옮겼거나 뺀 장본 음식 포함)
+// 같은 이름·아이콘과 정한 유통기한으로 냉장고 재료를 만들어 돌려주고, 장본 음식 목록에서는 빠진다.
+// 실패: INVALID_INPUT(400, 오늘보다 앞선 유통기한 포함), PURCHASED_ITEM_NOT_FOUND(404, 이미 옮겼거나 뺀 장본 음식 포함)
 export function movePurchasedItem(purchasedItemId: number, body: PurchasedItemMoveRequest) {
   return request<FridgeItemResponse>(`/api/purchased-items/${purchasedItemId}/move`, { method: "POST", body });
 }

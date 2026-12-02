@@ -17,7 +17,7 @@ function RecipeSkeletonCard({ layout = "row" }: RecipeSkeletonCardProps) {
         <Cover />
         <CardLines>
           <Bar $width="56%" $height={24} />
-          <Bar $width="28%" $height={28} />
+          <Bar $width="64%" $height={30} />
         </CardLines>
       </Card>
     );

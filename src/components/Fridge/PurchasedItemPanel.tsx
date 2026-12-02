@@ -6,9 +6,9 @@
 import { useId } from "react";
 import { useDraggable } from "@dnd-kit/core";
 import styled from "@emotion/styled";
-import { ShoppingBag, X } from "lucide-react";
+import { CalendarDays, ShoppingBag, X } from "lucide-react";
 import type { PurchasedItem } from "../../api/purchasedItem";
-import { formatDate } from "../Library/libraryDate";
+import { formatDate, getDateAfter } from "../Library/libraryDate";
 import { purchasedDragId } from "./fridgeLayout";
 import IngredientIcon from "../Common/IngredientIcon";
 
@@ -24,12 +24,25 @@ type PurchasedItemPanelProps = {
   // 옮기기 요청을 기다리는 동안에는 모든 음식을 끌거나 넣지 못하게 막는다.
   disabled: boolean;
   movingId: number | null;
+  // 넣기 전에 고친 유통기한. 없으면 item.expiresAt을 보여 준다.
+  expiryOverrides: Record<number, string>;
+  onExpiryChange: (id: number, date: string) => void;
   onPut: (item: PurchasedItem) => void;
   onRetry: () => void;
   onClose: () => void;
 };
 
-function PurchasedItemPanel({ state, zoneTitle, disabled, movingId, onPut, onRetry, onClose }: PurchasedItemPanelProps) {
+function PurchasedItemPanel({
+  state,
+  zoneTitle,
+  disabled,
+  movingId,
+  expiryOverrides,
+  onExpiryChange,
+  onPut,
+  onRetry,
+  onClose,
+}: PurchasedItemPanelProps) {
   const titleId = useId();
 
   const renderContent = () => {
@@ -62,6 +75,8 @@ function PurchasedItemPanel({ state, zoneTitle, disabled, movingId, onPut, onRet
             zoneTitle={zoneTitle}
             disabled={disabled}
             moving={movingId === item.id}
+            expiresAt={expiryOverrides[item.id] ?? item.expiresAt}
+            onExpiryChange={(date) => onExpiryChange(item.id, date)}
             onPut={onPut}
           />
         ))}
@@ -93,11 +108,22 @@ type DraggablePurchasedItemProps = {
   zoneTitle: string;
   disabled: boolean;
   moving: boolean;
+  expiresAt: string;
+  onExpiryChange: (date: string) => void;
   onPut: (item: PurchasedItem) => void;
 };
 
-function DraggablePurchasedItem({ item, zoneTitle, disabled, moving, onPut }: DraggablePurchasedItemProps) {
+function DraggablePurchasedItem({
+  item,
+  zoneTitle,
+  disabled,
+  moving,
+  expiresAt,
+  onExpiryChange,
+  onPut,
+}: DraggablePurchasedItemProps) {
   const { setNodeRef, listeners, isDragging } = useDraggable({ id: purchasedDragId(item.id), disabled });
+  const today = getDateAfter(0);
 
   return (
     <Item ref={setNodeRef} $faded={isDragging || moving} {...listeners}>
@@ -106,7 +132,27 @@ function DraggablePurchasedItem({ item, zoneTitle, disabled, moving, onPut }: Dr
       </ItemIcon>
       <ItemText>
         <strong>{item.name}</strong>
-        <span>{moving ? "넣는 중이에요" : `${formatDate(item.expiresAt)}까지`}</span>
+        {moving ? (
+          <span>넣는 중이에요</span>
+        ) : (
+          // 날짜 칸을 누르거나 끌면 음식 끌기가 시작되지 않게 막는다.
+          <DateField onPointerDown={(event) => event.stopPropagation()} onKeyDown={(event) => event.stopPropagation()}>
+            <CalendarDays size={13} aria-hidden="true" />
+            {formatDate(expiresAt)}까지
+            <DateInput
+              type="date"
+              aria-label={`${item.name} 유통기한`}
+              value={expiresAt}
+              min={today}
+              disabled={disabled}
+              onChange={(event) => {
+                // 지운 값이나 키보드로 넣은 지난 날짜는 받지 않는다.
+                const next = event.target.value;
+                if (next && next >= today) onExpiryChange(next);
+              }}
+            />
+          </DateField>
+        )}
       </ItemText>
       <PutButton
         type="button"
@@ -248,7 +294,7 @@ const ItemIcon = styled.span`
 const ItemText = styled.div`
   min-width: 0;
   display: grid;
-  gap: 2px;
+  gap: 4px;
 
   strong {
     font-size: 15px;
@@ -284,5 +330,58 @@ const PutButton = styled.button`
   &:disabled {
     cursor: not-allowed;
     opacity: 0.4;
+  }
+`;
+
+// 날짜 글자 위에 투명한 날짜 칸을 덮어, 어디를 눌러도 기기의 날짜 고르기가 열린다.
+const DateField = styled.label`
+  position: relative;
+  justify-self: start;
+  max-width: 100%;
+  min-height: 26px;
+  border-radius: 9999px;
+  background: var(--surface-soft);
+  padding: 0 10px 0 8px;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--text-muted);
+  white-space: nowrap;
+  cursor: pointer;
+
+  &:hover {
+    color: var(--text);
+  }
+
+  &:focus-within {
+    outline: 2px solid var(--primary);
+    outline-offset: 1px;
+  }
+
+  &:has(input:disabled) {
+    cursor: not-allowed;
+    opacity: 0.4;
+  }
+`;
+
+const DateInput = styled.input`
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+  border: 0;
+  padding: 0;
+  cursor: inherit;
+
+  &::-webkit-calendar-picker-indicator {
+    position: absolute;
+    inset: 0;
+    width: auto;
+    height: auto;
+    margin: 0;
+    cursor: inherit;
   }
 `;
