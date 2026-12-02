@@ -30,7 +30,7 @@ import {
 } from "@dnd-kit/core";
 import { keyframes } from "@emotion/react";
 import styled from "@emotion/styled";
-import { ChartPie, ChevronLeft, ChevronRight, Plus, ReceiptText, ShoppingBag, Trash2 } from "lucide-react";
+import { ChartPie, ChevronLeft, ChevronRight, Plus, ReceiptText, Refrigerator, ShoppingBag, Trash2 } from "lucide-react";
 import { Link, useSearchParams } from "react-router";
 import { ApiError, NETWORK_ERROR } from "../../api/client";
 import {
@@ -82,6 +82,8 @@ import type { FridgeContents, FridgeIngredient, SectionId, ZoneId, ZoneIngredien
 import { adjacentZone, isZoneId, zoneMeta, zoneOrder, type ZoneDirection } from "./fridgeZones";
 import { startReceiptScan, type ReceiptScan } from "./receiptScan";
 import { playSound } from "../../sound/soundEffects";
+import EmptyState from "../Common/EmptyState";
+import useDelayedFlag, { SKELETON_DELAY_MS } from "../Common/useDelayedFlag";
 import ZoneDot from "../Common/ZoneDot";
 
 type LoadState =
@@ -317,6 +319,7 @@ function FridgePage() {
 
   const contents = fridgeContents[zoneId];
   const isLoading = load.status === "loading";
+  const showSkeleton = useDelayedFlag(isLoading, SKELETON_DELAY_MS);
   const purchasedItems = purchased.status === "success" ? purchased.items : [];
   const expiredItems = findExpiredIngredients(fridgeContents);
   // API가 한 번에 받는 수까지만 지운다. 더 많으면 남은 재료는 버튼에 그대로 남아 한 번 더 지울 수 있다.
@@ -856,21 +859,20 @@ function FridgePage() {
         </Toolbar>
 
         {load.status === "error" ? (
-          <StatusBox role="alert">
-            <strong>냉장고 재료를 불러오지 못했어요.</strong>
-            <p>{load.message}</p>
-            <RetryButton type="button" onClick={handleRetry}>
-              다시 시도
-            </RetryButton>
-          </StatusBox>
+          <EmptyState
+            kind="error"
+            title="냉장고 재료를 불러오지 못했어요."
+            description={load.message}
+            action={{ label: "다시 시도", onClick: handleRetry }}
+          />
         ) : load.status === "empty" ? (
-          <StatusBox>
-            <strong>연결된 냉장고가 없어요.</strong>
-            <p>새 냉장고를 만들거나, 헤더 오른쪽 냉장고 버튼에서 받은 초대 코드로 참여할 수 있어요.</p>
-            <RetryButton type="button" onClick={() => setIsCreateOpen(true)}>
-              새 냉장고 만들기
-            </RetryButton>
-          </StatusBox>
+          <EmptyState
+            kind="first"
+            icon={Refrigerator}
+            title="연결된 냉장고가 없어요."
+            description="새 냉장고를 만들거나, 헤더 오른쪽 냉장고 버튼에서 받은 초대 코드로 참여할 수 있어요."
+            action={{ label: "새 냉장고 만들기", onClick: () => setIsCreateOpen(true) }}
+          />
         ) : (
           <BoardLayout $panelOpen={isPanelOpen}>
             {/* 구역이 바뀔 때마다 key가 바뀌어 슬라이드 애니메이션이 다시 재생된다. */}
@@ -879,6 +881,7 @@ function FridgePage() {
                 zone={zone}
                 contents={contents}
                 loading={isLoading}
+                showSkeleton={showSkeleton}
                 dragDisabled={isMoving}
                 highlightedSection={highlightedSection}
                 onSelectIngredient={setSelectedIngredient}
@@ -1268,40 +1271,7 @@ const SlidingStage = styled.div<{ $direction: SlideDirection }>`
   }
 `;
 
-const StatusBox = styled.div`
-  width: min(1240px, 100%);
-  min-height: 220px;
-  border: 1px solid var(--border);
-  border-radius: 8px;
-  background: var(--surface-soft);
-  padding: 28px;
-  display: grid;
-  align-content: center;
-  justify-items: start;
-  gap: 10px;
 
-  strong {
-    font-size: 24px;
-    font-weight: 700;
-  }
-
-  p {
-    max-width: 540px;
-    font-size: 15px;
-    line-height: 1.55;
-  }
-`;
-
-const RetryButton = styled.button`
-  margin-top: 6px;
-  border: 1px solid var(--text);
-  border-radius: 50px;
-  background: var(--surface);
-  padding: 10px 18px;
-  font-size: 15px;
-  font-weight: 480;
-  cursor: pointer;
-`;
 
 const Count = styled.span`
   min-width: 22px;

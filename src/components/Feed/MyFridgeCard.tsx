@@ -12,6 +12,7 @@ import { getFeedFridge, type FeedFridge } from "../../api/feed";
 import { changeFridgeVisibility, type Fridge } from "../../api/fridge";
 import { pickFridge, useFridgeStore } from "../../store/fridgeStore";
 import Chip from "../Common/Chip";
+import useDelayedFlag, { SKELETON_DELAY_MS } from "../Common/useDelayedFlag";
 import { getFeedErrorMessage } from "./feedFormat";
 import { OutlineButton, Skeleton } from "./feedStyles";
 import { playSound } from "../../sound/soundEffects";
@@ -33,10 +34,11 @@ function MyFridgeCard({ onChange }: MyFridgeCardProps) {
   const loadFridges = useFridgeStore((state) => state.loadFridges);
   const [isSaving, setIsSaving] = useState(false);
   const [message, setMessage] = useState<Message | null>(null);
+  const showSkeleton = useDelayedFlag(list.status !== "success" && list.status !== "error", SKELETON_DELAY_MS);
 
   // 냉장고 목록은 헤더가 불러온다. 목록을 받기 전·받지 못했을 때·속한 냉장고가 없을 때도 이유를 알려 준다.
   if (list.status !== "success") {
-    if (list.status !== "error") return <Skeleton aria-hidden="true" $height={200} />;
+    if (list.status !== "error") return <Skeleton aria-hidden="true" $height={200} $hidden={!showSkeleton} />;
     return (
       <Card aria-labelledby={titleId}>
         <Title id={titleId}>내 냉장고</Title>

@@ -11,7 +11,7 @@
 import { useEffect, useRef, useState } from "react";
 import { keyframes } from "@emotion/react";
 import styled from "@emotion/styled";
-import { Plus, Search } from "lucide-react";
+import { BookOpen, Plus, Search } from "lucide-react";
 import { useSearchParams } from "react-router";
 import { ApiError, NETWORK_ERROR } from "../../api/client";
 import { addFridgeItem, getMyFridge } from "../../api/fridge";
@@ -37,6 +37,8 @@ import {
   updatePurchasedItemExpiry,
 } from "../../api/purchasedItem";
 import type { PurchasedItem } from "../../api/purchasedItem";
+import EmptyState from "../Common/EmptyState";
+import useDelayedFlag, { SKELETON_DELAY_MS } from "../Common/useDelayedFlag";
 import FridgeAddModal from "./FridgeAddModal";
 import type { FridgeAddValues } from "./FridgeAddModal";
 import GroceryBag from "./GroceryBag";
@@ -145,6 +147,7 @@ function LibraryPage() {
   const category: CategoryFilter = isCategoryFilter(categoryParam) ? categoryParam : "all";
   const keyword = query.trim().toLowerCase();
   const isLoading = status === "loading";
+  const showSkeleton = useDelayedFlag(isLoading, SKELETON_DELAY_MS);
   // 장본 음식에는 도감 id가 없어 이름으로 맞춘다. 담은 뒤 도감 이름을 바꾸면 담김으로 보이지 않는다.
   const groceryNames = new Set(groceries.map((item) => item.name));
   // 지워져 목록에서 빠지면 모달이 저절로 닫힌다.
@@ -319,13 +322,12 @@ function LibraryPage() {
   const renderContent = () => {
     if (catalog.status === "error") {
       return (
-        <StatusMessage role="alert">
-          <strong>식재료 도감을 불러오지 못했어요.</strong>
-          <p>{catalog.message}</p>
-          <OutlineButton type="button" onClick={handleRetry}>
-            다시 시도
-          </OutlineButton>
-        </StatusMessage>
+        <EmptyState
+          kind="error"
+          title="식재료 도감을 불러오지 못했어요."
+          description={catalog.message}
+          action={{ label: "다시 시도", onClick: handleRetry }}
+        />
       );
     }
 
@@ -333,7 +335,7 @@ function LibraryPage() {
       return (
         <Grid aria-busy="true">
           {skeletonKeys.map((key) => (
-            <SkeletonCard key={key} aria-hidden="true" />
+            <SkeletonCard key={key} aria-hidden="true" $hidden={!showSkeleton} />
           ))}
         </Grid>
       );
@@ -341,18 +343,18 @@ function LibraryPage() {
 
     if (groups.length === 0) {
       return (
-        <StatusMessage>
-          <strong>
-            {ingredients.length === 0
+        <EmptyState
+          kind={ingredients.length === 0 ? "first" : "filtered"}
+          icon={ingredients.length === 0 ? BookOpen : undefined}
+          title={
+            ingredients.length === 0
               ? "도감에 재료가 없어요."
               : keyword
                 ? `‘${query.trim()}’ 재료를 찾지 못했어요.`
-                : `${category !== "all" ? categoryLabel[category] : ""} 재료가 없어요.`}
-          </strong>
-          <OutlineButton type="button" onClick={() => setIsAddOpen(true)}>
-            <Plus size={16} aria-hidden="true" />새 재료 추가하기
-          </OutlineButton>
-        </StatusMessage>
+                : `${category !== "all" ? categoryLabel[category] : ""} 재료가 없어요.`
+          }
+          action={{ label: "새 재료 추가하기", icon: Plus, onClick: () => setIsAddOpen(true) }}
+        />
       );
     }
 
@@ -694,8 +696,9 @@ const Grid = styled.div`
   }
 `;
 
-const SkeletonCard = styled.div`
+const SkeletonCard = styled.div<{ $hidden: boolean }>`
   min-height: 184px;
+  visibility: ${(props) => (props.$hidden ? "hidden" : "visible")};
   border-radius: 12px;
   background: var(--surface-soft);
   animation: ${pulse} 1.4s ease-in-out infinite;
@@ -709,46 +712,7 @@ const SkeletonCard = styled.div`
   }
 `;
 
-const StatusMessage = styled.div`
-  padding: 16px 0;
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 12px;
 
-  strong {
-    font-size: 16px;
-    font-weight: 700;
-    overflow-wrap: anywhere;
-  }
-
-  p {
-    max-width: 540px;
-    font-size: 14px;
-    line-height: 1.5;
-    color: var(--text-subtle);
-    word-break: keep-all;
-  }
-`;
-
-const OutlineButton = styled.button`
-  height: 40px;
-  border: 1px solid var(--border);
-  border-radius: 9999px;
-  background: var(--surface);
-  color: var(--text);
-  padding: 0 16px;
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  font-size: 14px;
-  font-weight: 600;
-  cursor: pointer;
-
-  &:hover {
-    background: var(--surface-soft);
-  }
-`;
 
 // 화면에서만 숨기고 스크린 리더에는 읽힌다.
 const ScreenReaderOnly = styled.p`

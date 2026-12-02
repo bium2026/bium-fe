@@ -5,14 +5,16 @@
  */
 import { useEffect, useRef, useState } from "react";
 import styled from "@emotion/styled";
-import { ChevronDown } from "lucide-react";
+import { Bookmark, ChevronDown, Refrigerator } from "lucide-react";
 import { useSearchParams } from "react-router";
 import { getFeed, type FeedFridge, type FeedReaction } from "../../api/feed";
 import { pickFridge, useFridgeStore } from "../../store/fridgeStore";
+import EmptyState from "../Common/EmptyState";
+import useDelayedFlag, { SKELETON_DELAY_MS } from "../Common/useDelayedFlag";
 import FeedCard from "./FeedCard";
 import { getFeedErrorMessage } from "./feedFormat";
 import MyFridgeCard from "./MyFridgeCard";
-import { OutlineButton, PageTitle, ScreenReaderText, Skeleton, StatusBox, Wrapper } from "./feedStyles";
+import { OutlineButton, PageTitle, ScreenReaderText, Skeleton, Wrapper } from "./feedStyles";
 
 type FeedTab = "all" | "saved";
 
@@ -97,6 +99,7 @@ function FeedList({ saved, hiddenFridgeId, onShowAll }: FeedListProps) {
   const mountedRef = useRef(false);
   const regionRef = useRef<HTMLDivElement>(null);
   const [announcement, setAnnouncement] = useState("");
+  const showSkeleton = useDelayedFlag(feed.status === "loading", SKELETON_DELAY_MS);
 
   useEffect(() => {
     mountedRef.current = true;
@@ -172,21 +175,20 @@ function FeedList({ saved, hiddenFridgeId, onShowAll }: FeedListProps) {
     return (
       <CardGrid aria-busy="true">
         <ScreenReaderText role="status">냉장고 피드를 불러오는 중이에요.</ScreenReaderText>
-        <Skeleton aria-hidden="true" $height={192} />
-        <Skeleton aria-hidden="true" $height={192} />
+        <Skeleton aria-hidden="true" $height={192} $hidden={!showSkeleton} />
+        <Skeleton aria-hidden="true" $height={192} $hidden={!showSkeleton} />
       </CardGrid>
     );
   }
 
   if (feed.status === "error") {
     return (
-      <StatusBox role="alert">
-        <strong>냉장고 피드를 불러오지 못했어요.</strong>
-        <p>{feed.message}</p>
-        <OutlineButton type="button" onClick={handleRetry}>
-          다시 시도
-        </OutlineButton>
-      </StatusBox>
+      <EmptyState
+        kind="error"
+        title="냉장고 피드를 불러오지 못했어요."
+        description={feed.message}
+        action={{ label: "다시 시도", onClick: handleRetry }}
+      />
     );
   }
 
@@ -209,17 +211,15 @@ function FeedList({ saved, hiddenFridgeId, onShowAll }: FeedListProps) {
     <ListRegion ref={regionRef} tabIndex={-1} aria-label={saved ? "저장한 냉장고 목록" : "냉장고 목록"}>
       <ScreenReaderText role="status">{announcement}</ScreenReaderText>
       {isEmpty && saved && (
-        <StatusBox>
-          <p>저장한 냉장고가 없어요.</p>
-          <OutlineButton type="button" onClick={onShowAll}>
-            전체 피드 보기
-          </OutlineButton>
-        </StatusBox>
+        <EmptyState
+          kind="filtered"
+          icon={Bookmark}
+          title="저장한 냉장고가 없어요."
+          action={{ label: "전체 피드 보기", onClick: onShowAll }}
+        />
       )}
       {isEmpty && !saved && (
-        <StatusBox>
-          <p>아직 다른 사람이 공개한 냉장고가 없어요.</p>
-        </StatusBox>
+        <EmptyState kind="first" icon={Refrigerator} title="아직 다른 사람이 공개한 냉장고가 없어요." />
       )}
       {!isEmpty && (
         <CardGrid>

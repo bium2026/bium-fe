@@ -9,7 +9,7 @@
 import { useEffect, useState } from "react";
 import { keyframes } from "@emotion/react";
 import styled from "@emotion/styled";
-import { History, Pencil } from "lucide-react";
+import { History, Pencil, Refrigerator } from "lucide-react";
 import { Link, useNavigate } from "react-router";
 import { ApiError } from "../../api/client";
 import { renameFridge } from "../../api/fridge";
@@ -24,6 +24,7 @@ import {
 } from "../../api/fridgeShare";
 import type { FridgeMember, InviteCode } from "../../api/fridgeShare";
 import { pickFridge, useFridgeStore } from "../../store/fridgeStore";
+import EmptyState from "../Common/EmptyState";
 import DangerZone from "./DangerZone";
 import FridgeNameModal from "./FridgeNameModal";
 import InvitePanel from "./InvitePanel";
@@ -106,12 +107,13 @@ function SharePage() {
       </Title>
 
       {list.status === "error" && (
-        <StatusPanel role="alert">
-          <strong>공유 정보를 불러오지 못했어요.</strong>
+        <StatusPanel>
           {/* 냉장고 목록부터 다시 불러온다. 목록을 받으면 이 화면이 그 냉장고의 공유 정보를 불러온다. */}
-          <OutlineButton type="button" onClick={() => loadFridges()}>
-            다시 시도
-          </OutlineButton>
+          <EmptyState
+            kind="error"
+            title="공유 정보를 불러오지 못했어요."
+            action={{ label: "다시 시도", onClick: () => loadFridges() }}
+          />
         </StatusPanel>
       )}
 
@@ -120,7 +122,7 @@ function SharePage() {
       {list.status === "success" && !currentFridge && (
         <Columns>
           <StatusPanel>
-            <strong>아직 속한 냉장고가 없어요.</strong>
+            <EmptyState kind="first" icon={Refrigerator} title="아직 속한 냉장고가 없어요." />
           </StatusPanel>
           <Side aria-label="냉장고 참여">
             <JoinCodePanel />
@@ -273,19 +275,18 @@ function ShareContent({ fridge, onTransferred }: ShareContentProps) {
 
   if (share.status === "error") {
     return (
-      <StatusPanel role="alert">
-        <strong>공유 정보를 불러오지 못했어요.</strong>
-        <p>{share.message}</p>
-        {share.code === "FRIDGE_NOT_FOUND" ? (
-          // 화면을 연 뒤 주인이 나를 내보냈으면 같은 냉장고로는 계속 실패해서, 냉장고 목록을 다시 받아 내가 속한 냉장고로 옮긴다.
-          <OutlineButton type="button" onClick={() => loadFridges()}>
-            냉장고 목록 다시 불러오기
-          </OutlineButton>
-        ) : (
-          <OutlineButton type="button" onClick={handleRetry}>
-            다시 시도
-          </OutlineButton>
-        )}
+      <StatusPanel>
+        <EmptyState
+          kind="error"
+          title="공유 정보를 불러오지 못했어요."
+          description={share.message}
+          action={
+            share.code === "FRIDGE_NOT_FOUND"
+              ? // 화면을 연 뒤 주인이 나를 내보냈으면 같은 냉장고로는 계속 실패해서, 냉장고 목록을 다시 받아 내가 속한 냉장고로 옮긴다.
+                { label: "냉장고 목록 다시 불러오기", onClick: () => loadFridges() }
+              : { label: "다시 시도", onClick: handleRetry }
+          }
+        />
       </StatusPanel>
     );
   }
@@ -441,28 +442,12 @@ const Side = styled.aside`
   gap: 16px;
 `;
 
+// 오류·빈 상태 안내(EmptyState)를 담는 흰 패널이다.
 const StatusPanel = styled.div`
   border: 1px solid var(--border);
   border-radius: 16px;
   background: var(--surface);
-  padding: 56px 24px 48px;
-  display: grid;
-  justify-items: center;
-  gap: 12px;
-  text-align: center;
-
-  strong {
-    font-size: 18px;
-    line-height: 26px;
-    font-weight: 700;
-  }
-
-  p {
-    max-width: 480px;
-    color: var(--text-muted);
-    font-size: 15px;
-    line-height: 22px;
-  }
+  padding: 8px 0;
 `;
 
 // 실제 패널과 같은 흰 패널 모양으로 자리를 잡아 두고 은은하게 깜빡인다.

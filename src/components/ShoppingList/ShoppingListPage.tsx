@@ -10,7 +10,7 @@
 import { useEffect, useId, useRef, useState } from "react";
 import { keyframes } from "@emotion/react";
 import styled from "@emotion/styled";
-import { ChevronDown, Trash2, X } from "lucide-react";
+import { ChevronDown, Refrigerator, Trash2, X } from "lucide-react";
 import { ApiError, NETWORK_ERROR } from "../../api/client";
 import { getMyFridge } from "../../api/fridge";
 import type { Fridge } from "../../api/fridge";
@@ -25,6 +25,7 @@ import {
 } from "../../api/shoppingList";
 import type { ShoppingListItem } from "../../api/shoppingList";
 import { useFridgeStore } from "../../store/fridgeStore";
+import EmptyState from "../Common/EmptyState";
 import PurchaseCalendar from "./PurchaseCalendar";
 import ShoppingAddForm from "./ShoppingAddForm";
 import ShoppingSection from "./ShoppingSection";
@@ -309,12 +310,13 @@ function ShoppingListPage() {
 
     if (page.status === "error") {
       return (
-        <StatusPanel role="alert">
-          <strong>{page.isFridgeGone ? "이 냉장고의 장보기 목록을 볼 수 없어요." : "장보기 목록을 불러오지 못했어요."}</strong>
-          <p>{page.message}</p>
-          <OutlineButton type="button" onClick={handleRetry}>
-            {page.isFridgeGone ? "냉장고 다시 불러오기" : "다시 시도"}
-          </OutlineButton>
+        <StatusPanel>
+          <EmptyState
+            kind="error"
+            title={page.isFridgeGone ? "이 냉장고의 장보기 목록을 볼 수 없어요." : "장보기 목록을 불러오지 못했어요."}
+            description={page.message}
+            action={{ label: page.isFridgeGone ? "냉장고 다시 불러오기" : "다시 시도", onClick: handleRetry }}
+          />
         </StatusPanel>
       );
     }
@@ -322,8 +324,12 @@ function ShoppingListPage() {
     if (page.status === "noFridge") {
       return (
         <StatusPanel>
-          <strong>아직 속한 냉장고가 없어요.</strong>
-          <p>헤더 오른쪽 냉장고 버튼에서 초대 코드로 참여할 수 있어요.</p>
+          <EmptyState
+            kind="first"
+            icon={Refrigerator}
+            title="아직 속한 냉장고가 없어요."
+            description="헤더 오른쪽 냉장고 버튼에서 초대 코드로 참여할 수 있어요."
+          />
         </StatusPanel>
       );
     }
@@ -711,45 +717,11 @@ const ClearError = styled.p`
   }
 `;
 
-// 오류·빈 상태는 회색 상자 대신 흰 패널 안에 글자 한 줄과 행동 버튼만 둔다.
+// 오류·빈 상태 안내(EmptyState)를 담는 흰 패널이다.
 const StatusPanel = styled.div`
   ${panelStyle}
-  padding: 24px;
-  display: grid;
-  justify-items: start;
-  gap: 8px;
-
-  strong {
-    font-size: 18px;
-    font-weight: 700;
-    word-break: keep-all;
-  }
-
-  p {
-    max-width: 540px;
-    font-size: 15px;
-    line-height: 1.55;
-    color: var(--text-muted);
-    word-break: keep-all;
-  }
-
-  @media (max-width: 760px) {
-    padding: 20px 16px;
-  }
 `;
 
-const OutlineButton = styled.button`
-  margin-top: 8px;
-  height: 44px;
-  border: 1px solid var(--border);
-  border-radius: 9999px;
-  background: transparent;
-  color: var(--text);
-  padding: 0 20px;
-  font-size: 15px;
-  font-weight: 600;
-  cursor: pointer;
-`;
 
 // 불러오는 동안 두 패널 자리를 같은 크기로 잡아 두어 다 불러온 뒤 화면이 덜 흔들리게 한다.
 const skeletonStyle = `
