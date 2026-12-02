@@ -14,6 +14,7 @@ import { ApiError } from "../../api/client";
 import { undoCooking } from "../../api/cooking";
 import { getRecipe, type Recipe, type RecipeIngredient } from "../../api/recipe";
 import { useRecipeStore } from "../../store/recipeStore";
+import Chip from "../Common/Chip";
 import { formatServings } from "./recipeFormat";
 import { getShareErrorMessage } from "../Share/shareFormat";
 import CookingModal from "./CookingModal";
@@ -270,9 +271,15 @@ function RecipeDetailPage() {
           <HeroText>
             <TitleLine>
               <h1>{recipe.name}</h1>
-              {urgentCount > 0 && <Badge $tone="var(--block-cream)">임박 재료 {urgentCount}개</Badge>}
+              {urgentCount > 0 && (
+                <Badge size="sm" tone="warning">
+                  임박 재료 <strong>{urgentCount}개</strong>
+                </Badge>
+              )}
               {missingIngredients.length > 0 && (
-                <Badge $tone="var(--block-pink)">재료 {missingIngredients.length}개 부족</Badge>
+                <Badge size="sm" tone="danger">
+                  재료 <strong>{missingIngredients.length}개</strong> 부족
+                </Badge>
               )}
             </TitleLine>
             <RecipeMetaChips recipe={recipe} showCalories />
@@ -478,7 +485,7 @@ function IngredientGroup({ title, ingredients, emoji, tone, renderEnd }: Ingredi
               {item.amount && <span>{item.amount}</span>}
             </IngredientText>
             <IngredientEnd>
-              {!item.required && <Badge $tone="var(--surface-soft)">선택</Badge>}
+              {!item.required && <Badge size="sm">선택</Badge>}
               {renderEnd?.(item)}
             </IngredientEnd>
           </li>
@@ -625,18 +632,8 @@ const TitleLine = styled.div`
   }
 `;
 
-const Badge = styled.span<{ $tone: string }>`
+const Badge = styled(Chip)`
   flex: none;
-  height: 24px;
-  border-radius: 6px;
-  background: ${(props) => props.$tone};
-  color: var(--text);
-  padding: 0 8px;
-  display: inline-flex;
-  align-items: center;
-  font-size: 13px;
-  font-weight: 600;
-  white-space: nowrap;
 `;
 
 const Summary = styled.p`
