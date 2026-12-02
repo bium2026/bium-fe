@@ -59,11 +59,9 @@ function IngredientCard({
     setAddStatus("adding");
     try {
       await onAddToGroceries(ingredient);
-      playSound("success");
       setAddStatus("added");
       timerRef.current = window.setTimeout(() => setAddStatus("idle"), ADDED_FEEDBACK_MS);
     } catch {
-      playSound("error");
       setAddStatus("error");
     }
   };

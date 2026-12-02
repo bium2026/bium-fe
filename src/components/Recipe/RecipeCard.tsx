@@ -15,7 +15,6 @@ import RecipeMetaChips from "./RecipeMetaChips";
 import { getHoldings, type Holdings } from "./recipeHoldings";
 import { getRecipeTone } from "./recipeTone";
 import UrgentChip from "./UrgentChip";
-import { playSound } from "../../sound/soundEffects";
 
 type RecipeCardProps = {
   recipe: Recipe;
@@ -70,9 +69,7 @@ function RecipeCard({ recipe, urgentDays, onDelete, layout = "row" }: RecipeCard
     try {
       // 성공하면 줄이 목록에서 빠지므로 상태를 되돌리지 않는다.
       await onDelete(recipe);
-      playSound("delete");
     } catch {
-      playSound("error");
       setDeleteStatus("error");
     }
   };

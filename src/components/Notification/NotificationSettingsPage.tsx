@@ -19,6 +19,7 @@ import {
 import Chip from "../Common/Chip";
 import EmptyState from "../Common/EmptyState";
 import { Switch } from "../Common/Switch";
+import { playSound } from "../../sound/soundEffects";
 
 type LoadState =
   | { status: "loading" }
@@ -189,12 +190,19 @@ function SettingsForm({ saved, onSaved }: SettingsFormProps) {
 
   const focusEmail = () => document.getElementById(`${id}-email`)?.focus();
 
+  // 스위치는 저장에 성공하면 켜고 끄는 소리를, 실패하면 오류 소리를 낸다. 저장 중에 누른 것은 무시한다.
+  const saveSwitch = async (patch: Partial<NotificationSettingRequest>, turningOn: boolean) => {
+    if (savingRef.current) return;
+    playSound((await save(patch, "settings")) ? (turningOn ? "toggleOn" : "toggleOff") : "error");
+  };
+
   const toggleEnabled = () => {
     if (view.enabled) {
-      save({ enabled: false }, "settings");
+      saveSwitch({ enabled: false }, false);
       return;
     }
     if (!saved.email) {
+      playSound("error");
       setShowEmailError(true);
       setMessage({ text: "알림을 받을 이메일을 먼저 저장해 주세요.", error: true, at: "settings" });
       focusEmail();
@@ -202,17 +210,18 @@ function SettingsForm({ saved, onSaved }: SettingsFormProps) {
     }
     // 꺼 둔 동안에는 알릴 재료를 고를 수 없으니, 하나도 고르지 않은 채로 켜면 둘 다 켠다(서버 기본값과 같다).
     const noKinds = !view.notifyD3 && !view.notifyDday;
-    save(noKinds ? { enabled: true, notifyD3: true, notifyDday: true } : { enabled: true }, "settings");
+    saveSwitch(noKinds ? { enabled: true, notifyD3: true, notifyDday: true } : { enabled: true }, true);
   };
 
   const toggleKind = (key: "notifyD3" | "notifyDday") => {
     const next = !view[key];
     const other = key === "notifyD3" ? view.notifyDday : view.notifyD3;
     if (!next && !other) {
+      playSound("error");
       setMessage({ text: "알릴 재료를 하나 이상 골라 주세요.", error: true, at: "settings" });
       return;
     }
-    save(key === "notifyD3" ? { notifyD3: next } : { notifyDday: next }, "settings");
+    saveSwitch(key === "notifyD3" ? { notifyD3: next } : { notifyDday: next }, next);
   };
 
   const handleEmailSubmit = async (event: FormEvent) => {

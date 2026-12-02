@@ -11,7 +11,6 @@ import type { Fridge } from "../../api/fridge";
 import { joinFridge } from "../../api/fridgeShare";
 import { useAuthStore } from "../../store/authStore";
 import { useFridgeStore } from "../../store/fridgeStore";
-import { playSound } from "../../sound/soundEffects";
 import { formatInviteCode, getInviteCodeError, getShareErrorMessage, normalizeInviteCode } from "./shareFormat";
 import { Feedback, OutlineButton, Panel, PanelHeader, PrimaryButton } from "./shareStyles";
 
@@ -53,10 +52,8 @@ function JoinInvitePage() {
       // 기다리는 사이 다른 계정으로 바뀌었으면 이전 계정이 참여한 냉장고를 지금 계정의 목록에 넣지 않는다. 토큰 갱신은 같은 로그인이라 그대로 넣는다.
       if (useAuthStore.getState().sessionId !== requestSession) throw new Error("로그인한 계정이 바뀌었어요.");
       addFridge(fridge);
-      playSound("success");
       setState({ status: "joined", fridge });
     } catch (error) {
-      playSound("error");
       // 다른 기기에서 이미 참여한 냉장고면 헤더 목록에 없을 수 있어 서버 목록을 다시 받는다.
       if (error instanceof ApiError && error.code === "ALREADY_FRIDGE_MEMBER") loadFridges();
       setState({ status: "failed", ...getJoinFailure(error) });
