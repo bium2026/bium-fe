@@ -1,9 +1,9 @@
 /*
- * 식재료 도감에 새 재료를 추가하거나, 내가 추가한 재료를 고치는 모달이다.
+ * 내가 추가하는 재료의 입력 폼이다. 새 재료 추가 모달과 재료 정보 모달의 수정 화면이 함께 쓴다.
  * 이름, 아이콘, 카테고리, 기본 유통기한, 구매 주기를 받고, 칸을 벗어나거나 추가·저장을 누르면 형식을 검사해 알려 준다.
  * 구매 주기는 비워 둘 수 있고, 비우면 서버가 카테고리 기본값으로 장보기 달력을 계산한다.
  * 고칠 때는 그 재료의 값으로 채워 두고 시작한다.
- * 요청이 끝날 때까지 버튼을 막고, 실패하면 모달을 연 채로 오류를 보여 준다.
+ * 요청이 끝날 때까지 버튼을 막고, 실패하면 폼을 연 채로 오류를 보여 준다.
  */
 import { useId, useState } from "react";
 import type { FormEvent } from "react";
@@ -14,7 +14,7 @@ import type {
   IngredientCategory,
 } from "../../api/ingredientCatalog";
 import { categoryLabel, categoryOrder } from "./libraryCategories";
-import LibraryModal, { ModalError, ModalField } from "./LibraryModal";
+import { ModalError, ModalField } from "./LibraryModal";
 import {
   ModalActions,
   ModalButton,
@@ -24,24 +24,12 @@ import {
   ModalLabel,
   ModalSelect,
 } from "./libraryModalStyles";
-import { getEmojiError } from "./libraryValidation";
+import { getEmojiError, getShelfLifeError, SHELF_LIFE_MAX_DAYS } from "./libraryValidation";
 import { playSound } from "../../sound/soundEffects";
-
-type IngredientAddModalProps = {
-  open: boolean;
-  // 고칠 재료. 없으면 새 재료를 추가한다.
-  ingredient?: CatalogIngredient | null;
-  defaultCategory: IngredientCategory;
-  // 이미 도감에 있는 이름. 고칠 때는 그 재료의 이름을 빼고 넘긴다.
-  existingNames: string[];
-  onClose: () => void;
-  onSubmit: (values: CatalogIngredientCreateRequest) => Promise<void>;
-};
 
 type AddField = "name" | "icon" | "shelfLifeDays" | "purchaseCycleDays";
 
 const NAME_MAX_LENGTH = 30;
-const SHELF_LIFE_MAX_DAYS = 365;
 const PURCHASE_CYCLE_MAX_DAYS = 365;
 
 // 아이콘을 비워 두면 이모지를 찾아 넣기 번거로우니 카테고리마다 기본 아이콘을 채워 둔다.
@@ -61,54 +49,28 @@ function getSubmitErrorMessage(error: unknown, isEdit: boolean) {
   return isEdit ? "저장하지 못했어요. 잠시 후 다시 시도해 주세요." : "추가하지 못했어요. 잠시 후 다시 시도해 주세요.";
 }
 
-function IngredientAddModal({
-  open,
-  ingredient = null,
-  defaultCategory,
-  existingNames,
-  onClose,
-  onSubmit,
-}: IngredientAddModalProps) {
-  const [isBusy, setIsBusy] = useState(false);
-
-  return (
-    <LibraryModal open={open} title={ingredient ? "재료 수정" : "새 재료 추가"} busy={isBusy} onClose={onClose}>
-      <IngredientAddForm
-        // 다른 재료를 열면 입력값을 그 재료 기준으로 처음부터 다시 채운다.
-        key={ingredient?.id ?? "new"}
-        ingredient={ingredient}
-        defaultCategory={defaultCategory}
-        existingNames={existingNames}
-        isBusy={isBusy}
-        onBusyChange={setIsBusy}
-        onClose={onClose}
-        onSubmit={onSubmit}
-      />
-    </LibraryModal>
-  );
-}
-
-export default IngredientAddModal;
-
-type IngredientAddFormProps = {
+type IngredientFormProps = {
   ingredient: CatalogIngredient | null;
   defaultCategory: IngredientCategory;
   existingNames: string[];
   isBusy: boolean;
   onBusyChange: (isBusy: boolean) => void;
+  // 닫기 버튼과 저장에 성공한 뒤에 부른다. 수정 화면에서는 정보 화면으로 돌아간다.
   onClose: () => void;
+  closeLabel?: string;
   onSubmit: (values: CatalogIngredientCreateRequest) => Promise<void>;
 };
 
-function IngredientAddForm({
+function IngredientForm({
   ingredient,
   defaultCategory,
   existingNames,
   isBusy,
   onBusyChange,
   onClose,
+  closeLabel = "닫기",
   onSubmit,
-}: IngredientAddFormProps) {
+}: IngredientFormProps) {
   const id = useId();
   const isEdit = ingredient !== null;
   const [name, setName] = useState(ingredient?.name ?? "");
@@ -134,10 +96,7 @@ function IngredientAddForm({
         ? "이미 도감에 있는 재료예요."
         : "",
     icon: trimmedIcon ? getEmojiError(trimmedIcon) : "아이콘을 입력해 주세요.",
-    shelfLifeDays:
-      Number.isInteger(days) && days >= 1 && days <= SHELF_LIFE_MAX_DAYS
-        ? ""
-        : `1~${SHELF_LIFE_MAX_DAYS}일 사이의 숫자로 입력해 주세요.`,
+    shelfLifeDays: getShelfLifeError(shelfLifeDays),
     purchaseCycleDays:
       cycleDays === null || (Number.isInteger(cycleDays) && cycleDays >= 1 && cycleDays <= PURCHASE_CYCLE_MAX_DAYS)
         ? ""
@@ -210,7 +169,6 @@ function IngredientAddForm({
           placeholder="예: 🥕"
           disabled={isBusy}
           error={visibleError("icon")}
-          hint="이모지 한 개"
         />
 
         <ModalFieldWrapper>
@@ -244,7 +202,6 @@ function IngredientAddForm({
         max={SHELF_LIFE_MAX_DAYS}
         disabled={isBusy}
         error={visibleError("shelfLifeDays")}
-        hint="장본 음식에 담은 날부터 이 기간을 유통기한으로 잡아요."
       />
 
       <ModalField
@@ -259,14 +216,13 @@ function IngredientAddForm({
         max={PURCHASE_CYCLE_MAX_DAYS}
         disabled={isBusy}
         error={visibleError("purchaseCycleDays")}
-        hint="한 번만 산 재료는 산 날부터 이 기간 뒤를 다음 장보기 날로 잡아요."
       />
 
       {errorMessage && <ModalError message={errorMessage} />}
 
       <ModalActions>
         <ModalButton type="button" onClick={onClose} disabled={isBusy}>
-          닫기
+          {closeLabel}
         </ModalButton>
         <ModalButton type="submit" $primary disabled={!canSubmit}>
           {isEdit ? (isBusy ? "저장하는 중..." : "저장") : isBusy ? "추가하는 중..." : "추가"}
@@ -275,3 +231,5 @@ function IngredientAddForm({
     </ModalForm>
   );
 }
+
+export default IngredientForm;

@@ -13,3 +13,13 @@ export function getEmojiError(icon: string) {
   if (!emojiPattern.test(icon)) return "아이콘은 이모지로 넣어 주세요.";
   return "";
 }
+
+export const SHELF_LIFE_MAX_DAYS = 365;
+
+// 기본 유통기한 입력값이 1~365일 사이의 정수인지 검사한다.
+export function getShelfLifeError(value: string) {
+  const days = Number(value);
+  return Number.isInteger(days) && days >= 1 && days <= SHELF_LIFE_MAX_DAYS
+    ? ""
+    : `1~${SHELF_LIFE_MAX_DAYS}일 사이의 숫자로 입력해 주세요.`;
+}
