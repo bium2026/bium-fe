@@ -1,6 +1,6 @@
 /*
  * 줄 전체가 눌리는 스위치다. 글자는 왼쪽, 손잡이가 움직이는 막대는 오른쪽에 둔다.
- * 피드의 '피드에 공개'와 알림 설정 화면이 함께 쓴다.
+ * 앱의 켜고 끄기 스위치는 모두 이것을 쓴다(피드의 '피드에 공개', 알림 설정, 레시피의 '곧 먹어야 할 재료 먼저').
  * 쓰는 쪽에서 role="switch"·aria-checked를 주고, 글자 뒤에 <span aria-hidden="true" className="track" />을 넣는다.
  */
 import styled from "@emotion/styled";
