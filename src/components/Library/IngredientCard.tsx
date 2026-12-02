@@ -270,12 +270,12 @@ const RoundButton = styled.button<{ $active?: boolean }>`
 
   &[aria-disabled="true"] {
     cursor: default;
-    opacity: 0.5;
+    color: var(--disabled-text);
   }
 
   &:disabled {
     cursor: not-allowed;
-    opacity: 0.4;
+    color: var(--disabled-text);
   }
 
   @media (max-width: 760px) {
@@ -342,7 +342,9 @@ const AddButton = styled.button<{ $added: boolean }>`
 
   &:disabled {
     cursor: not-allowed;
-    opacity: 0.4;
+    border-color: transparent;
+    background: var(--disabled-bg);
+    color: var(--disabled-text);
   }
 
   @media (max-width: 760px) {
@@ -398,7 +400,9 @@ const FridgeButton = styled.button<{ $added: boolean }>`
 
   &:disabled {
     cursor: not-allowed;
-    opacity: 0.4;
+    border-color: transparent;
+    background: var(--disabled-bg);
+    color: var(--disabled-text);
   }
 
   @media (max-width: 760px) {

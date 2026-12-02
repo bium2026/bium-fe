@@ -5,9 +5,9 @@
 import { useEffect, useState } from "react";
 import { ApiError } from "../../api/client";
 import { getFridgeItems, type FridgeContentsResponse, type FridgeItemResponse } from "../../api/fridge";
+import { getDaysLeft } from "../Common/expiry";
 
 export const URGENT_DAYS = 5;
-const DAY_MS = 24 * 60 * 60 * 1000;
 
 export type UrgentItem = FridgeItemResponse & { daysLeft: number };
 
@@ -23,20 +23,6 @@ type ItemsResult = { requestKey: string } & (
   | { contents: FridgeContentsResponse }
   | { failed: true; isFridgeGone: boolean }
 );
-
-// "YYYY-MM-DD"를 new Date()에 그대로 넣으면 UTC 자정으로 읽혀서, 지역 날짜로 바꿔 오늘과 비교한다.
-export function getDaysLeft(expiresAt: string) {
-  const [year, month, day] = expiresAt.split("-").map(Number);
-  const now = new Date();
-  const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
-  const target = new Date(year, month - 1, day);
-  // 서머타임이 있는 지역에서는 하루가 23·25시간일 수 있어 반올림한다.
-  return Math.round((target.getTime() - today.getTime()) / DAY_MS);
-}
-
-export function formatDaysLeft(daysLeft: number) {
-  return daysLeft === 0 ? "오늘" : `D-${daysLeft}`;
-}
 
 // 재료 목록은 구역·칸별로 나뉘어 오므로, 어디에 있든 유통기한만 보고 고르도록 한데 모은다.
 function getAllItems({ fridge, freezer, room }: FridgeContentsResponse) {

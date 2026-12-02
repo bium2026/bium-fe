@@ -541,7 +541,9 @@ const AddButton = styled.button`
 
   &:disabled {
     cursor: not-allowed;
-    opacity: 0.4;
+    border-color: transparent;
+    background: var(--disabled-bg);
+    color: var(--disabled-text);
   }
 `;
 

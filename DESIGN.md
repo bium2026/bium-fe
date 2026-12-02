@@ -12,7 +12,20 @@
 6. **작은 칩·배지는 테두리 칩으로.** 공용 `src/components/Common/Chip.tsx`(크기 sm 22·md 30, GitHub Primer Label 기준)를 쓰고 바탕을 파스텔로 칠하지 않는다.
    - `outline`: `--surface` 바탕 + 1px `--border` + `--text` 글자. 이름표와 누르는 칩(필터·선택이 아닌 행동 칩)은 테두리만 둔다. tone을 주면 안의 `<strong>`(곧 먹어야 할 재료 칩의 D-5 등)만 상태 색과 `--text`를 섞은 글자색이 된다.
    - `status`: 상태 칩(D-day, 담김, 피버타임 등). 테두리 + 앞에 6px 의미 색 점, 글자는 `--text`.
-   - `solid`: 오늘까지(D-0)와 지난 것만 `--danger`를 옅게 섞어(14%) 바탕을 채우고 글자는 `color-mix(in srgb, var(--danger) 70%, var(--text))`로 4.5:1을 지킨다.
+   - `solid`: 오늘까지(D-day)와 지난 것만 `--danger`를 옅게 섞어(14%) 바탕을 채우고 글자는 `color-mix(in srgb, var(--danger) 70%, var(--text))`로 4.5:1을 지킨다.
+   - 유통기한 표기와 급함 색은 `src/components/Common/expiry.ts` 한 곳에서 정한다(`formatDday`, `getExpiryChip`, `getFreshness`). 냉장고 배지·유통기한 막대, 피드 냉장고, 레시피의 곧 먹어야 할 재료 칩, 장본 음식 칩, 알림 설정 칩이 모두 이 기준을 쓴다.
+
+     | 남은 날 | 표기 | 단계(`Freshness`) | 칩 | 막대 |
+     | --- | --- | --- | --- | --- |
+     | 지남 | `D+n` | `expired` | `solid` + `danger` | 그리지 않음 |
+     | 오늘 | `D-day` | `urgent` | `solid` + `danger` | `--danger` |
+     | 1~3일 | `D-1`~`D-3` | `urgent` | `status` + `danger` | `--danger` |
+     | 4~5일 | `D-4`~`D-5` | `soon` | `status` + `warning` | `--warning` |
+     | 6일부터 | `D-6`~ | `safe` | `status` + `success` | `--success` |
+
+     냉장고 카드 애니메이션도 같은 단계를 따른다(`urgent` 흔들림·냄새, `soon` 통통 튀기). `urgent`가 D-3까지인 것은 유통기한 알림 범위와 맞춘 것이다.
+
+     유통기한이 아닌 날짜(장보기 달력의 지난 구매일 등)는 "N일 지남"처럼 문장으로 쓴다.
    - 냉장고 구역 색은 작은 점(`Common/ZoneDot.tsx`)으로만 남긴다. 파스텔 면은 작은 타일과 냉장고 구역에만 쓴다.
 7. **빈 상태는 글자 한 줄 + 행동 버튼.** 회색 빈 상자를 두지 않는다.
 8. **이모지는 재료 데이터에만.** 아이콘은 lucide-react.

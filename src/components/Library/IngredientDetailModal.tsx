@@ -478,7 +478,7 @@ const FavoriteButton = styled.button<{ $active: boolean }>`
 
   &[aria-disabled="true"] {
     cursor: default;
-    opacity: 0.5;
+    color: var(--disabled-text);
   }
 `;
 
@@ -546,7 +546,7 @@ const ToolButton = styled.button`
 
   &:disabled {
     cursor: not-allowed;
-    opacity: 0.4;
+    color: var(--disabled-text);
   }
 `;
 
@@ -576,7 +576,9 @@ const ConfirmButtons = styled.div`
 
   button[aria-disabled="true"] {
     cursor: not-allowed;
-    opacity: 0.5;
+    border-color: transparent;
+    background: var(--disabled-bg);
+    color: var(--disabled-text);
   }
 `;
 
@@ -590,7 +592,9 @@ const SettingsActions = styled(ModalActions)`
 
   button[aria-disabled="true"] {
     cursor: progress;
-    opacity: 0.5;
+    border-color: transparent;
+    background: var(--disabled-bg);
+    color: var(--disabled-text);
   }
 `;
 

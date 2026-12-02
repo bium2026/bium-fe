@@ -306,8 +306,8 @@ const SubmitButton = styled.button`
   &:disabled,
   &[aria-disabled="true"] {
     cursor: not-allowed;
-    background: var(--surface-soft);
-    color: var(--text-subtle);
+    background: var(--disabled-bg);
+    color: var(--disabled-text);
   }
 
   @media (prefers-reduced-motion: reduce) {
@@ -405,7 +405,9 @@ const actionStyle = `
 
   &:disabled {
     cursor: not-allowed;
-    opacity: 0.45;
+    border-color: transparent;
+    background: var(--disabled-bg);
+    color: var(--disabled-text);
   }
 `;
 

@@ -18,6 +18,7 @@ import {
 } from "../../api/notification";
 import Chip from "../Common/Chip";
 import EmptyState from "../Common/EmptyState";
+import { formatDday, getExpiryChip } from "../Common/expiry";
 import { Switch } from "../Common/Switch";
 import { playSound } from "../../sound/soundEffects";
 
@@ -280,8 +281,8 @@ function SettingsForm({ saved, onSaved }: SettingsFormProps) {
               onClick={() => toggleKind("notifyDday")}
             >
               <SwitchText>
-                오늘까지인 재료 <Chip size="sm" tone="danger" variant="solid">
-                  D-day
+                오늘까지인 재료 <Chip size="sm" {...getExpiryChip(0)}>
+                  {formatDday(0)}
                 </Chip>
               </SwitchText>
               <span aria-hidden="true" className="track" />
@@ -296,8 +297,8 @@ function SettingsForm({ saved, onSaved }: SettingsFormProps) {
               onClick={() => toggleKind("notifyD3")}
             >
               <SwitchText>
-                3일 남은 재료 <Chip size="sm" tone="danger" variant="status">
-                  D-3
+                3일 남은 재료 <Chip size="sm" {...getExpiryChip(3)}>
+                  {formatDday(3)}
                 </Chip>
               </SwitchText>
               <span aria-hidden="true" className="track" />
@@ -539,8 +540,14 @@ const Fieldset = styled.fieldset`
   padding: 0;
   margin: 0;
 
+  /* 알림을 끄면 안의 스위치·고르기 칸을 누를 수 없는 회색(--disabled-bg/--disabled-text)으로 바꾼다. */
   &:disabled {
-    opacity: 0.45;
+    color: var(--disabled-text);
+  }
+
+  &:disabled select {
+    background: var(--disabled-bg);
+    color: var(--disabled-text);
   }
 `;
 
@@ -695,8 +702,8 @@ const PrimaryButton = styled.button`
   color: var(--on-primary);
 
   &[aria-disabled="true"] {
-    background: var(--surface-soft);
-    color: var(--text-subtle);
+    background: var(--disabled-bg);
+    color: var(--disabled-text);
     cursor: not-allowed;
   }
 `;

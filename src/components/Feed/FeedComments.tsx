@@ -555,7 +555,9 @@ const SubmitButton = styled.button`
 
   &[aria-disabled="true"] {
     cursor: not-allowed;
-    opacity: 0.35;
+    border-color: transparent;
+    background: var(--disabled-bg);
+    color: var(--disabled-text);
   }
 `;
 
@@ -650,7 +652,7 @@ const TextButton = styled.button`
 
   &:disabled {
     cursor: not-allowed;
-    opacity: 0.35;
+    color: var(--disabled-text);
   }
 `;
 

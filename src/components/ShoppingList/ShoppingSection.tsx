@@ -621,7 +621,7 @@ const IconButton = styled.button`
 
   &[aria-disabled="true"] {
     cursor: not-allowed;
-    opacity: 0.3;
+    color: var(--disabled-text);
   }
 `;
 
@@ -670,7 +670,9 @@ const SaveButton = styled.button`
   &:disabled,
   &[aria-disabled="true"] {
     cursor: not-allowed;
-    opacity: 0.45;
+    border-color: transparent;
+    background: var(--disabled-bg);
+    color: var(--disabled-text);
   }
 `;
 
@@ -688,7 +690,9 @@ const CancelButton = styled.button`
 
   &:disabled {
     cursor: not-allowed;
-    opacity: 0.45;
+    border-color: transparent;
+    background: var(--disabled-bg);
+    color: var(--disabled-text);
   }
 `;
 

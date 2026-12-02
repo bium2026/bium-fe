@@ -9,16 +9,8 @@ import styled from "@emotion/styled";
 import { CalendarDays } from "lucide-react";
 import { ApiError, NETWORK_ERROR } from "../../api/client";
 import { formatDate, getDateAfter } from "../Library/libraryDate";
-import { getBadgeDescription, getBadgeText, getDaysLeft, getFreshness, type Freshness } from "../Fridge/fridgeLayout";
-import Chip, { type ChipTone } from "./Chip";
-
-// 냉장고 재료 배지와 같게, 오늘까지와 지난 것만 채운 칩으로 두고 나머지는 앞 점 색으로 나눈다.
-const freshnessTone: Record<Freshness, ChipTone> = {
-  expired: "danger",
-  urgent: "danger",
-  soon: "warning",
-  safe: "success",
-};
+import Chip from "./Chip";
+import { describeDday, formatDday, getDaysLeft, getExpiryChip } from "./expiry";
 
 type ExpiryDateButtonProps = {
   name: string;
@@ -67,8 +59,8 @@ function ExpiryDateButton({ name, expiresAt, disabled = false, onSave }: ExpiryD
     <Wrap>
       {/* 날짜 칸을 누르거나 끌면 냉장고 화면의 음식 끌기가 시작되지 않게 막는다. */}
       <DateField onPointerDown={(event) => event.stopPropagation()} onKeyDown={(event) => event.stopPropagation()}>
-        <Chip size="sm" variant={daysLeft <= 0 ? "solid" : "status"} tone={freshnessTone[getFreshness(daysLeft)]}>
-          {getBadgeText(daysLeft)}
+        <Chip size="sm" {...getExpiryChip(daysLeft)}>
+          {formatDday(daysLeft)}
         </Chip>
         <DateText>
           <CalendarDays size={13} aria-hidden="true" />
@@ -76,7 +68,7 @@ function ExpiryDateButton({ name, expiresAt, disabled = false, onSave }: ExpiryD
         </DateText>
         <DateInput
           type="date"
-          aria-label={`${name} 유통기한, ${getBadgeDescription(daysLeft)}`}
+          aria-label={`${name} 유통기한, ${describeDday(daysLeft)}`}
           aria-busy={pendingDate !== null}
           value={shownDate}
           min={today}
@@ -116,9 +108,13 @@ const DateField = styled.label`
     outline-offset: 1px;
   }
 
+  /* 흐리게 하지 않고 날짜 글자만 누를 수 없는 회색으로 둔다. 남은 날 칩은 그대로 읽히게 둔다. */
   &:has(input:disabled) {
     cursor: not-allowed;
-    opacity: 0.4;
+  }
+
+  &:has(input:disabled) > span:last-of-type {
+    color: var(--disabled-text);
   }
 `;
 

@@ -19,6 +19,7 @@ import RecipeSkeletonCard from "./RecipeSkeletonCard";
 import TargetRecipeForm from "./TargetRecipeForm";
 import UrgentIngredientList from "./UrgentIngredientList";
 import { useFridgeItems } from "./urgentItems";
+import { Switch } from "../Common/Switch";
 import { playSound } from "../../sound/soundEffects";
 
 type FridgeState =
@@ -231,19 +232,19 @@ function RecipePage() {
             )}
           </UrgentBlock>
 
-          <ToggleLabel>
-            <ToggleInput
-              type="checkbox"
-              role="switch"
-              checked={prioritizeUrgent}
-              onChange={(event) => {
-                setPrioritizeUrgent(event.target.checked);
-                playSound(event.target.checked ? "toggleOn" : "toggleOff");
-              }}
-            />
-            <ToggleTrack aria-hidden="true" $on={prioritizeUrgent} />
+          <UrgentSwitch
+            type="button"
+            role="switch"
+            aria-checked={prioritizeUrgent}
+            $on={prioritizeUrgent}
+            onClick={() => {
+              setPrioritizeUrgent(!prioritizeUrgent);
+              playSound(prioritizeUrgent ? "toggleOff" : "toggleOn");
+            }}
+          >
             곧 먹어야 할 재료 먼저
-          </ToggleLabel>
+            <span aria-hidden="true" className="track" />
+          </UrgentSwitch>
 
           <GenerateButton type="button" onClick={handleGenerate} disabled={fridgeId === null || isGenerating}>
             {isGeneratingHere ? (
@@ -495,60 +496,12 @@ const UrgentEmpty = styled.p`
   color: var(--text-muted);
 `;
 
-const ToggleLabel = styled.label`
-  position: relative;
+// 앱의 다른 스위치와 같은 공용 스위치를 쓰고, 이 줄에서는 글자 폭만큼만 차지하게 한다.
+const UrgentSwitch = styled(Switch)`
+  width: auto;
   align-self: flex-start;
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
   font-size: 14px;
   font-weight: 500;
-  cursor: pointer;
-  user-select: none;
-`;
-
-// display: none 대신 화면에서만 숨겨서 키보드로도 토글할 수 있게 한다.
-const ToggleInput = styled.input`
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  opacity: 0;
-  pointer-events: none;
-
-  &:focus-visible + span {
-    outline: 2px solid var(--text);
-    outline-offset: 2px;
-  }
-`;
-
-const ToggleTrack = styled.span<{ $on: boolean }>`
-  flex: none;
-  width: 40px;
-  height: 24px;
-  border-radius: 9999px;
-  background: ${(props) => (props.$on ? "var(--primary)" : "var(--text-subtle)")};
-  position: relative;
-  transition: background 0.24s ease;
-
-  &::after {
-    content: "";
-    width: 20px;
-    height: 20px;
-    border-radius: 50%;
-    background: ${(props) => (props.$on ? "var(--on-primary)" : "var(--bg)")};
-    position: absolute;
-    top: 2px;
-    left: ${(props) => (props.$on ? "18px" : "2px")};
-    transition: left 0.24s ease;
-  }
-
-  @media (prefers-reduced-motion: reduce) {
-    transition: none;
-
-    &::after {
-      transition: none;
-    }
-  }
 `;
 
 const ResultPanel = styled.section`
@@ -805,7 +758,9 @@ const MoreArea = styled.div`
 
   button[aria-disabled="true"] {
     cursor: not-allowed;
-    opacity: 0.5;
+    border-color: transparent;
+    background: var(--disabled-bg);
+    color: var(--disabled-text);
   }
 `;
 

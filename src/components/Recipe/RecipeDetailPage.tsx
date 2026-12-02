@@ -15,7 +15,7 @@ import { undoCooking } from "../../api/cooking";
 import { getMyCatalog } from "../../api/ingredientCatalog";
 import { getRecipe, type Recipe, type RecipeIngredient } from "../../api/recipe";
 import { useRecipeStore } from "../../store/recipeStore";
-import Chip, { type ChipTone } from "../Common/Chip";
+import Chip from "../Common/Chip";
 import EmptyState from "../Common/EmptyState";
 import { formatServings } from "./recipeFormat";
 import { getShareErrorMessage } from "../Share/shareFormat";
@@ -25,7 +25,7 @@ import RecipeMetaChips from "./RecipeMetaChips";
 import RecipeSteps from "./RecipeSteps";
 import { getHoldings, type Holdings } from "./recipeHoldings";
 import { getRecipeTone } from "./recipeTone";
-import { formatDaysLeft, getDaysLeft } from "./urgentItems";
+import { formatDday, getDaysLeft, getExpiryChip } from "../Common/expiry";
 
 type DetailView =
   | { status: "loading" }
@@ -63,21 +63,6 @@ function getMissingIngredients(ingredients: RecipeIngredient[]) {
       required: missing.some((other) => other.name === item.name && other.required),
     }));
 }
-
-type Freshness = "urgent" | "soon" | "safe";
-
-// 냉장고 화면의 재료 카드(IngredientItem)와 같은 기준으로 남은 날을 나눈다. 지난 재료는 없는 재료로 빠져 여기 오지 않는다.
-function getFreshness(daysLeft: number): Freshness {
-  if (daysLeft <= 3) return "urgent";
-  if (daysLeft <= 6) return "soon";
-  return "safe";
-}
-
-const freshnessTone: Record<Freshness, ChipTone> = {
-  urgent: "danger",
-  soon: "warning",
-  safe: "success",
-};
 
 // 서버 값은 소수 둘째 자리까지 와서 소수 한 자리로 보여 준다.
 function formatGram(value: number | null) {
@@ -328,12 +313,8 @@ function RecipeDetailPage() {
                     const daysLeft = getItemDaysLeft(item.name);
                     if (daysLeft === null) return null;
                     return (
-                      <Badge
-                        size="sm"
-                        tone={freshnessTone[getFreshness(daysLeft)]}
-                        variant={daysLeft <= 0 ? "solid" : "status"}
-                      >
-                        {formatDaysLeft(daysLeft)}
+                      <Badge size="sm" {...getExpiryChip(daysLeft)}>
+                        {formatDday(daysLeft)}
                       </Badge>
                     );
                   }}
@@ -555,7 +536,9 @@ const pillStyle = `
 
   &[aria-disabled="true"] {
     cursor: not-allowed;
-    opacity: 0.45;
+    border-color: transparent;
+    background: var(--disabled-bg);
+    color: var(--disabled-text);
   }
 `;
 

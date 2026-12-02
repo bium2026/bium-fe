@@ -1,11 +1,11 @@
 /*
  * 곧 먹어야 할 재료 칩이다. 레시피 화면의 "곧 먹어야 할 재료" 줄과 추천 레시피 카드가 같이 쓴다.
- * 조리 정보 테두리 칩과 갈리도록 앞에 임박(D-3까지)·곧(D-5까지) 색 점을 둔 상태 칩으로 두고, 오늘까지인 재료는 바탕을 옅은 빨강으로 채운다.
+ * 조리 정보 테두리 칩과 갈리도록 앞에 급함 단계 색 점을 둔 상태 칩으로 두고, 오늘까지인 재료는 바탕을 옅은 빨강으로 채운다(기준은 Common/expiry).
  */
 import styled from "@emotion/styled";
 import Chip from "../Common/Chip";
 import IngredientIcon from "../Common/IngredientIcon";
-import { formatDaysLeft } from "./urgentItems";
+import { formatDday, getExpiryChip } from "../Common/expiry";
 
 type UrgentChipProps = {
   name: string;
@@ -19,7 +19,7 @@ type UrgentChipProps = {
 
 function UrgentChip({ name, daysLeft, emoji, imageUrl, as = "span", hiddenLabel }: UrgentChipProps) {
   return (
-    <Chip as={as} tone={daysLeft <= 3 ? "danger" : "warning"} variant={daysLeft <= 0 ? "solid" : "status"}>
+    <Chip as={as} {...getExpiryChip(daysLeft)}>
       {hiddenLabel && <HiddenText>{hiddenLabel} </HiddenText>}
       {(emoji || imageUrl) && (
         <span aria-hidden="true">
@@ -27,7 +27,7 @@ function UrgentChip({ name, daysLeft, emoji, imageUrl, as = "span", hiddenLabel 
         </span>
       )}
       <Name>{name}</Name>
-      <strong>{formatDaysLeft(daysLeft)}</strong>
+      <strong>{formatDday(daysLeft)}</strong>
     </Chip>
   );
 }
