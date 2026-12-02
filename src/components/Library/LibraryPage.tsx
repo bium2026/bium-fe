@@ -1,6 +1,7 @@
 /*
  * 식재료 도감 화면이다.
- * 카테고리 탭과 검색으로 재료를 고르고, 재료를 추가·수정·삭제하거나 장본 음식에 담는다.
+ * 카테고리 탭과 검색으로 재료를 고르고, 재료를 추가하거나 장본 음식에 담는다.
+ * 재료 타일을 누르면 재료 정보 모달에서 자세한 값을 보고 사진·수정·삭제를 한다.
  * 전체 탭에서는 카테고리별로 묶어 보여 주고, 고른 탭은 주소(?category=)에 남겨 새로고침해도 유지한다.
  * 도감과 내 냉장고·장본 음식을 따로 불러와, 냉장고나 장본 음식을 못 받아도 도감은 보여 준다.
  * 장본 음식에 담거나 뺀 결과는 서버에 반영된 뒤 패널에 보인다.
@@ -22,8 +23,13 @@ import {
   getMyCatalog,
   removeCatalogFavorite,
   updateCatalogIngredient,
+  updateCatalogMySettings,
 } from "../../api/ingredientCatalog";
-import type { CatalogIngredient, CatalogIngredientCreateRequest } from "../../api/ingredientCatalog";
+import type {
+  CatalogIngredient,
+  CatalogIngredientCreateRequest,
+  CatalogMySettingsRequest,
+} from "../../api/ingredientCatalog";
 import { addPurchasedItem, getPurchasedItems, removePurchasedItem } from "../../api/purchasedItem";
 import type { PurchasedItem } from "../../api/purchasedItem";
 import FridgeAddModal from "./FridgeAddModal";
@@ -31,6 +37,7 @@ import type { FridgeAddValues } from "./FridgeAddModal";
 import GroceryBag from "./GroceryBag";
 import IngredientAddModal from "./IngredientAddModal";
 import IngredientCard from "./IngredientCard";
+import IngredientDetailModal from "./IngredientDetailModal";
 import IngredientImageModal from "./IngredientImageModal";
 import { categoryLabel, categoryOrder, isCategoryFilter } from "./libraryCategories";
 import type { CategoryFilter } from "./libraryCategories";
@@ -82,8 +89,8 @@ function LibraryPage() {
   const [fridgeTarget, setFridgeTarget] = useState<CatalogIngredient | null>(null);
   // 아이콘을 사진으로 바꿀 재료. null이면 모달이 닫힌다.
   const [imageTarget, setImageTarget] = useState<CatalogIngredient | null>(null);
-  // 수정 모달로 연 내 재료. null이면 모달이 닫힌다.
-  const [editTarget, setEditTarget] = useState<CatalogIngredient | null>(null);
+  // 재료 정보 모달로 연 재료의 id. 목록에서 찾아 넘겨서 즐겨찾기·사진·수정 결과가 모달에 바로 보인다.
+  const [detailId, setDetailId] = useState<number | null>(null);
   // 방금 냉장고에 넣은 도감 재료와 넣은 곳. 카드가 잠깐 "냉장실에 넣었어요"를 보여 준다.
   const [fridgeAdded, setFridgeAdded] = useState<{ id: number; storage: StorageType } | null>(null);
   const fridgeAddedTimerRef = useRef<number | undefined>(undefined);
@@ -133,6 +140,8 @@ function LibraryPage() {
   const category: CategoryFilter = isCategoryFilter(categoryParam) ? categoryParam : "all";
   const keyword = query.trim().toLowerCase();
   const isLoading = status === "loading";
+  // 지워져 목록에서 빠지면 모달이 저절로 닫힌다.
+  const detailTarget = ingredients.find((item) => item.id === detailId) ?? null;
 
   // 추가·삭제 응답은 목록을 불러온 뒤에만 오므로, 성공 상태일 때만 목록을 바꾼다.
   const updateIngredients = (update: (prev: CatalogIngredient[]) => CatalogIngredient[]) => {
@@ -261,11 +270,19 @@ function LibraryPage() {
   };
 
   // 실패하면 모달이 오류를 보여 주도록 그대로 던진다. 서버가 돌려준 값으로 카드를 바꾼다.
-  const handleEdit = async (values: CatalogIngredientCreateRequest) => {
-    if (editTarget === null) return;
-    const updated = await updateCatalogIngredient(editTarget.id, values);
+  const handleEdit = async (ingredient: CatalogIngredient, values: CatalogIngredientCreateRequest) => {
+    const updated = await updateCatalogIngredient(ingredient.id, values);
     updateIngredients((prev) => prev.map((item) => (item.id === updated.id ? updated : item)));
     setAnnouncement(`${updated.name} 재료를 고쳤어요.`);
+  };
+
+  // 기본 재료의 이모지·기본 유통기한을 나에게만 바꾼다. 실패하면 모달이 오류를 보여 주도록 그대로 던진다.
+  const handleChangeSettings = async (ingredient: CatalogIngredient, values: CatalogMySettingsRequest) => {
+    const updated = await updateCatalogMySettings(ingredient.id, values);
+    updateIngredients((prev) => prev.map((item) => (item.id === updated.id ? updated : item)));
+    setAnnouncement(
+      updated.customized ? `${updated.name} 내 설정을 바꿨어요.` : `${updated.name}을(를) 기본값으로 되돌렸어요.`,
+    );
   };
 
   const handleRetry = () => {
@@ -333,9 +350,7 @@ function LibraryPage() {
               fridgeAddedTo={fridgeAdded?.id === ingredient.id ? fridgeAdded.storage : null}
               onAddToGroceries={handleAddToGroceries}
               onOpenFridgeAdd={setFridgeTarget}
-              onOpenImage={setImageTarget}
-              onOpenEdit={setEditTarget}
-              onDelete={handleDelete}
+              onOpenDetail={(item) => setDetailId(item.id)}
               onToggleFavorite={handleToggleFavorite}
             />
           ))}
@@ -410,14 +425,21 @@ function LibraryPage() {
         onSubmit={handleAdd}
       />
 
-      <IngredientAddModal
-        open={editTarget !== null}
-        ingredient={editTarget}
-        defaultCategory={editTarget?.category ?? "VEGETABLE"}
+      {/* 정보 모달 위에 냉장고에 넣기·사진 모달을 겹쳐 열 수 있도록 정보 모달을 먼저 둔다. */}
+      <IngredientDetailModal
+        ingredient={detailTarget}
         // 고치는 재료의 이름은 그대로 저장할 수 있게 뺀다.
-        existingNames={ingredients.filter((item) => item.id !== editTarget?.id).map((item) => item.name)}
-        onClose={() => setEditTarget(null)}
-        onSubmit={handleEdit}
+        existingNames={ingredients.filter((item) => item.id !== detailId).map((item) => item.name)}
+        canUseFridge={fridgeId !== null}
+        isFridgeAdded={detailTarget !== null && fridgeAdded?.id === detailTarget.id}
+        onClose={() => setDetailId(null)}
+        onAddToGroceries={handleAddToGroceries}
+        onOpenFridgeAdd={setFridgeTarget}
+        onOpenImage={setImageTarget}
+        onToggleFavorite={handleToggleFavorite}
+        onEdit={handleEdit}
+        onChangeSettings={handleChangeSettings}
+        onDelete={handleDelete}
       />
 
       <FridgeAddModal ingredient={fridgeTarget} onClose={() => setFridgeTarget(null)} onAdd={handleAddToFridge} />

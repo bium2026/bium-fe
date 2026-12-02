@@ -27,12 +27,21 @@ export type CatalogIngredient = {
   basic: boolean;
   // 사용자별 즐겨찾기. 기본 재료도 즐겨찾기할 수 있다.
   favorite: boolean;
+  // 기본 재료의 이모지·기본 유통기한을 내 설정으로 바꿨는지. emoji·shelfLifeDays에는 이미 내 설정이 들어 있다.
+  // 내가 추가한 재료는 항상 false다.
+  customized: boolean;
 };
 
 export type CatalogIngredientCreateRequest = Omit<
   CatalogIngredient,
-  "id" | "imageUrl" | "defaultStorage" | "basic" | "favorite"
+  "id" | "imageUrl" | "defaultStorage" | "basic" | "favorite" | "customized"
 >;
+
+// 기본 재료의 내 설정. 두 값을 한꺼번에 바꾸고, null이면 그 값을 기본값으로 되돌린다.
+export type CatalogMySettingsRequest = {
+  emoji: string | null;
+  shelfLifeDays: number | null;
+};
 
 type CatalogListResponse = {
   ingredients: CatalogIngredient[];
@@ -56,6 +65,13 @@ export function createCatalogIngredient(body: CatalogIngredientCreateRequest) {
 // 실패: INVALID_INPUT(400), CATALOG_NOT_FOUND(404, 기본 재료 포함), DUPLICATE_CATALOG_NAME(409)
 export function updateCatalogIngredient(catalogId: number, body: CatalogIngredientCreateRequest) {
   return request<CatalogIngredient>(`/api/ingredient-catalogs/${catalogId}`, { method: "PUT", body });
+}
+
+// 기본 재료의 이모지·기본 유통기한을 나에게만 바꾼다. 두 값 모두 null이면 기본값으로 되돌린다.
+// 내 설정이 들어간 재료(customized)를 돌려준다. 내가 추가한 재료는 updateCatalogIngredient로 고친다.
+// 실패: INVALID_INPUT(400), CATALOG_NOT_BASIC(400, 내가 추가한 재료), CATALOG_NOT_FOUND(404)
+export function updateCatalogMySettings(catalogId: number, body: CatalogMySettingsRequest) {
+  return request<CatalogIngredient>(`/api/ingredient-catalogs/${catalogId}/my-settings`, { method: "PUT", body });
 }
 
 // 기본 재료는 지울 수 없어서 CATALOG_NOT_FOUND가 온다.
