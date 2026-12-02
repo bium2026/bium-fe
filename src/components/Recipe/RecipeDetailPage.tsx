@@ -22,7 +22,7 @@ import MissingIngredientModal from "./MissingIngredientModal";
 import RecipeMetaChips from "./RecipeMetaChips";
 import { getHoldings, type Holdings } from "./recipeHoldings";
 import { getRecipeTone } from "./recipeTone";
-import { URGENT_DAYS, formatDaysLeft, getDaysLeft } from "./urgentItems";
+import { formatDaysLeft, getDaysLeft } from "./urgentItems";
 import { playSound } from "../../sound/soundEffects";
 
 type DetailView =
@@ -244,14 +244,6 @@ function RecipeDetailPage() {
   const otherIngredients = shownIngredients.filter((item) => item.source === null);
   const basicIngredients = shownIngredients.filter((item) => item.source === "BASIC");
   const missingIngredients = getMissingIngredients(shownIngredients);
-  const urgentCount = new Set(
-    fridgeIngredients
-      .filter((item) => {
-        const daysLeft = getItemDaysLeft(item.name);
-        return daysLeft !== null && daysLeft <= URGENT_DAYS;
-      })
-      .map((item) => item.name),
-  ).size;
   const nutrition = [
     { label: "탄수화물", grams: recipe.nutrition.carbohydrateG, tone: "var(--block-cream)" },
     { label: "단백질", grams: recipe.nutrition.proteinG, tone: "var(--block-mint)" },
@@ -269,19 +261,7 @@ function RecipeDetailPage() {
             {recipe.emoji ?? recipe.name.slice(0, 1)}
           </HeroEmoji>
           <HeroText>
-            <TitleLine>
-              <h1>{recipe.name}</h1>
-              {urgentCount > 0 && (
-                <Badge size="sm" tone="warning">
-                  임박 재료 <strong>{urgentCount}개</strong>
-                </Badge>
-              )}
-              {missingIngredients.length > 0 && (
-                <Badge size="sm" tone="danger">
-                  재료 <strong>{missingIngredients.length}개</strong> 부족
-                </Badge>
-              )}
-            </TitleLine>
+            <Title>{recipe.name}</Title>
             <RecipeMetaChips recipe={recipe} showCalories />
           </HeroText>
         </Hero>
@@ -618,18 +598,11 @@ const HeroText = styled.div`
   gap: 12px;
 `;
 
-const TitleLine = styled.div`
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 8px 12px;
-
-  h1 {
-    font-size: 28px;
-    font-weight: 700;
-    letter-spacing: -0.6px;
-    overflow-wrap: anywhere;
-  }
+const Title = styled.h1`
+  font-size: 28px;
+  font-weight: 700;
+  letter-spacing: -0.6px;
+  overflow-wrap: anywhere;
 `;
 
 const Badge = styled(Chip)`
