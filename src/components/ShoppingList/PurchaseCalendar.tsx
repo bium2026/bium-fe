@@ -407,9 +407,9 @@ function PurchaseCalendar({ fridgeId, toBuyNames, onAddToList }: PurchaseCalenda
             <AddRow>
               <AddButton
                 type="button"
-                disabled={namesToAdd.length === 0}
-                // 요청 중에도 포커스가 빠지지 않게 disabled 대신 aria-disabled로 막는다.
-                aria-disabled={isAdding || undefined}
+                // 요청 중이나 담을 재료가 없을 때도 포커스가 빠지지 않게 disabled 대신 aria-disabled로 막는다.
+                aria-disabled={isAdding || namesToAdd.length === 0 || undefined}
+                aria-busy={isAdding || undefined}
                 onClick={handleAdd}
               >
                 <ListPlus size={16} aria-hidden="true" />
@@ -844,18 +844,17 @@ const AddButton = styled.button`
   white-space: nowrap;
   cursor: pointer;
 
-  &:hover:not(:disabled) {
+  &:hover:not([aria-disabled="true"]) {
     background: var(--surface-soft);
   }
 
-  &:disabled {
+  &[aria-disabled="true"] {
     cursor: not-allowed;
     opacity: 0.45;
   }
 
-  &[aria-disabled="true"] {
+  &[aria-busy="true"] {
     cursor: wait;
-    opacity: 0.45;
   }
 `;
 

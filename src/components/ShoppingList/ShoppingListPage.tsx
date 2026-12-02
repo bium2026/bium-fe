@@ -214,7 +214,7 @@ function ShoppingListPage() {
   // 달력에서 고른 날의 재료를 담는다. 서버가 이미 안 산 상태로 있는 재료를 건너뛰고 새로 담은 것만 주므로 그것만 넣는다.
   // 실패하면 달력이 오류를 보여 주도록 그대로 던진다.
   const handleAddMany = async (names: string[]) => {
-    if (page.status !== "success") return [];
+    if (page.status !== "success") throw new Error("냉장고 정보를 불러오지 못했어요.");
     try {
       const added = await addShoppingListItems(page.fridge.id, names);
       updateItems((prev) => [...added, ...prev.filter((item) => !added.some((addedItem) => addedItem.id === item.id))]);
