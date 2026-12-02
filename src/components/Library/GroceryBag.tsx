@@ -2,6 +2,7 @@
  * 식재료 도감 오른쪽의 장본 음식 패널이다.
  * 냉장고에 담긴 장본 음식을 최근에 담은 순서로 보여 주고, 잘못 담은 재료는 뺄 수 있다.
  * 서버에서 빠진 뒤에 목록에서 사라지고, 빼지 못하면 그 재료 아래에 오류를 보여 준다.
+ * 유통기한을 누르면 날짜를 골라 바로 저장한다.
  * 장본 음식을 불러오지 못하면 도감은 그대로 두고 이 패널에서만 다시 불러올 수 있다.
  * 장본 음식은 냉장고 화면에서 칸에 끌어다 넣으므로, 담은 것이 있으면 냉장고 화면으로 가는 버튼을 둔다.
  */
@@ -10,8 +11,8 @@ import styled from "@emotion/styled";
 import { Refrigerator, X } from "lucide-react";
 import { Link } from "react-router";
 import type { PurchasedItem } from "../../api/purchasedItem";
-import { formatDate } from "./libraryDate";
 import IngredientIcon from "../Common/IngredientIcon";
+import ExpiryDateButton from "../Common/ExpiryDateButton";
 import { playSound } from "../../sound/soundEffects";
 
 type GroceryBagProps = {
@@ -19,10 +20,12 @@ type GroceryBagProps = {
   // 불러오는 중이거나 실패하면 빈 목록 대신 그 상태를 보여 준다.
   status: "loading" | "error" | "success";
   onRemove: (item: PurchasedItem) => Promise<void>;
+  // 유통기한을 저장하고 목록을 고친다. 실패하면 날짜 버튼이 오류를 보여 주도록 그대로 던진다.
+  onExpirySave: (item: PurchasedItem, date: string) => Promise<void>;
   onRetry: () => void;
 };
 
-function GroceryBag({ items, status, onRemove, onRetry }: GroceryBagProps) {
+function GroceryBag({ items, status, onRemove, onExpirySave, onRetry }: GroceryBagProps) {
   const titleId = useId();
   // 여러 재료를 연달아 뺄 수 있게 빼는 중인 재료와 빼지 못한 재료를 재료마다 따로 둔다.
   const [removingIds, setRemovingIds] = useState<number[]>([]);
@@ -67,7 +70,12 @@ function GroceryBag({ items, status, onRemove, onRetry }: GroceryBagProps) {
               </ItemIcon>
               <ItemText>
                 <strong>{item.name}</strong>
-                <span>{formatDate(item.expiresAt)}까지</span>
+                <ExpiryDateButton
+                  name={item.name}
+                  expiresAt={item.expiresAt}
+                  disabled={removingIds.includes(item.id)}
+                  onSave={(date) => onExpirySave(item, date)}
+                />
                 {failedIds.includes(item.id) && <RemoveError role="alert">빼지 못했어요. 다시 눌러 주세요.</RemoveError>}
               </ItemText>
               <RemoveButton
