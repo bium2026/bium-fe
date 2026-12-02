@@ -17,13 +17,14 @@ export function getDaysLeft(expiresAt: string) {
   return Math.round((target.getTime() - today.getTime()) / DAY_MS);
 }
 
-// 급함 단계. 지남 → 지남, D-day·D-1 → 급함, D-2~D-5 → 곧, D-6부터 → 여유.
+// 급함 단계. 지남 → 지남, D-day~D-3 → 급함, D-4~D-5 → 곧, D-6부터 → 여유.
+// 급함(D-3까지)은 알림이 보내는 범위와 같고, 냉장고 카드 애니메이션도 이 단계를 따른다(급함=흔들림·냄새, 곧=통통 튀기).
 // 곧(D-5까지)은 레시피 화면이 곧 먹어야 할 재료로 고르는 범위(URGENT_DAYS)와 같다.
 export type Freshness = "expired" | "urgent" | "soon" | "safe";
 
 export function getFreshness(daysLeft: number): Freshness {
   if (daysLeft < 0) return "expired";
-  if (daysLeft <= 1) return "urgent";
+  if (daysLeft <= 3) return "urgent";
   if (daysLeft <= 5) return "soon";
   return "safe";
 }

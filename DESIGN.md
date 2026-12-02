@@ -19,9 +19,11 @@
      | --- | --- | --- | --- | --- |
      | 지남 | `D+n` | `expired` | `solid` + `danger` | 그리지 않음 |
      | 오늘 | `D-day` | `urgent` | `solid` + `danger` | `--danger` |
-     | 1일 | `D-1` | `urgent` | `status` + `danger` | `--danger` |
-     | 2~5일 | `D-2`~`D-5` | `soon` | `status` + `warning` | `--warning` |
+     | 1~3일 | `D-1`~`D-3` | `urgent` | `status` + `danger` | `--danger` |
+     | 4~5일 | `D-4`~`D-5` | `soon` | `status` + `warning` | `--warning` |
      | 6일부터 | `D-6`~ | `safe` | `status` + `success` | `--success` |
+
+     냉장고 카드 애니메이션도 같은 단계를 따른다(`urgent` 흔들림·냄새, `soon` 통통 튀기). `urgent`가 D-3까지인 것은 유통기한 알림 범위와 맞춘 것이다.
 
      유통기한이 아닌 날짜(장보기 달력의 지난 구매일 등)는 "N일 지남"처럼 문장으로 쓴다.
    - 냉장고 구역 색은 작은 점(`Common/ZoneDot.tsx`)으로만 남긴다. 파스텔 면은 작은 타일과 냉장고 구역에만 쓴다.
