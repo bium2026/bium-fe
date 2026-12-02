@@ -536,7 +536,9 @@ const pillStyle = `
 
   &[aria-disabled="true"] {
     cursor: not-allowed;
-    opacity: 0.45;
+    border-color: transparent;
+    background: var(--disabled-bg);
+    color: var(--disabled-text);
   }
 `;
 

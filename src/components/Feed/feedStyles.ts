@@ -80,7 +80,9 @@ export const OutlineButton = styled.button`
   /* 요청 중에는 aria-disabled로 막아 눌렀던 버튼에서 포커스가 빠지지 않게 한다. */
   &[aria-disabled="true"] {
     cursor: not-allowed;
-    opacity: 0.45;
+    border-color: transparent;
+    background: var(--disabled-bg);
+    color: var(--disabled-text);
   }
 `;
 

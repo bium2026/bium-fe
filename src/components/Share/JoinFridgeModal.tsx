@@ -273,7 +273,7 @@ const CloseButton = styled.button`
 
   &[aria-disabled="true"] {
     cursor: not-allowed;
-    opacity: 0.4;
+    color: var(--disabled-text);
   }
 `;
 

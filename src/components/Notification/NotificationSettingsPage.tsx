@@ -540,8 +540,14 @@ const Fieldset = styled.fieldset`
   padding: 0;
   margin: 0;
 
+  /* 알림을 끄면 안의 스위치·고르기 칸을 누를 수 없는 회색(--disabled-bg/--disabled-text)으로 바꾼다. */
   &:disabled {
-    opacity: 0.45;
+    color: var(--disabled-text);
+  }
+
+  &:disabled select {
+    background: var(--disabled-bg);
+    color: var(--disabled-text);
   }
 `;
 
@@ -696,8 +702,8 @@ const PrimaryButton = styled.button`
   color: var(--on-primary);
 
   &[aria-disabled="true"] {
-    background: var(--surface-soft);
-    color: var(--text-subtle);
+    background: var(--disabled-bg);
+    color: var(--disabled-text);
     cursor: not-allowed;
   }
 `;

@@ -48,14 +48,16 @@ export const Switch = styled.button<{ $on: boolean }>`
     outline-offset: 2px;
   }
 
-  &[aria-disabled="true"] {
-    cursor: not-allowed;
-    opacity: 0.5;
-  }
-
-  /* 비활성 fieldset 안에 있을 때. 흐리기는 fieldset이 맡는다. */
+  /* 흐리게 하지 않고 누를 수 없는 회색으로 바꾼다. 비활성 fieldset 안에 있을 때(:disabled)도 같다. */
+  &[aria-disabled="true"],
   &:disabled {
     cursor: not-allowed;
+    color: var(--disabled-text);
+
+    .track {
+      background: var(--disabled-bg);
+      box-shadow: inset 0 0 0 1px var(--border);
+    }
   }
 
   @media (prefers-reduced-motion: reduce) {

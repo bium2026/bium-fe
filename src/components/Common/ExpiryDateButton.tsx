@@ -108,9 +108,13 @@ const DateField = styled.label`
     outline-offset: 1px;
   }
 
+  /* 흐리게 하지 않고 날짜 글자만 누를 수 없는 회색으로 둔다. 남은 날 칩은 그대로 읽히게 둔다. */
   &:has(input:disabled) {
     cursor: not-allowed;
-    opacity: 0.4;
+  }
+
+  &:has(input:disabled) > span:last-of-type {
+    color: var(--disabled-text);
   }
 `;
 

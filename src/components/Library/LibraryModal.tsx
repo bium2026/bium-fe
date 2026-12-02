@@ -246,7 +246,7 @@ const CloseButton = styled.button`
 
   &:disabled {
     cursor: not-allowed;
-    opacity: 0.4;
+    color: var(--disabled-text);
   }
 `;
 

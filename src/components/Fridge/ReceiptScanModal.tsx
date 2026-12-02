@@ -622,8 +622,8 @@ const RowInput = styled.input<{ $invalid?: boolean; $center?: boolean; $date?: b
   outline-color: var(--text);
 
   &:disabled {
-    background: var(--surface-soft);
-    color: color-mix(in srgb, var(--text) 45%, transparent);
+    background: var(--disabled-bg);
+    color: var(--disabled-text);
     cursor: not-allowed;
   }
 `;
@@ -633,7 +633,7 @@ const RowSelect = styled(ModalSelect)`
   padding: 10px;
 
   &:disabled {
-    color: color-mix(in srgb, var(--text) 45%, transparent);
+    color: var(--disabled-text);
   }
 `;
 

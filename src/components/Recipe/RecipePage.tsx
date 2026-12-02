@@ -758,7 +758,9 @@ const MoreArea = styled.div`
 
   button[aria-disabled="true"] {
     cursor: not-allowed;
-    opacity: 0.5;
+    border-color: transparent;
+    background: var(--disabled-bg);
+    color: var(--disabled-text);
   }
 `;
 

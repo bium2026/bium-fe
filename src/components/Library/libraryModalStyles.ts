@@ -65,15 +65,8 @@ export const ModalButton = styled.button<{ $primary?: boolean }>`
 
   &:disabled {
     cursor: not-allowed;
-    opacity: 0.4;
+    border-color: transparent;
+    background: var(--disabled-bg);
+    color: var(--disabled-text);
   }
-
-  /* 주요 버튼은 흐리게 하지 않고 회색 칸으로 바꿔, 아직 누를 수 없다는 것을 분명히 보여 준다. */
-  ${(props) =>
-    props.$primary &&
-    `&:disabled {
-      background: var(--surface-soft);
-      color: var(--text-subtle);
-      opacity: 1;
-    }`}
 `;
