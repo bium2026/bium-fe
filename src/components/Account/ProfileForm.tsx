@@ -1,5 +1,5 @@
 /*
- * 계정 화면의 내 정보 카드다. 로그인 이메일을 보여 주고 닉네임을 바꾼다.
+ * 계정 화면의 프로필 패널이다. 로그인 이메일을 보여 주고 닉네임을 바꾼다.
  * 닉네임은 가입 때와 같이 앞뒤 공백을 빼고 2~10자여야 한다. 가입 때 닉네임으로 지은 냉장고 이름은 그대로 남는다.
  */
 import { useId, useState, type FormEvent } from "react";
@@ -70,7 +70,7 @@ function ProfileForm({ profile }: ProfileFormProps) {
     <Card onSubmit={handleSubmit} noValidate aria-labelledby={`${id}-title`}>
       <CardHeader>
         <h2 id={`${id}-title`}>
-          <UserRound size={20} aria-hidden="true" />내 정보
+          <UserRound size={20} aria-hidden="true" />프로필
         </h2>
       </CardHeader>
 
