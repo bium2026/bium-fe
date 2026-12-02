@@ -169,10 +169,7 @@ function FridgeNutritionModal({ open, fridgeId, initialZone, onClose }: FridgeNu
               basis={`재료 ${summary.matchedCount}개`}
               layout="row"
             />
-            <Basis>
-              재료마다 100g씩 있다고 보고 합친 비율이에요. {scopeLabel(scope)} 재료 {summary.itemCount}개 중{" "}
-              {summary.matchedCount}개를 합쳤어요.
-            </Basis>
+            <Basis>재료마다 100g씩 있다고 보고 합친 비율이에요.</Basis>
           </>
         )}
 

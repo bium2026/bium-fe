@@ -236,7 +236,6 @@ function IngredientEditForm({
           placeholder="예: 🥕"
           disabled={isBusy}
           error={emojiError}
-          hint="이모지 한 개"
         />
 
         <Field
@@ -302,7 +301,6 @@ type FieldProps = {
   maxLength?: number;
   disabled: boolean;
   error: string;
-  hint?: string;
 };
 
 function Field({
@@ -316,10 +314,8 @@ function Field({
   maxLength,
   disabled,
   error,
-  hint,
 }: FieldProps) {
   const messageId = `${id}-message`;
-  const message = error || hint;
   const reportBadInput = (event: SyntheticEvent<HTMLInputElement>) => {
     onBadInputChange?.(event.currentTarget.validity.badInput);
   };
@@ -343,13 +339,13 @@ function Field({
         disabled={disabled}
         autoComplete="off"
         aria-invalid={error ? true : undefined}
-        aria-describedby={message ? messageId : undefined}
+        aria-describedby={error ? messageId : undefined}
         $invalid={Boolean(error)}
       />
-      {message && (
-        <Message id={messageId} $error={Boolean(error)}>
-          {error && <CircleAlert size={14} aria-hidden="true" />}
-          {message}
+      {error && (
+        <Message id={messageId}>
+          <CircleAlert size={14} aria-hidden="true" />
+          {error}
         </Message>
       )}
     </FieldWrapper>
@@ -486,12 +482,12 @@ const Input = styled.input<{ $invalid: boolean }>`
   }
 `;
 
-const Message = styled.p<{ $error: boolean }>`
+const Message = styled.p`
   display: flex;
   align-items: center;
   gap: 4px;
   font-size: 13px;
-  font-weight: ${(props) => (props.$error ? 540 : 400)};
+  font-weight: 540;
   color: var(--text-muted);
 
   svg {

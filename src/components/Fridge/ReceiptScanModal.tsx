@@ -285,10 +285,7 @@ function ReceiptItemsForm({ fridgeId, items, isBusy, onBusyChange, onClose, onAd
 
   return (
     <Form onSubmit={handleSubmit} noValidate>
-      <Guide>
-        읽은 재료 <strong>{rows.length}개</strong>를 확인해 주세요. 넣지 않을 재료는 체크를 풀고, 잘못 읽은 칸은 고쳐
-        주세요. 아이콘·유통기한은 비워 둬도 돼요.
-      </Guide>
+      <Guide>아이콘·유통기한은 비워 둬도 돼요.</Guide>
 
       <ListHead>
         <SelectAll>
@@ -484,17 +481,11 @@ const Spinner = styled(LoaderCircle)`
 `;
 
 const Guide = styled.p`
-  border-radius: 8px;
-  background: var(--surface-soft);
-  padding: 12px 14px;
   font-size: 14px;
   font-weight: 400;
   line-height: 1.5;
+  color: var(--text-muted);
   word-break: keep-all;
-
-  strong {
-    font-weight: 540;
-  }
 `;
 
 // 넓은 화면에서는 재료 줄과 같은 칸으로 나눠 칸 이름을 보여 주고, 좁은 화면에서는 전체 선택과 고른 수만 둔다.

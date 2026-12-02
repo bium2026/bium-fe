@@ -239,14 +239,16 @@ function SettingsForm({ saved, onSaved }: SettingsFormProps) {
             placeholder="예: bium@example.com"
             value={form.email ?? ""}
             aria-invalid={hasEmailError}
-            aria-describedby={`${id}-email-hint`}
+            aria-describedby={hasEmailError ? `${id}-email-hint` : undefined}
             disabled={isSaving}
             onChange={(event) => change({ email: event.target.value })}
           />
-          <Hint id={`${id}-email-hint`} $error={hasEmailError}>
-            {hasEmailError && <CircleAlert size={16} aria-hidden="true" />}
-            {hasEmailError ? emailError : "알림을 켜려면 받을 이메일이 필요해요."}
-          </Hint>
+          {hasEmailError && (
+            <Hint id={`${id}-email-hint`}>
+              <CircleAlert size={16} aria-hidden="true" />
+              {emailError}
+            </Hint>
+          )}
         </EmailField>
 
         <Fieldset disabled={!form.enabled || isSaving}>
@@ -254,13 +256,11 @@ function SettingsForm({ saved, onSaved }: SettingsFormProps) {
           <Row>
             <RowText>
               <RowLabel htmlFor={`${id}-time`}>보낼 시각</RowLabel>
-              <RowSub id={`${id}-time-desc`}>하루 한 번, 내가 속한 모든 냉장고를 모아서</RowSub>
             </RowText>
             <SelectBox>
               <select
                 id={`${id}-time`}
                 value={form.notifyTime}
-                aria-describedby={`${id}-time-desc`}
                 onChange={(event) => change({ notifyTime: event.target.value })}
               >
                 {/* 다른 화면이나 이전 설정에서 고른 시각이 목록에 없어도 그대로 보여 준다. */}
@@ -309,9 +309,6 @@ function SettingsForm({ saved, onSaved }: SettingsFormProps) {
             </PreviewTitle>
             {form.notifyDday || form.notifyD3 ? (
               <>
-                <PreviewTo>
-                  {email ? `받는 사람 ${email}` : "받을 이메일이 없어요"} · 매일 {form.notifyTime}
-                </PreviewTo>
                 <PreviewChips>
                   {form.notifyDday && (
                     <PreviewChip>
@@ -555,10 +552,6 @@ const MasterSub = styled.span`
   overflow-wrap: anywhere;
 `;
 
-const RowSub = styled.span`
-  font-size: 13px;
-  color: var(--text-muted);
-`;
 
 const SettingsPanel = styled(Panel)`
   padding-bottom: 8px;
@@ -610,12 +603,12 @@ const EmailInput = styled.input`
   }
 `;
 
-const Hint = styled.p<{ $error?: boolean }>`
+const Hint = styled.p`
   display: flex;
   align-items: center;
   gap: 6px;
-  font-size: ${(props) => (props.$error ? "14px" : "13px")};
-  font-weight: ${(props) => (props.$error ? 500 : 400)};
+  font-size: 14px;
+  font-weight: 500;
   color: var(--text-muted);
 
   svg {
@@ -792,11 +785,6 @@ const PreviewTitle = styled.span`
   color: var(--text-muted);
 `;
 
-const PreviewTo = styled.span`
-  font-size: 14px;
-  color: var(--text-muted);
-  overflow-wrap: anywhere;
-`;
 
 const PreviewChips = styled.div`
   display: flex;

@@ -1104,7 +1104,7 @@ const ZoneShortcut = styled.button<{ $current: boolean }>`
 `;
 
 const ZoneCount = styled.span`
-  color: var(--text-subtle);
+  color: var(--text-muted);
   font-variant-numeric: tabular-nums;
 `;
 
