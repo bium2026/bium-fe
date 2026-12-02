@@ -2,15 +2,16 @@
  * 냉장고 화면 옆에 여는 장본 음식 패널이다.
  * 장본 음식을 냉장고 선반이나 문칸으로 끌어다 놓으면 그 자리에 넣고, 끌기가 어려우면 넣기 버튼으로 지금 구역 선반 맨 뒤에 넣는다.
  * 넣는 요청을 기다리는 동안에는 그 음식을 흐리게 보여 주고 다시 끌거나 누르지 못하게 막는다.
+ * 유통기한을 고르면 바로 저장하고, 저장하는 동안에는 그 음식을 끌거나 넣지 못하게 막는다.
  */
-import { useId } from "react";
+import { useId, useState } from "react";
 import { useDraggable } from "@dnd-kit/core";
 import styled from "@emotion/styled";
-import { CalendarDays, ShoppingBag, X } from "lucide-react";
+import { ShoppingBag, X } from "lucide-react";
 import type { PurchasedItem } from "../../api/purchasedItem";
-import { formatDate, getDateAfter } from "../Library/libraryDate";
 import { purchasedDragId } from "./fridgeLayout";
 import IngredientIcon from "../Common/IngredientIcon";
+import ExpiryDateButton from "../Common/ExpiryDateButton";
 
 export type PurchasedListState =
   | { status: "loading" }
@@ -24,9 +25,8 @@ type PurchasedItemPanelProps = {
   // 옮기기 요청을 기다리는 동안에는 모든 음식을 끌거나 넣지 못하게 막는다.
   disabled: boolean;
   movingId: number | null;
-  // 넣기 전에 고친 유통기한. 없으면 item.expiresAt을 보여 준다.
-  expiryOverrides: Record<number, string>;
-  onExpiryChange: (id: number, date: string) => void;
+  // 유통기한을 저장하고 목록을 고친다. 실패하면 날짜 버튼이 오류를 보여 주도록 그대로 던진다.
+  onExpirySave: (item: PurchasedItem, date: string) => Promise<void>;
   onPut: (item: PurchasedItem) => void;
   onRetry: () => void;
   onClose: () => void;
@@ -37,8 +37,7 @@ function PurchasedItemPanel({
   zoneTitle,
   disabled,
   movingId,
-  expiryOverrides,
-  onExpiryChange,
+  onExpirySave,
   onPut,
   onRetry,
   onClose,
@@ -75,8 +74,7 @@ function PurchasedItemPanel({
             zoneTitle={zoneTitle}
             disabled={disabled}
             moving={movingId === item.id}
-            expiresAt={expiryOverrides[item.id] ?? item.expiresAt}
-            onExpiryChange={(date) => onExpiryChange(item.id, date)}
+            onExpirySave={onExpirySave}
             onPut={onPut}
           />
         ))}
@@ -108,8 +106,7 @@ type DraggablePurchasedItemProps = {
   zoneTitle: string;
   disabled: boolean;
   moving: boolean;
-  expiresAt: string;
-  onExpiryChange: (date: string) => void;
+  onExpirySave: (item: PurchasedItem, date: string) => Promise<void>;
   onPut: (item: PurchasedItem) => void;
 };
 
@@ -118,12 +115,24 @@ function DraggablePurchasedItem({
   zoneTitle,
   disabled,
   moving,
-  expiresAt,
-  onExpiryChange,
+  onExpirySave,
   onPut,
 }: DraggablePurchasedItemProps) {
-  const { setNodeRef, listeners, isDragging } = useDraggable({ id: purchasedDragId(item.id), disabled });
-  const today = getDateAfter(0);
+  // 유통기한을 저장하는 동안 넣으면 바뀌기 전 날짜로 들어갈 수 있어 이 음식만 막는다.
+  const [savingExpiry, setSavingExpiry] = useState(false);
+  const { setNodeRef, listeners, isDragging } = useDraggable({
+    id: purchasedDragId(item.id),
+    disabled: disabled || savingExpiry,
+  });
+
+  const saveExpiry = async (date: string) => {
+    setSavingExpiry(true);
+    try {
+      await onExpirySave(item, date);
+    } finally {
+      setSavingExpiry(false);
+    }
+  };
 
   return (
     <Item ref={setNodeRef} $faded={isDragging || moving} {...listeners}>
@@ -135,29 +144,13 @@ function DraggablePurchasedItem({
         {moving ? (
           <span>넣는 중이에요</span>
         ) : (
-          // 날짜 칸을 누르거나 끌면 음식 끌기가 시작되지 않게 막는다.
-          <DateField onPointerDown={(event) => event.stopPropagation()} onKeyDown={(event) => event.stopPropagation()}>
-            <CalendarDays size={13} aria-hidden="true" />
-            {formatDate(expiresAt)}까지
-            <DateInput
-              type="date"
-              aria-label={`${item.name} 유통기한`}
-              value={expiresAt}
-              min={today}
-              disabled={disabled}
-              onChange={(event) => {
-                // 지운 값이나 키보드로 넣은 지난 날짜는 받지 않는다.
-                const next = event.target.value;
-                if (next && next >= today) onExpiryChange(next);
-              }}
-            />
-          </DateField>
+          <ExpiryDateButton name={item.name} expiresAt={item.expiresAt} disabled={disabled} onSave={saveExpiry} />
         )}
       </ItemText>
       <PutButton
         type="button"
         aria-label={`${item.name} ${zoneTitle} 선반에 넣기`}
-        disabled={disabled}
+        disabled={disabled || savingExpiry}
         onClick={() => onPut(item)}
       >
         넣기
@@ -330,58 +323,5 @@ const PutButton = styled.button`
   &:disabled {
     cursor: not-allowed;
     opacity: 0.4;
-  }
-`;
-
-// 날짜 글자 위에 투명한 날짜 칸을 덮어, 어디를 눌러도 기기의 날짜 고르기가 열린다.
-const DateField = styled.label`
-  position: relative;
-  justify-self: start;
-  max-width: 100%;
-  min-height: 26px;
-  border-radius: 9999px;
-  background: var(--surface-soft);
-  padding: 0 10px 0 8px;
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  font-size: 13px;
-  font-weight: 500;
-  color: var(--text-muted);
-  white-space: nowrap;
-  cursor: pointer;
-
-  &:hover {
-    color: var(--text);
-  }
-
-  &:focus-within {
-    outline: 2px solid var(--primary);
-    outline-offset: 1px;
-  }
-
-  &:has(input:disabled) {
-    cursor: not-allowed;
-    opacity: 0.4;
-  }
-`;
-
-const DateInput = styled.input`
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  opacity: 0;
-  border: 0;
-  padding: 0;
-  cursor: inherit;
-
-  &::-webkit-calendar-picker-indicator {
-    position: absolute;
-    inset: 0;
-    width: auto;
-    height: auto;
-    margin: 0;
-    cursor: inherit;
   }
 `;

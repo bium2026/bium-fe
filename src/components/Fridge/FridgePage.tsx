@@ -44,7 +44,12 @@ import {
   updateFridgeItem,
   type FridgeItemBulkCreateItem,
 } from "../../api/fridge";
-import { getPurchasedItems, movePurchasedItem, type PurchasedItem } from "../../api/purchasedItem";
+import {
+  getPurchasedItems,
+  movePurchasedItem,
+  updatePurchasedItemExpiry,
+  type PurchasedItem,
+} from "../../api/purchasedItem";
 import FridgeNameModal from "../Share/FridgeNameModal";
 import { useAuthStore } from "../../store/authStore";
 import { useFridgeStore } from "../../store/fridgeStore";
@@ -199,8 +204,6 @@ function FridgePage() {
   // 상태(isMoving)는 다음 렌더에서야 바뀌어서, 그 사이 들어온 두 번째 놓기도 막으려고 바로 바뀌는 값을 함께 둔다.
   const movingRef = useRef(false);
   const [movingPurchasedId, setMovingPurchasedId] = useState<number | null>(null);
-  // 넣기 전에 사용자가 고친 장본 음식의 유통기한. 고치지 않은 음식은 없고, 넣을 때 서버가 정한 날을 쓴다.
-  const [purchasedExpiry, setPurchasedExpiry] = useState<Record<number, string>>({});
   // 고른 영수증 사진을 읽는 요청. null이면 영수증 모달이 닫힌다.
   const [receiptScan, setReceiptScan] = useState<ReceiptScan | null>(null);
   // 영수증으로 넣기와 옮기기·넣기 결과를 알려 준다.
@@ -440,6 +443,22 @@ function FridgePage() {
     );
   };
 
+  // 서버에 저장한 뒤 받은 장본 음식으로 바꾼다. 그사이 옮겨졌거나 빠진 음식이면 목록에서 지우고 알린다.
+  const savePurchasedExpiry = async (item: PurchasedItem, date: string) => {
+    try {
+      const updated = await updatePurchasedItemExpiry(item.id, date);
+      setPurchased((prev) =>
+        prev.status === "success"
+          ? { status: "success", items: prev.items.map((current) => (current.id === updated.id ? updated : current)) }
+          : prev,
+      );
+    } catch (error) {
+      if (!(error instanceof ApiError && error.code === "PURCHASED_ITEM_NOT_FOUND")) throw error;
+      removePurchasedItem(item.id);
+      showNotice(`${item.name}은(는) 이미 냉장고로 옮겨졌거나 빠진 장본 음식이에요. 목록에서 정리했어요.`);
+    }
+  };
+
   const moveIngredient = async (targetFridgeId: number, from: ZoneLocation, to: ZoneLocation) => {
     const sameSection = from.zoneId === to.zoneId && from.location.sectionId === to.location.sectionId;
     const targetSection = fridgeContents[to.zoneId][to.location.sectionId];
@@ -517,13 +536,11 @@ function FridgePage() {
     setIsMoving(true);
     setMovingPurchasedId(item.id);
     showNotice("");
-    const editedExpiry = purchasedExpiry[item.id];
     try {
       const created = await movePurchasedItem(item.id, {
         storage: zoneStorage[to.zoneId],
         section: sectionType[to.location.sectionId],
         index: to.location.index,
-        ...(editedExpiry && editedExpiry !== item.expiresAt ? { expiresAt: editedExpiry } : {}),
       });
       setFridgeContents((prev) => ({
         ...prev,
@@ -542,9 +559,6 @@ function FridgePage() {
             ? "다른 멤버가 먼저 넣었거나 뺀 장본 음식이에요. 냉장고를 다시 불러왔어요."
             : "다른 멤버가 먼저 넣었거나 뺀 장본 음식이에요. 새로고침해서 냉장고를 확인해 주세요.",
         );
-      } else if (error instanceof ApiError && error.code === "INVALID_INPUT" && editedExpiry) {
-        // 고친 유통기한이 서버 기준 오늘보다 앞서면 서버가 이유를 알려 준다.
-        showNotice(error.message);
       } else {
         showNotice(getSaveErrorMessage(error, `${item.name}을(를) 넣지 못했어요. 다시 시도해 주세요.`));
       }
@@ -801,8 +815,7 @@ function FridgePage() {
                 zoneTitle={zone.title}
                 disabled={isMoving}
                 movingId={movingPurchasedId}
-                expiryOverrides={purchasedExpiry}
-                onExpiryChange={(id, date) => setPurchasedExpiry((prev) => ({ ...prev, [id]: date }))}
+                onExpirySave={savePurchasedExpiry}
                 onPut={handlePutToShelf}
                 onRetry={handlePurchasedRetry}
                 onClose={() => setIsPanelOpen(false)}

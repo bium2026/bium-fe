@@ -30,7 +30,12 @@ import type {
   CatalogIngredientCreateRequest,
   CatalogMySettingsRequest,
 } from "../../api/ingredientCatalog";
-import { addPurchasedItem, getPurchasedItems, removePurchasedItem } from "../../api/purchasedItem";
+import {
+  addPurchasedItem,
+  getPurchasedItems,
+  removePurchasedItem,
+  updatePurchasedItemExpiry,
+} from "../../api/purchasedItem";
 import type { PurchasedItem } from "../../api/purchasedItem";
 import FridgeAddModal from "./FridgeAddModal";
 import type { FridgeAddValues } from "./FridgeAddModal";
@@ -199,6 +204,20 @@ function LibraryPage() {
     }
     setGroceries((prev) => prev.filter((grocery) => grocery.id !== item.id));
     setAnnouncement(`${item.name}을(를) 장본 음식에서 뺐어요.`);
+  };
+
+  // 서버에 저장한 뒤 받은 장본 음식으로 바꾼다. 실패하면 패널이 오류를 보여 주도록 다시 던진다.
+  const handleGroceryExpirySave = async (item: PurchasedItem, date: string) => {
+    try {
+      const updated = await updatePurchasedItemExpiry(item.id, date);
+      setGroceries((prev) => prev.map((grocery) => (grocery.id === updated.id ? updated : grocery)));
+      setAnnouncement(`${item.name}의 유통기한을 바꿨어요.`);
+    } catch (error) {
+      // 그사이 냉장고로 옮겨졌거나 빠진 음식이면 더 고칠 수 없으므로 패널에서 지운다.
+      if (!(error instanceof ApiError && error.code === "PURCHASED_ITEM_NOT_FOUND")) throw error;
+      setGroceries((prev) => prev.filter((grocery) => grocery.id !== item.id));
+      setAnnouncement(`${item.name}은(는) 이미 냉장고로 옮겨졌거나 빠진 장본 음식이에요.`);
+    }
   };
 
   // 실패하면 모달이 오류를 보여 주도록 그대로 던진다.
@@ -411,6 +430,7 @@ function LibraryPage() {
           items={groceries}
           status={groceryLoad.status}
           onRemove={handleRemoveGrocery}
+          onExpirySave={handleGroceryExpirySave}
           onRetry={handleGroceryRetry}
         />
       </Layout>
