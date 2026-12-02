@@ -3,8 +3,8 @@
  * 오늘부터 D-5까지인 냉장고 재료를 가까운 순서로 5개까지 보여 준다. 재료는 RecipePage가 불러와 넘겨준다.
  */
 import styled from "@emotion/styled";
-import IngredientIcon from "../Common/IngredientIcon";
-import { formatDaysLeft, type FridgeItemsView } from "./urgentItems";
+import UrgentChip from "./UrgentChip";
+import type { FridgeItemsView } from "./urgentItems";
 
 const MAX_URGENT_ITEMS = 5;
 
@@ -37,15 +37,14 @@ function UrgentIngredientList({ view, labelId, onReload, onFridgeRetry }: Urgent
   return (
     <List aria-labelledby={labelId}>
       {view.urgentItems.slice(0, MAX_URGENT_ITEMS).map((item) => (
-        <Item key={item.id} $urgent={item.daysLeft <= 3}>
-          {(item.emoji || item.imageUrl) && (
-            <span aria-hidden="true">
-              <IngredientIcon emoji={item.emoji} imageUrl={item.imageUrl} />
-            </span>
-          )}
-          <span>{item.name}</span>
-          <strong>{formatDaysLeft(item.daysLeft)}</strong>
-        </Item>
+        <UrgentChip
+          key={item.id}
+          as="li"
+          name={item.name}
+          daysLeft={item.daysLeft}
+          emoji={item.emoji}
+          imageUrl={item.imageUrl}
+        />
       ))}
     </List>
   );
@@ -60,28 +59,6 @@ const List = styled.ul`
   display: flex;
   flex-wrap: wrap;
   gap: 8px;
-`;
-
-// 레시피 카드의 재료 칩과 같은 색이다. 임박(D-3까지)은 --danger, 곧(D-5까지)은 --warning을 옅게 깔고,
-// 남은 날 글자는 그 색에 글자색을 섞어 두 테마 모두 4.5:1을 넘기게 한다.
-const Item = styled.li<{ $urgent: boolean }>`
-  --tone: ${(props) => (props.$urgent ? "var(--danger)" : "var(--warning)")};
-  min-width: 0;
-  height: 36px;
-  border-radius: 9999px;
-  background: color-mix(in srgb, var(--tone) 14%, var(--surface));
-  padding: 0 14px;
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  font-size: 14px;
-  font-weight: 500;
-  white-space: nowrap;
-
-  strong {
-    color: color-mix(in srgb, var(--tone) 60%, var(--text));
-    font-weight: 700;
-  }
 `;
 
 const Message = styled.p`
