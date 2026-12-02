@@ -1,6 +1,6 @@
 /*
  * 냉장고 공유 화면이다.
- * 지금 보고 있는 냉장고에 초대 코드로 다른 사람을 부르고, 멤버를 본다. 활동 기록은 따로 연 화면(/share/activity)에서 본다.
+ * 지금 보고 있는 냉장고에 초대 코드로 다른 사람을 부르고, 멤버를 본다. 활동 기록은 이름 줄 오른쪽 버튼으로 여는 화면(/share/activity)에서 본다.
  * 받은 코드로 다른 냉장고에 참여하는 칸도 함께 두며, 헤더의 '초대 코드로 참여'와 같은 API를 쓴다.
  * 냉장고 이름과 내 역할은 헤더에서 고른 냉장고를 따르고, 초대 코드·멤버는 그 냉장고 기준으로 서버에서 불러온다.
  * 주인은 이름 옆 연필 버튼으로 냉장고 이름을 바꾼다. 서버에 반영된 뒤 헤더 목록의 이름도 함께 바뀐다.
@@ -8,8 +8,8 @@
 import { useEffect, useState } from "react";
 import { keyframes } from "@emotion/react";
 import styled from "@emotion/styled";
-import { Pencil } from "lucide-react";
-import { useNavigate } from "react-router";
+import { History, Pencil } from "lucide-react";
+import { Link, useNavigate } from "react-router";
 import { ApiError } from "../../api/client";
 import { renameFridge } from "../../api/fridge";
 import type { Fridge, MemberRole } from "../../api/fridge";
@@ -23,7 +23,6 @@ import {
 } from "../../api/fridgeShare";
 import type { FridgeMember, InviteCode } from "../../api/fridgeShare";
 import { pickFridge, useFridgeStore } from "../../store/fridgeStore";
-import ActivityLink from "./ActivityLink";
 import FridgeNameModal from "./FridgeNameModal";
 import InvitePanel from "./InvitePanel";
 import JoinCodePanel from "./JoinCodePanel";
@@ -81,20 +80,26 @@ function SharePage() {
       <Title>
         <h1>냉장고 공유</h1>
         {currentFridge && (
-          <FridgeLine>
-            <strong>{currentFridge.name}</strong>
-            <RoleTag $owner={isOwner}>{isOwner ? "주인" : "멤버"}</RoleTag>
-            {isOwner && (
-              <RenameButton
-                type="button"
-                aria-label="냉장고 이름 바꾸기"
-                title="이름 바꾸기"
-                onClick={() => setIsRenameOpen(true)}
-              >
-                <Pencil size={16} aria-hidden="true" />
-              </RenameButton>
-            )}
-          </FridgeLine>
+          <TitleRow>
+            <FridgeLine>
+              <strong>{currentFridge.name}</strong>
+              <RoleTag $owner={isOwner}>{isOwner ? "주인" : "멤버"}</RoleTag>
+              {isOwner && (
+                <RenameButton
+                  type="button"
+                  aria-label="냉장고 이름 바꾸기"
+                  title="이름 바꾸기"
+                  onClick={() => setIsRenameOpen(true)}
+                >
+                  <Pencil size={16} aria-hidden="true" />
+                </RenameButton>
+              )}
+            </FridgeLine>
+            <ActivityButton to="/share/activity">
+              <History size={16} aria-hidden="true" />
+              활동 기록
+            </ActivityButton>
+          </TitleRow>
         )}
       </Title>
 
@@ -156,7 +161,6 @@ function ShareSkeleton() {
   return (
     <Columns aria-busy="true">
       <Main aria-hidden="true">
-        <Skeleton $height={70} />
         <Skeleton $height={260} />
       </Main>
       <Side aria-hidden="true">
@@ -215,9 +219,6 @@ function ShareContent({ fridge, onTransferred }: ShareContentProps) {
     setLoadAttempt((prev) => prev + 1);
   };
 
-  // 멤버를 내보내면 서버가 내보낸 기록을 남기므로 활동 기록 미리 보기를 다시 받는다.
-  const [activityRefreshKey, setActivityRefreshKey] = useState(0);
-
   // 아래 요청들은 서버에 반영된 뒤에 화면을 바꾼다. 실패하면 화면은 그대로 두고, 각 영역이 오류를 보여 주도록 그대로 던진다.
   const handleCreateInvite = async () => {
     const invite = await createInvite(fridgeId);
@@ -238,7 +239,6 @@ function ShareContent({ fridge, onTransferred }: ShareContentProps) {
       if (!(error instanceof ApiError && error.code === "FRIDGE_MEMBER_NOT_FOUND")) throw error;
     }
     updateData((prev) => ({ ...prev, members: prev.members.filter((item) => item.userId !== member.userId) }));
-    setActivityRefreshKey((prev) => prev + 1);
   };
 
   // 넘기면 내 역할이 멤버로 바뀌어 이 화면이 공유 정보를 처음부터 다시 불러온다(멤버 목록·넘긴 기록 포함).
@@ -292,7 +292,6 @@ function ShareContent({ fridge, onTransferred }: ShareContentProps) {
   return (
     <Columns>
       <Main>
-        <ActivityLink fridgeId={fridgeId} refreshKey={activityRefreshKey} />
         <MemberPanel
           members={share.data.members}
           myRole={myRole}
@@ -332,6 +331,8 @@ const Wrapper = styled.section`
 
 const Title = styled.header`
   display: grid;
+  /* 이름이 길어도 칸을 넓히지 않고 이름 줄 안에서 줄이게 한다. */
+  grid-template-columns: minmax(0, 1fr);
   justify-items: start;
   gap: 8px;
 
@@ -343,8 +344,23 @@ const Title = styled.header`
   }
 `;
 
+// 냉장고 이름 줄 오른쪽 끝에 활동 기록 버튼을 둔다. 이름이 길면 이름만 말줄임표로 줄인다.
+const TitleRow = styled.div`
+  justify-self: stretch;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+`;
+
+// 화면 이동이라 링크지만, 같은 화면의 테두리 알약 버튼과 같은 모양으로 둔다(주요 버튼은 초대 코드 칸 하나).
+const ActivityButton = styled(OutlineButton.withComponent(Link))`
+  flex: none;
+  text-decoration: none;
+`;
+
 const FridgeLine = styled.p`
-  max-width: 100%;
+  min-width: 0;
   display: flex;
   align-items: center;
   gap: 8px;
@@ -385,7 +401,7 @@ const RenameButton = styled.button`
   }
 `;
 
-// 넓은 화면에서는 왼쪽 활동 기록·멤버 옆에 340px 칸을 두고, 둘이 나란히 들어가지 않으면 오른쪽 칸을 아래로 내린다.
+// 넓은 화면에서는 왼쪽 멤버 옆에 340px 칸을 두고, 둘이 나란히 들어가지 않으면 오른쪽 칸을 아래로 내린다.
 const Columns = styled.div`
   display: flex;
   flex-wrap: wrap;
