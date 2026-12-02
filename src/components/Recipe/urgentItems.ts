@@ -16,7 +16,7 @@ export type FridgeItemsView =
   // isFridgeGone: 화면을 연 뒤 그 냉장고에서 나갔거나 내보내져 같은 fridgeId로는 계속 실패하는 경우
   | { status: "error"; isFridgeGone: boolean }
   // urgentItems: 오늘부터 D-5까지인 재료를 가까운 순서로 모두 담는다.
-  | { status: "success"; urgentItems: UrgentItem[]; itemCount: number };
+  | { status: "success"; urgentItems: UrgentItem[] };
 
 // 다시 불러오기를 누르거나 냉장고가 바뀌면 requestKey가 바뀌어, 이전 결과 대신 로딩을 보여 준다.
 type ItemsResult = { requestKey: string } & (
@@ -83,7 +83,7 @@ export function useFridgeItems(fridgeId: number | null) {
     view = { status: "error", isFridgeGone: result.isFridgeGone };
   } else {
     const items = getAllItems(result.contents);
-    view = { status: "success", urgentItems: getUrgentItems(items), itemCount: items.length };
+    view = { status: "success", urgentItems: getUrgentItems(items) };
   }
   return { view, reload };
 }

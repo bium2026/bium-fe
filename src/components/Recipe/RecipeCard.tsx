@@ -1,8 +1,8 @@
 /*
- * 레시피 한 개를 큰 카드(최근 레시피) 또는 목록 한 줄(지난 레시피)로 보여 준다.
+ * 레시피 한 개를 큰 카드(추천 레시피) 또는 목록 한 줄(지난 레시피)로 보여 준다.
  * 누르면 레시피 상세 화면으로 이동하고, 휴지통 버튼으로 확인한 뒤 지운다.
- * "있는 재료"는 상세 화면처럼 지금 냉장고 기준으로 맞춰, 요리 완료로 빠진 재료는 보이지 않게 한다.
- * 곧 먹어야 할 재료를 쓰면 배지와 굵은 글자로 알려 준다.
+ * 레시피가 쓰는 냉장고 재료는 이모지 칩으로 보여 주고, 상세 화면처럼 지금 냉장고 기준으로 맞춰 요리 완료로 빠진 재료는 뺀다.
+ * 곧 먹어야 할 재료는 앞으로 당겨 남은 날과 함께 색 칩으로 강조한다.
  */
 import { useEffect, useRef, useState } from "react";
 import type { KeyboardEvent } from "react";
@@ -22,7 +22,7 @@ type RecipeCardProps = {
   urgentDays: Map<string, number>;
   // 지우지 못하면 던진다. 지우면 목록에서 빠져 줄이 사라진다.
   onDelete: (recipe: Recipe) => Promise<void>;
-  // card: 최근 레시피 큰 카드, row: 지난 레시피 목록 한 줄
+  // card: 추천 레시피 큰 카드, row: 지난 레시피 목록 한 줄
   layout?: RecipeCardLayout;
 };
 
@@ -63,9 +63,13 @@ function RecipeCard({ recipe, urgentDays, onDelete, layout = "row" }: RecipeCard
   }, [recipe.id]);
 
   const owned = holdings?.recipeId === recipe.id ? holdings.owned : null;
+  const ingredientEmoji = holdings?.recipeId === recipe.id ? holdings.emoji : null;
   // 지금 냉장고에 없다고 확인된 재료만 뺀다. 후보 응답에 없는 재료는 그대로 둔다.
-  const fridgeMatches = recipe.fridgeMatches.filter((name) => owned?.get(name) !== false);
-  const urgentCount = new Set(fridgeMatches.filter((name) => urgentDays.has(name))).size;
+  // 곧 먹어야 할 재료를 남은 날이 적은 순으로 앞에 두고, 나머지는 레시피 순서를 지킨다.
+  const fridgeMatches = recipe.fridgeMatches
+    .filter((name) => owned?.get(name) !== false)
+    .map((name, index) => ({ name, index, daysLeft: urgentDays.get(name) }))
+    .sort((a, b) => (a.daysLeft ?? Infinity) - (b.daysLeft ?? Infinity) || a.index - b.index);
   const meta = getMeta(recipe);
   const isDeleting = deleteStatus === "deleting";
 
@@ -94,30 +98,25 @@ function RecipeCard({ recipe, urgentDays, onDelete, layout = "row" }: RecipeCard
     if (event.key === "Escape") cancelDelete();
   };
 
-  const typeLabel = recipe.type === "TARGET" ? "만들고 싶은 음식" : "AI 추천";
+  // 이 화면의 레시피는 모두 AI가 만든 것이라, 음식 이름을 직접 적어 만든 레시피만 표시한다.
+  // 냉장고 재료에서 고른 추천과 달리 없는 재료가 있을 수 있다는 뜻이 된다.
+  const typeBadge = recipe.type === "TARGET" && <TypeBadge>만들고 싶은 음식</TypeBadge>;
   const thumbText = recipe.emoji ?? recipe.name.slice(0, 1);
 
   const uses = fridgeMatches.length > 0 && (
-    <Uses>
-      <UsesLabel>있는 재료</UsesLabel>
-      {fridgeMatches.map((name, index) => {
-        const daysLeft = urgentDays.get(name);
-        const tail = index < fridgeMatches.length - 1 ? "," : "";
-        return daysLeft === undefined ? (
-          <span key={`${index}-${name}`}>
+    <>
+      {/* 링크 이름에 재료 이름이 함께 읽히도록 목록에 aria-label 대신 숨긴 글을 둔다. */}
+      <HiddenText>냉장고에 있는 재료</HiddenText>
+      <Chips>
+        {fridgeMatches.map(({ name, index, daysLeft }) => (
+          <Chip key={`${index}-${name}`} $tone={daysLeft === undefined ? null : daysLeft <= 3 ? "urgent" : "soon"}>
+            {ingredientEmoji?.get(name) && <span aria-hidden="true">{ingredientEmoji.get(name)}</span>}
             {name}
-            {tail}
-          </span>
-        ) : (
-          <span key={`${index}-${name}`}>
-            <strong>
-              {name} {formatDaysLeft(daysLeft)}
-            </strong>
-            {tail}
-          </span>
-        );
-      })}
-    </Uses>
+            {daysLeft !== undefined && <strong>{formatDaysLeft(daysLeft)}</strong>}
+          </Chip>
+        ))}
+      </Chips>
+    </>
   );
 
   const deleteButton = (
@@ -165,10 +164,7 @@ function RecipeCard({ recipe, urgentDays, onDelete, layout = "row" }: RecipeCard
             <CoverEmoji>{thumbText}</CoverEmoji>
           </Cover>
           <CardBody>
-            <CardBadges>
-              <TypeBadge>{typeLabel}</TypeBadge>
-              {urgentCount > 0 && <Badge>임박 재료 {urgentCount}개</Badge>}
-            </CardBadges>
+            {typeBadge}
             <CardNameRow>
               <CardName>{recipe.name}</CardName>
               <Chevron size={20} aria-hidden="true" />
@@ -179,7 +175,6 @@ function RecipeCard({ recipe, urgentDays, onDelete, layout = "row" }: RecipeCard
                 {meta}
               </CardMeta>
             )}
-            {recipe.summary && <Summary>{recipe.summary}</Summary>}
             {uses}
           </CardBody>
         </CardLink>
@@ -198,8 +193,7 @@ function RecipeCard({ recipe, urgentDays, onDelete, layout = "row" }: RecipeCard
         <Body>
           <TitleLine>
             <Name>{recipe.name}</Name>
-            <TypeBadge>{typeLabel}</TypeBadge>
-            {urgentCount > 0 && <Badge>임박 재료 {urgentCount}개</Badge>}
+            {typeBadge}
           </TitleLine>
           {meta && <Meta>{meta}</Meta>}
           {uses}
@@ -370,10 +364,12 @@ const Name = styled.h3`
   overflow-wrap: anywhere;
 `;
 
-const Badge = styled.span`
+// 추천받은 레시피와 만들고 싶은 음식 레시피가 한 목록에 섞여 있어 만들고 싶은 음식 쪽만 알려 준다.
+const TypeBadge = styled.span`
+  align-self: flex-start;
   height: 22px;
   border-radius: 6px;
-  background: var(--block-cream);
+  background: var(--block-lilac);
   color: var(--text);
   padding: 0 8px;
   display: inline-flex;
@@ -383,34 +379,57 @@ const Badge = styled.span`
   white-space: nowrap;
 `;
 
-// 추천받은 레시피와 만들고 싶은 음식 레시피가 한 목록에 섞여 있어 어느 쪽인지 알려 준다.
-const TypeBadge = styled(Badge)`
-  background: var(--surface-soft);
-  color: var(--text-muted);
-`;
-
 const Meta = styled.span`
   font-size: 13px;
-  color: var(--text-subtle);
+  color: var(--text-muted);
 `;
 
-const Uses = styled.span`
+const HiddenText = styled.span`
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+`;
+
+const Chips = styled.ul`
+  list-style: none;
   display: flex;
   flex-wrap: wrap;
-  gap: 4px 6px;
-  font-size: 14px;
-  line-height: 1.5;
-  color: var(--text-muted);
-
-  strong {
-    color: var(--text);
-    font-weight: 700;
-  }
+  gap: 6px;
 `;
 
-const UsesLabel = styled.span`
-  margin-right: 4px;
-  color: var(--text-subtle);
+type ChipTone = "urgent" | "soon" | null;
+
+const chipColor: Record<"urgent" | "soon", string> = {
+  urgent: "var(--danger)",
+  soon: "var(--warning)",
+};
+
+// 재료 칩. 곧 먹어야 할 재료는 임박(D-3까지)·곧(D-5까지) 색을 옅게 깐다.
+// 남은 날 글자는 그 색에 글자색을 섞어, 옅은 칩 위에서도 두 테마 모두 4.5:1을 넘기게 한다.
+const Chip = styled.li<{ $tone: ChipTone }>`
+  min-width: 0;
+  height: 28px;
+  border-radius: 9999px;
+  background: ${(props) =>
+    props.$tone ? `color-mix(in srgb, ${chipColor[props.$tone]} 14%, var(--surface))` : "var(--surface-soft)"};
+  color: var(--text);
+  padding: 0 10px;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 13px;
+  font-weight: 600;
+  white-space: nowrap;
+
+  strong {
+    margin-left: 2px;
+    color: ${(props) =>
+      props.$tone ? `color-mix(in srgb, ${chipColor[props.$tone]} 60%, var(--text))` : "var(--text)"};
+    font-weight: 700;
+  }
 `;
 
 const Chevron = styled(ChevronRight)`
@@ -419,7 +438,7 @@ const Chevron = styled(ChevronRight)`
   color: var(--text-subtle);
 `;
 
-// 최근 레시피 큰 카드. 링크 안에 버튼을 넣을 수 없어 카드(li) 안에 링크와 삭제 버튼을 겹쳐 둔다.
+// 추천 레시피 큰 카드. 링크 안에 버튼을 넣을 수 없어 카드(li) 안에 링크와 삭제 버튼을 겹쳐 둔다.
 const CardItem = styled.li`
   position: relative;
   min-width: 0;
@@ -510,13 +529,7 @@ const CardBody = styled.span`
   padding: 18px 20px 20px;
   display: flex;
   flex-direction: column;
-  gap: 8px;
-`;
-
-const CardBadges = styled.span`
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
+  gap: 10px;
 `;
 
 const CardNameRow = styled.span`
@@ -539,22 +552,10 @@ const CardName = styled.h3`
 `;
 
 const CardMeta = styled.span`
+  margin-top: -4px;
   display: inline-flex;
   align-items: center;
   gap: 6px;
   font-size: 14px;
-  color: var(--text-subtle);
-`;
-
-// 한 줄 소개는 카드 높이가 들쭉날쭉하지 않게 두 줄까지만 보여 준다.
-const Summary = styled.span`
-  display: -webkit-box;
-  -webkit-box-orient: vertical;
-  -webkit-line-clamp: 2;
-  overflow: hidden;
-  font-size: 14px;
-  line-height: 1.5;
   color: var(--text-muted);
-  word-break: keep-all;
-  overflow-wrap: anywhere;
 `;

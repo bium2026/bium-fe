@@ -1,7 +1,7 @@
 /*
  * 냉장고 재료로 AI 레시피를 추천받는 화면이다.
  * 내 냉장고를 불러온 뒤 맨 위에 두 가지 주요 행동(냉장고 재료로 추천받기, 먹고 싶은 음식으로 레시피 만들기)을 나란히 두고,
- * 그 아래 이 냉장고의 최근 레시피 4개(추천 한 번에 생기는 수)를 큰 카드로 보여 주고, 지난 레시피는 펼쳐서 목록으로 본다.
+ * 그 아래 이 냉장고의 추천 레시피 4개(추천 한 번에 생기는 수)를 큰 카드로 보여 주고, 지난 레시피는 펼쳐서 목록으로 본다.
  * 레시피 목록은 서버에서 최신순으로 받아, 추천받은 레시피와 만들고 싶은 음식 레시피를 다른 기기·멤버도 함께 본다.
  */
 import { useEffect, useId, useState } from "react";
@@ -36,7 +36,7 @@ type ListResult = { requestKey: string; fridgeId: number } & (
 type MoreState = { requestKey: string; status: "loading" } | { requestKey: string; status: "error"; message: string };
 
 const skeletonKeys = ["s1", "s2", "s3", "s4"];
-// 추천 한 번에 레시피 4개가 생기므로 최근 4개를 큰 카드로 보여 준다.
+// 추천 한 번에 레시피 4개가 생기므로 최신 4개를 큰 카드로 보여 준다.
 const LATEST_COUNT = 4;
 
 function getErrorInfo(error: unknown) {
@@ -205,15 +205,8 @@ function RecipePage() {
 
   return (
     <Wrapper>
-      <TitleRow>
-        <Title>오늘 뭐 먹지?</Title>
-        {fridge.status === "success" && (
-          <FridgeMeta>
-            {fridge.name}
-            {itemsView.status === "success" && ` · 재료 ${itemsView.itemCount}개`}
-          </FridgeMeta>
-        )}
-      </TitleRow>
+      {/* 헤더 메뉴와 두 행동 카드 제목이 화면을 설명해서, 페이지 제목은 화면 읽기 프로그램에만 알려 준다. */}
+      <HiddenTitle>AI 레시피</HiddenTitle>
 
       <ActionGrid>
         <ActionCard aria-labelledby={recommendTitleId}>
@@ -221,10 +214,7 @@ function RecipePage() {
             <CardIcon $tone="lime" aria-hidden="true">
               <Sparkles size={20} />
             </CardIcon>
-            <div>
-              <CardTitle id={recommendTitleId}>냉장고 재료로 추천받기</CardTitle>
-              <CardHint>지금 있는 재료로 만들 수 있는 레시피를 골라 드려요.</CardHint>
-            </div>
+            <CardTitle id={recommendTitleId}>냉장고 재료로 추천받기</CardTitle>
           </CardHead>
 
           <UrgentBlock>
@@ -297,10 +287,7 @@ function RecipePage() {
             <CardIcon $tone="lilac" aria-hidden="true">
               <ChefHat size={20} />
             </CardIcon>
-            <div>
-              <CardTitle id={targetTitleId}>먹고 싶은 음식으로 레시피 만들기</CardTitle>
-              <CardHint>음식 이름을 적으면 냉장고 재료와 비교해 레시피를 만들어 드려요.</CardHint>
-            </div>
+            <CardTitle id={targetTitleId}>먹고 싶은 음식으로 레시피 만들기</CardTitle>
           </CardHead>
           <TargetRecipeForm fridgeId={fridgeId} onFridgeRetry={reloadFridge} />
         </ActionCard>
@@ -309,7 +296,7 @@ function RecipePage() {
       <ResultPanel aria-labelledby={resultTitleId}>
         <PanelHeader>
           <PanelTitle>
-            <h2 id={resultTitleId}>최근 레시피</h2>
+            <h2 id={resultTitleId}>추천 레시피</h2>
           </PanelTitle>
         </PanelHeader>
 
@@ -415,23 +402,13 @@ const Wrapper = styled.section`
   gap: 24px;
 `;
 
-const TitleRow = styled.div`
-  display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: 8px 16px;
-`;
-
-const Title = styled.h1`
-  font-size: 28px;
-  font-weight: 700;
-  letter-spacing: -0.6px;
-`;
-
-const FridgeMeta = styled.span`
-  font-size: 14px;
-  color: var(--text-subtle);
+const HiddenTitle = styled.h1`
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
 `;
 
 // 이 화면의 두 가지 주요 행동. 큰 화면에서는 나란히, 760px 이하에서는 위아래로 쌓는다.
@@ -464,15 +441,8 @@ const ActionCard = styled.section`
 
 const CardHead = styled.div`
   display: flex;
-  align-items: flex-start;
+  align-items: center;
   gap: 14px;
-
-  > div {
-    min-width: 0;
-    display: flex;
-    flex-direction: column;
-    gap: 4px;
-  }
 `;
 
 // 파스텔은 작은 타일에만 쓴다(DESIGN.md 원칙 6).
@@ -489,6 +459,7 @@ const CardIcon = styled.span<{ $tone: "lime" | "lilac" }>`
 `;
 
 const CardTitle = styled.h2`
+  min-width: 0;
   font-size: 20px;
   font-weight: 700;
   letter-spacing: -0.4px;
@@ -498,13 +469,6 @@ const CardTitle = styled.h2`
   @media (max-width: 760px) {
     font-size: 18px;
   }
-`;
-
-const CardHint = styled.p`
-  font-size: 14px;
-  line-height: 1.5;
-  color: var(--text-subtle);
-  word-break: keep-all;
 `;
 
 const UrgentBlock = styled.div`
@@ -527,7 +491,7 @@ const UrgentLabel = styled.span`
 
 const UrgentEmpty = styled.p`
   font-size: 14px;
-  color: var(--text-subtle);
+  color: var(--text-muted);
 `;
 
 const ToggleLabel = styled.label`
@@ -761,7 +725,7 @@ const RetryLink = styled(Link)`
   ${retryStyle}
 `;
 
-// 최근 레시피 큰 카드. 큰 화면에서는 2열, 760px 이하에서는 1열로 쌓는다.
+// 추천 레시피 큰 카드. 큰 화면에서는 2열, 760px 이하에서는 1열로 쌓는다.
 const CardGrid = styled.ul`
   list-style: none;
   padding: 4px 0 16px;
