@@ -16,10 +16,8 @@ function RecipeSkeletonCard({ layout = "row" }: RecipeSkeletonCardProps) {
       <Card aria-hidden="true">
         <Cover />
         <CardLines>
-          <Bar $width="28%" $height={22} />
           <Bar $width="56%" $height={24} />
-          <Bar $width="44%" $height={14} />
-          <Bar $width="80%" $height={14} />
+          <Bar $width="28%" $height={28} />
         </CardLines>
       </Card>
     );
@@ -30,8 +28,7 @@ function RecipeSkeletonCard({ layout = "row" }: RecipeSkeletonCardProps) {
       <Thumb />
       <Lines>
         <Bar $width="40%" $height={18} />
-        <Bar $width="26%" $height={13} />
-        <Bar $width="62%" $height={14} />
+        <Bar $width="26%" $height={28} />
       </Lines>
     </Row>
   );
@@ -51,10 +48,10 @@ const block = `
 
 const Row = styled.li`
   display: flex;
-  align-items: flex-start;
+  align-items: center;
   gap: 16px;
   border-top: 1px solid var(--border);
-  padding: 20px 0;
+  padding: 16px 0;
   animation: ${pulse} 1.4s ease-in-out infinite;
 
   @media (prefers-reduced-motion: reduce) {
