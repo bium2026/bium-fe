@@ -1,18 +1,18 @@
 /*
  * 피드에 보이는 공개 냉장고 카드다.
  * 흰 패널에 주인과 냉장고 이름, 구역별 재료 줄을 놓고,
- * 3일 안에 먹어야 할 재료 수와 좋아요·저장 버튼, 코멘트 수, 구경하기를 둔다.
+ * 좋아요·저장 버튼, 코멘트 수, 구경하기를 둔다.
  * 구경하기 링크가 카드 전체를 덮어 카드 어디를 눌러도 구경하기로 가고, 좋아요·저장 버튼만 그 위에 올려 따로 눌린다.
  */
 import { useId } from "react";
 import styled from "@emotion/styled";
-import { ChevronRight, Clock3, MessageCircle } from "lucide-react";
+import { ChevronRight, MessageCircle } from "lucide-react";
 import { Link } from "react-router";
 import type { FeedFridge, FeedReaction } from "../../api/feed";
 import FeedReactions from "./FeedReactions";
 import FridgeShelves from "./FridgeShelves";
 import { getAvatarText } from "./feedFormat";
-import { Avatar, Expiring, MineBadge, ScreenReaderText } from "./feedStyles";
+import { Avatar, MineBadge, ScreenReaderText } from "./feedStyles";
 
 type FeedCardProps = {
   fridge: FeedFridge;
@@ -42,14 +42,6 @@ function FeedCard({ fridge, onReactionChange, onSaveSettled }: FeedCardProps) {
       </Owner>
 
       <FridgeShelves storages={fridge.storages} label={fridge.name} />
-
-      {fridge.expiringCount > 0 && (
-        <Expiring>
-          <Clock3 size={16} aria-hidden="true" />
-          3일 안에 먹어야 할 재료
-          <strong>{fridge.expiringCount}개</strong>
-        </Expiring>
-      )}
 
       <Footer>
         <Actions>
@@ -137,22 +129,23 @@ const Title = styled.h2`
   letter-spacing: -0.3px;
 `;
 
-// 주인 닉네임만 조금 진하게 두고, 멤버·재료 수는 옅은 글자로 이어 쓴다.
+// 주인 닉네임만 본문 색으로 두고, 멤버·재료 수는 보조 글자로 이어 쓴다. 가운뎃점만 옅게 둔다.
 const Meta = styled.p`
   min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
   font-size: 13px;
-  color: var(--text-subtle);
+  color: var(--text-muted);
 
   strong {
-    color: var(--text-muted);
+    color: var(--text);
     font-weight: 600;
   }
 
   span {
     margin: 0 4px;
+    color: var(--text-subtle);
   }
 `;
 
