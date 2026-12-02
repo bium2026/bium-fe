@@ -14,7 +14,7 @@ import { ApiError } from "../../api/client";
 import { undoCooking } from "../../api/cooking";
 import { getRecipe, type Recipe, type RecipeIngredient } from "../../api/recipe";
 import { useRecipeStore } from "../../store/recipeStore";
-import Chip from "../Common/Chip";
+import Chip, { type ChipTone } from "../Common/Chip";
 import { formatServings } from "./recipeFormat";
 import { getShareErrorMessage } from "../Share/shareFormat";
 import CookingModal from "./CookingModal";
@@ -71,10 +71,10 @@ function getFreshness(daysLeft: number): Freshness {
   return "safe";
 }
 
-const freshnessColor: Record<Freshness, string> = {
-  urgent: "var(--danger)",
-  soon: "var(--warning)",
-  safe: "var(--success)",
+const freshnessTone: Record<Freshness, ChipTone> = {
+  urgent: "danger",
+  soon: "warning",
+  safe: "success",
 };
 
 // 서버 값은 소수 둘째 자리까지 와서 소수 한 자리로 보여 준다.
@@ -321,7 +321,13 @@ function RecipeDetailPage() {
                     const daysLeft = getItemDaysLeft(item.name);
                     if (daysLeft === null) return null;
                     return (
-                      <DaysLeft $color={freshnessColor[getFreshness(daysLeft)]}>{formatDaysLeft(daysLeft)}</DaysLeft>
+                      <Badge
+                        size="sm"
+                        tone={freshnessTone[getFreshness(daysLeft)]}
+                        variant={daysLeft <= 0 ? "solid" : "status"}
+                      >
+                        {formatDaysLeft(daysLeft)}
+                      </Badge>
                     );
                   }}
                 />
@@ -824,20 +830,6 @@ const IngredientEnd = styled.span`
   &:empty {
     display: none;
   }
-`;
-
-// 남은 날을 냉장고 재료 카드와 같은 기준의 색으로 칠한다. 옅은 바탕은 같은 색을 섞어 다크에서도 글자가 읽힌다.
-const DaysLeft = styled.span<{ $color: string }>`
-  height: 24px;
-  border-radius: 6px;
-  background: color-mix(in srgb, ${(props) => props.$color} 14%, transparent);
-  color: ${(props) => props.$color};
-  padding: 0 8px;
-  display: inline-flex;
-  align-items: center;
-  font-size: 13px;
-  font-weight: 700;
-  white-space: nowrap;
 `;
 
 const BasicBlock = styled.div`
