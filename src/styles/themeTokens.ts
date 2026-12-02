@@ -18,8 +18,8 @@ export const lightTokens = css`
   --text-muted: #555d6d;
   /* 부가 정보(시간, 개수). 흰 바탕에서 큰 글자나 부가 정보에만 쓴다 */
   --text-subtle: #868b94;
-  --border: #e9ebee;
-  --border-soft: #f1f2f4;
+  --border: #d6d9de;
+  --border-soft: #e6e8eb;
   /* 주요 버튼과 고른 칩 */
   --primary: #1a1c20;
   --on-primary: #ffffff;
@@ -88,8 +88,8 @@ export const darkTokens = css`
   --text: #eceef1;
   --text-muted: #b4b9c2;
   --text-subtle: #8b919b;
-  --border: #2e3138;
-  --border-soft: #23252a;
+  --border: #3a3e46;
+  --border-soft: #2a2d33;
   --primary: #eceef1;
   --on-primary: #15161a;
   --accent: #eceef1;
