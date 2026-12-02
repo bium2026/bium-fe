@@ -1109,7 +1109,7 @@ const ZoneHeading = styled.div`
   text-align: center;
 `;
 
-// 세 구역을 한 줄 탭 묶음으로 두고, 보고 있는 구역만 흰 칸으로 띄운다.
+// 세 구역을 한 줄 탭 묶음으로 두고, 보고 있는 구역만 --primary 칸으로 채워 두 테마 모두 가장 진하게 보이게 한다.
 const ZoneShortcuts = styled.div`
   border-radius: 999px;
   background: var(--surface-soft);
@@ -1123,13 +1123,13 @@ const ZoneShortcut = styled.button<{ $current: boolean }>`
   height: 34px;
   border: 0;
   border-radius: 999px;
-  background: ${(props) => (props.$current ? "var(--surface)" : "transparent")};
+  background: ${(props) => (props.$current ? "var(--primary)" : "transparent")};
   box-shadow: ${(props) => (props.$current ? "var(--shadow-sm)" : "none")};
   padding: 0 14px;
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  color: ${(props) => (props.$current ? "var(--text)" : "var(--text-muted)")};
+  color: ${(props) => (props.$current ? "var(--on-primary)" : "var(--text-muted)")};
   font-size: 14px;
   font-weight: ${(props) => (props.$current ? 600 : 480)};
   cursor: pointer;
@@ -1138,7 +1138,7 @@ const ZoneShortcut = styled.button<{ $current: boolean }>`
     color 0.15s ease;
 
   &:hover {
-    color: var(--text);
+    color: ${(props) => (props.$current ? "var(--on-primary)" : "var(--text)")};
   }
 
   @media (max-width: 760px) {
@@ -1146,8 +1146,9 @@ const ZoneShortcut = styled.button<{ $current: boolean }>`
   }
 `;
 
+// 고른 탭(--primary 바탕) 안에서도 읽히도록 탭 글자색을 그대로 물려받는다.
 const ZoneCount = styled.span`
-  color: var(--text-muted);
+  color: inherit;
   font-variant-numeric: tabular-nums;
 `;
 

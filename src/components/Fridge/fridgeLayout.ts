@@ -74,6 +74,28 @@ export function getDaysLeft(expiresAt: string) {
   return Math.round((target.getTime() - today.getTime()) / DAY_MS);
 }
 
+// 남은 날짜로 나눈 신선도 단계. 냉장고 재료 배지와 장본 음식 유통기한 칩이 같은 기준을 쓴다.
+export type Freshness = "expired" | "urgent" | "soon" | "safe";
+
+export function getFreshness(daysLeft: number): Freshness {
+  if (daysLeft < 0) return "expired";
+  if (daysLeft <= 3) return "urgent";
+  if (daysLeft <= 6) return "soon";
+  return "safe";
+}
+
+export function getBadgeText(daysLeft: number) {
+  if (daysLeft < 0) return `만료 ${Math.abs(daysLeft)}일`;
+  if (daysLeft === 0) return "오늘";
+  return `D-${daysLeft}`;
+}
+
+export function getBadgeDescription(daysLeft: number) {
+  if (daysLeft < 0) return `유통기한 ${Math.abs(daysLeft)}일 지남`;
+  if (daysLeft === 0) return "오늘까지";
+  return `유통기한 ${daysLeft}일 남음`;
+}
+
 export type ExpiredIngredient = { ingredient: FridgeIngredient; zoneId: ZoneId };
 
 // 모든 구역에서 유통기한 지난 재료를 모은다. 유통기한이 없는 재료는 지나지 않은 것으로 본다.
