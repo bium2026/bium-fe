@@ -12,6 +12,7 @@ import type {
 } from "../../api/fridge";
 import type { FridgeContents, FridgeIngredient, SectionId, ZoneId, ZoneIngredients } from "./fridgeTypes";
 import { zoneOrder, type ZoneDirection } from "./fridgeZones";
+import { getDaysLeft } from "../Common/expiry";
 
 export const zoneStorage: Record<ZoneId, StorageType> = { fridge: "FRIDGE", freezer: "FREEZER", pantry: "ROOM" };
 export const storageZone: Record<StorageType, ZoneId> = { FRIDGE: "fridge", FREEZER: "freezer", ROOM: "pantry" };
@@ -60,40 +61,6 @@ export function insertIntoZone(zone: ZoneIngredients, to: ItemLocation, ingredie
   const target = [...zone[to.sectionId]];
   target.splice(Math.min(to.index, target.length), 0, ingredient);
   return { ...zone, [to.sectionId]: target };
-}
-
-const DAY_MS = 24 * 60 * 60 * 1000;
-
-// "YYYY-MM-DD"를 new Date()에 그대로 넣으면 UTC 자정으로 읽혀서, 지역 날짜로 바꿔 오늘과 비교한다.
-export function getDaysLeft(expiresAt: string) {
-  const [year, month, day] = expiresAt.split("-").map(Number);
-  const now = new Date();
-  const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
-  const target = new Date(year, month - 1, day);
-  // 서머타임이 있는 지역에서는 하루가 23·25시간일 수 있어 반올림한다.
-  return Math.round((target.getTime() - today.getTime()) / DAY_MS);
-}
-
-// 남은 날짜로 나눈 신선도 단계. 냉장고 재료 배지와 장본 음식 유통기한 칩이 같은 기준을 쓴다.
-export type Freshness = "expired" | "urgent" | "soon" | "safe";
-
-export function getFreshness(daysLeft: number): Freshness {
-  if (daysLeft < 0) return "expired";
-  if (daysLeft <= 3) return "urgent";
-  if (daysLeft <= 6) return "soon";
-  return "safe";
-}
-
-export function getBadgeText(daysLeft: number) {
-  if (daysLeft < 0) return `만료 ${Math.abs(daysLeft)}일`;
-  if (daysLeft === 0) return "오늘";
-  return `D-${daysLeft}`;
-}
-
-export function getBadgeDescription(daysLeft: number) {
-  if (daysLeft < 0) return `유통기한 ${Math.abs(daysLeft)}일 지남`;
-  if (daysLeft === 0) return "오늘까지";
-  return `유통기한 ${daysLeft}일 남음`;
 }
 
 export type ExpiredIngredient = { ingredient: FridgeIngredient; zoneId: ZoneId };

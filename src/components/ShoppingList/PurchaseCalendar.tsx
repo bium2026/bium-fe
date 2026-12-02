@@ -20,7 +20,7 @@ import type { ShoppingListItem } from "../../api/shoppingList";
 import Chip from "../Common/Chip";
 import EmptyState from "../Common/EmptyState";
 import useDelayedFlag, { SKELETON_DELAY_MS } from "../Common/useDelayedFlag";
-import { getDaysLeft } from "../Fridge/fridgeLayout";
+import { getDaysLeft } from "../Common/expiry";
 import { formatDate, getDateAfter } from "../Library/libraryDate";
 
 type PurchaseCalendarProps = {

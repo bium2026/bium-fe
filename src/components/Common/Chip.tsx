@@ -2,7 +2,7 @@
  * 여러 화면이 함께 쓰는 작은 칩·배지다. 흰(다크: 패널) 바탕에 1px 테두리를 기본으로 한다.
  * - outline: 테두리만 둔 이름표·행동 칩. tone을 주면 안의 <strong>만 상태 색 글자로 물들인다.
  * - status: 상태 칩(담김, 피버타임 등). 앞에 tone 색 점을 두고 글자는 본문 색으로 둔다.
- * - solid: 오늘까지(D-0)·지난 것처럼 가장 급한 상태만 tone 색을 옅게 섞어 바탕을 채운다.
+ * - solid: 오늘까지(D-day)·지난 것처럼 가장 급한 상태만 tone 색을 옅게 섞어 바탕을 채운다.
  */
 import type { ReactNode } from "react";
 import styled from "@emotion/styled";

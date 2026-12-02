@@ -7,7 +7,7 @@
 import type { DraggableSyntheticListeners } from "@dnd-kit/core";
 import { css, keyframes } from "@emotion/react";
 import styled from "@emotion/styled";
-import { getBadgeDescription, getBadgeText, getDaysLeft, getFreshness, type Freshness } from "./fridgeLayout";
+import { describeDday, formatDday, getDaysLeft, getFreshness, type Freshness } from "../Common/expiry";
 import type { FridgeIngredient } from "./fridgeTypes";
 import IngredientIcon from "../Common/IngredientIcon";
 
@@ -83,8 +83,8 @@ function IngredientItem({
       <Name $variant={variant}>{ingredient.name}</Name>
       {daysLeft !== null && (
         <Badge $variant={variant} $freshness={freshness} $today={daysLeft === 0} $motion={motion} $offset={offset}>
-          <span aria-hidden="true">{getBadgeText(daysLeft)}</span>
-          <ScreenReaderText>{getBadgeDescription(daysLeft)}</ScreenReaderText>
+          <span aria-hidden="true">{formatDday(daysLeft)}</span>
+          <ScreenReaderText>{describeDday(daysLeft)}</ScreenReaderText>
         </Badge>
       )}
       {remaining !== null && (
@@ -411,7 +411,7 @@ const ScreenReaderText = styled.span`
 // 막대는 얇아서 섞지 않은 상태 색을 그대로 쓴다. 지난 재료는 막대를 그리지 않는다.
 const barColor: Record<Freshness, string> = {
   expired: "var(--text)",
-  urgent: "var(--accent-magenta)",
+  urgent: "var(--danger)",
   soon: "var(--warning)",
   safe: "var(--success)",
 };

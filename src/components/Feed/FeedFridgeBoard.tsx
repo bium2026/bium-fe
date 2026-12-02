@@ -1,6 +1,7 @@
 /*
  * 피드에서 구경하는 냉장고를 내 냉장고 화면처럼 냉장고 모양으로 그린다. 내 냉장고보다 작고, 재료는 읽기만 한다.
  * 위의 구역 버튼으로 냉장실·냉동실·실온을 고르고, 본체 선반과 양쪽 문칸에 재료 카드를 놓는다.
+ * 재료 카드는 내 냉장고와 같은 IngredientItem을 누를 수 없는 읽기 전용(onSelect 없이)으로 그린다.
  * 처음에는 재료가 있는 첫 구역을 보여 준다.
  */
 import { useId, useState } from "react";
@@ -11,7 +12,7 @@ import ZoneAmbience from "../Fridge/ZoneAmbience";
 import { toFridgeContents } from "../Fridge/fridgeLayout";
 import type { FridgeIngredient, ZoneId, ZoneIngredients } from "../Fridge/fridgeTypes";
 import { zoneMeta, zoneOrder, type ZoneDirection } from "../Fridge/fridgeZones";
-import FeedIngredientTile from "./FeedIngredientTile";
+import IngredientItem from "../Fridge/IngredientItem";
 
 type FeedFridgeBoardProps = {
   contents: FridgeContentsResponse;
@@ -68,7 +69,7 @@ function FeedFridgeBoard({ contents }: FeedFridgeBoardProps) {
               <ShelfList aria-label={`${zone.title} 선반`}>
                 {zoneContents.shelf.map((ingredient) => (
                   <li key={ingredient.id}>
-                    <FeedIngredientTile ingredient={ingredient} variant="shelf" />
+                    <IngredientItem ingredient={ingredient} variant="shelf" />
                   </li>
                 ))}
               </ShelfList>
@@ -93,7 +94,7 @@ function Door({ side, items }: { side: DoorSide; items: FridgeIngredient[] }) {
       <DoorSlots aria-label={side === "left" ? "왼쪽 문칸" : "오른쪽 문칸"}>
         {items.map((ingredient) => (
           <li key={ingredient.id}>
-            <FeedIngredientTile ingredient={ingredient} variant="door" />
+            <IngredientItem ingredient={ingredient} variant="door" />
           </li>
         ))}
         {Array.from({ length: emptySlotCount }, (_, index) => (
@@ -251,6 +252,8 @@ const DoorPanel = styled.div<{ $side: DoorSide }>`
 
 // 문칸 5칸이 선반 높이와 비슷하게 차도록 한 칸 높이를 선반 높이에서 나눈다.
 const DoorSlots = styled.ul`
+  /* 재료 카드가 문칸 폭에 맞춰 배치를 바꾸도록(IngredientItem) 문칸 폭을 기준으로 둔다. */
+  container: door-slot / inline-size;
   list-style: none;
   display: grid;
   grid-auto-rows: calc((var(--shelf-height) - 64px) / 5);
