@@ -17,6 +17,7 @@ import {
   type NotificationSettingRequest,
 } from "../../api/notification";
 import Chip from "../Common/Chip";
+import EmptyState from "../Common/EmptyState";
 import { Switch } from "../Common/Switch";
 
 type LoadState =
@@ -102,19 +103,20 @@ function NotificationSettingsPage() {
         </StatusPanel>
       )}
       {load.status === "error" && (
-        <StatusPanel role="alert">
-          <strong>알림 설정을 불러오지 못했어요.</strong>
-          <p>{load.message}</p>
-          <SecondaryButton
-            type="button"
-            onClick={() => {
-              setLoad({ status: "loading" });
-              setAttempt((prev) => prev + 1);
+        <Panel>
+          <EmptyState
+            kind="error"
+            title="알림 설정을 불러오지 못했어요."
+            description={load.message}
+            action={{
+              label: "다시 시도",
+              onClick: () => {
+                setLoad({ status: "loading" });
+                setAttempt((prev) => prev + 1);
+              },
             }}
-          >
-            다시 시도
-          </SecondaryButton>
-        </StatusPanel>
+          />
+        </Panel>
       )}
       {load.status === "success" && (
         <SettingsForm saved={load.saved} onSaved={(saved) => setLoad({ status: "success", saved })} />

@@ -8,7 +8,7 @@ import styled from "@emotion/styled";
 import { ChevronLeft } from "lucide-react";
 import { Link } from "react-router";
 import { useProfileStore } from "../../store/profileStore";
-import { OutlineButton } from "./accountStyles";
+import EmptyState from "../Common/EmptyState";
 import PasswordForm from "./PasswordForm";
 import ProfileForm from "./ProfileForm";
 
@@ -33,13 +33,12 @@ function AccountPage() {
         <Skeleton aria-busy="true" aria-label="계정 정보를 불러오는 중이에요." />
       )}
       {me.status === "error" && (
-        <StatusBox role="alert">
-          <strong>계정 정보를 불러오지 못했어요.</strong>
-          <p>잠시 후 다시 시도해 주세요. 문제가 계속되면 새로고침해 주세요.</p>
-          <OutlineButton type="button" onClick={loadProfile}>
-            다시 시도
-          </OutlineButton>
-        </StatusBox>
+        <EmptyState
+          kind="error"
+          title="계정 정보를 불러오지 못했어요."
+          description="잠시 후 다시 시도해 주세요. 문제가 계속되면 새로고침해 주세요."
+          action={{ label: "다시 시도", onClick: loadProfile }}
+        />
       )}
       {me.status === "success" && <ProfileForm profile={me.profile} />}
       {/* 비밀번호 변경은 프로필 정보가 없어도 할 수 있어 프로필을 받지 못했을 때도 보여 준다. */}
@@ -91,17 +90,3 @@ const Skeleton = styled.div`
   background: var(--surface-soft);
 `;
 
-const StatusBox = styled.div`
-  border: 1px solid var(--border);
-  border-radius: 16px;
-  background: var(--surface-soft);
-  padding: 28px;
-  display: grid;
-  justify-items: start;
-  gap: 10px;
-
-  strong {
-    font-size: 22px;
-    font-weight: 700;
-  }
-`;

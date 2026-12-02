@@ -15,6 +15,7 @@ import { undoCooking } from "../../api/cooking";
 import { getRecipe, type Recipe, type RecipeIngredient } from "../../api/recipe";
 import { useRecipeStore } from "../../store/recipeStore";
 import Chip, { type ChipTone } from "../Common/Chip";
+import EmptyState from "../Common/EmptyState";
 import { formatServings } from "./recipeFormat";
 import { getShareErrorMessage } from "../Share/shareFormat";
 import CookingModal from "./CookingModal";
@@ -202,10 +203,7 @@ function RecipeDetailPage() {
       <DetailWrap>
         <BackLink />
         {view.status === "notFound" && (
-          <StatusLine role="alert">
-            <strong>레시피를 찾을 수 없어요.</strong>
-            <p>목록에서 다른 레시피를 골라 주세요.</p>
-          </StatusLine>
+          <EmptyState kind="error" title="레시피를 찾을 수 없어요." description="목록에서 다른 레시피를 골라 주세요." />
         )}
         {view.status === "loading" && (
           <StatusLine role="status" aria-busy="true">
@@ -213,13 +211,12 @@ function RecipeDetailPage() {
           </StatusLine>
         )}
         {view.status === "error" && (
-          <StatusLine role="alert">
-            <strong>레시피를 불러오지 못했어요.</strong>
-            <p>{view.message}</p>
-            <PillButton type="button" onClick={() => setAttempt((prev) => prev + 1)}>
-              다시 시도
-            </PillButton>
-          </StatusLine>
+          <EmptyState
+            kind="error"
+            title="레시피를 불러오지 못했어요."
+            description={view.message}
+            action={{ label: "다시 시도", onClick: () => setAttempt((prev) => prev + 1) }}
+          />
         )}
       </DetailWrap>
     );

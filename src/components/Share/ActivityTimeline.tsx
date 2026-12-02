@@ -6,7 +6,9 @@
  */
 import { useEffect, useId, useRef, useState } from "react";
 import styled from "@emotion/styled";
+import { History } from "lucide-react";
 import type { Activity } from "../../api/fridgeShare";
+import EmptyState from "../Common/EmptyState";
 import ActivityText from "./ActivityText";
 import type { ActivityFilter, ActivityRow } from "./activityRows";
 import { actionMeta, activityFilters, getItemNamesText, groupActivities } from "./activityRows";
@@ -116,9 +118,7 @@ function ActivityTimeline({ activities, hasMore, onLoadMore, onUndoCooking }: Ac
   if (rows.length === 0) {
     return (
       <Wrap>
-        <Empty>
-          <p>아직 기록이 없어요.</p>
-        </Empty>
+        <EmptyState kind="first" icon={History} title="아직 기록이 없어요." />
         {moreArea}
       </Wrap>
     );
@@ -141,13 +141,12 @@ function ActivityTimeline({ activities, hasMore, onLoadMore, onUndoCooking }: Ac
       </Chips>
 
       {days.length === 0 ? (
-        <Empty>
-          {/* 종류 고르기는 받은 기록에서만 하므로, 더 오래된 기록이 남아 있으면 더 보기로 찾을 수 있다고 알린다. */}
-          <p>{hasMore ? "지금까지 불러온 기록에는 이 종류가 없어요." : "이 종류의 기록은 아직 없어요."}</p>
-          <OutlineButton type="button" onClick={showAll}>
-            전체 기록 보기
-          </OutlineButton>
-        </Empty>
+        // 종류 고르기는 받은 기록에서만 하므로, 더 오래된 기록이 남아 있으면 더 보기로 찾을 수 있다고 알린다.
+        <EmptyState
+          kind="filtered"
+          title={hasMore ? "지금까지 불러온 기록에는 이 종류가 없어요." : "이 종류의 기록은 아직 없어요."}
+          action={{ label: "전체 기록 보기", onClick: showAll }}
+        />
       ) : (
         <Timeline>
           {days.map((day) => (
@@ -416,19 +415,6 @@ const UndoError = styled.p`
   line-height: 1.4;
 `;
 
-const Empty = styled.div`
-  padding: 40px 0 32px;
-  display: grid;
-  justify-items: center;
-  gap: 12px;
-  text-align: center;
-
-  p {
-    color: var(--text-muted);
-    font-size: 15px;
-    line-height: 22px;
-  }
-`;
 
 const MoreArea = styled.div`
   display: grid;
