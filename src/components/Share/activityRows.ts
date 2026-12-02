@@ -2,6 +2,7 @@
  * 활동 기록을 화면에 보여 줄 줄로 묶는 규칙이다. 공유 화면의 최근 기록 미리 보기와 활동 기록 화면이 함께 쓴다.
  * 요리로 줄이거나 되돌린 기록은 재료마다 한 줄씩 오는데, 되돌리기는 요리 단위라서 같은 요리는 한 줄로 묶는다.
  * 같은 사람이 같은 재료에 같은 일을 연달아 한 기록(오이를 여러 번 옮김 등)도 한 줄로 묶고, 펼치면 각 시각을 보여 준다.
+ * 옮긴 기록은 "냉장실 → 냉동실"처럼 옮기기 전·후 위치를 함께 보여 준다.
  */
 import {
   ArrowRightLeft,
@@ -16,7 +17,10 @@ import {
   UserMinus,
 } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
+import type { SectionType, StorageType } from "../../api/fridge";
 import type { Activity, ActivityAction } from "../../api/fridgeShare";
+import { sectionIds, sectionType, storageZone } from "../Fridge/fridgeLayout";
+import { sectionTitle, zoneMeta } from "../Fridge/fridgeZones";
 import { getActivityDay } from "./shareFormat";
 
 // 활동 기록 한 줄. 요리 기록은 같은 요리의 재료 이름을 itemNames에 모은다.
@@ -104,4 +108,25 @@ export function getItemNamesText(itemNames: string[]) {
   const shown = itemNames.slice(0, MAX_SHOWN_ITEM_NAMES).join(", ");
   const hiddenCount = itemNames.length - MAX_SHOWN_ITEM_NAMES;
   return hiddenCount > 0 ? `${shown} 외 ${hiddenCount}개` : shown;
+}
+
+// 선반은 보관 위치만으로 알 수 있어 이름을 빼지만, 같은 보관 위치 안에서 옮겼으면 칸을 구분하도록 선반도 적는다.
+function getPlaceName(storage: StorageType, section: SectionType | null, showShelf: boolean) {
+  const zoneTitle = zoneMeta[storageZone[storage]].title;
+  const sectionId = sectionIds.find((id) => sectionType[id] === section);
+  if (!sectionId || (sectionId === "shelf" && !showShelf)) return zoneTitle;
+  return `${zoneTitle} ${sectionTitle[sectionId]}`;
+}
+
+// 옮긴 기록의 "냉장실 → 냉동실". 위치 값이 없는 예전 기록과 다른 동작은 null이다.
+export function getMovePlaceText({ action, fromStorage, toStorage, fromSection, toSection }: Activity) {
+  if (action !== "MOVE" || !fromStorage || !toStorage) return null;
+  const isSameStorage = fromStorage === toStorage;
+  return `${getPlaceName(fromStorage, fromSection, isSameStorage)} → ${getPlaceName(toStorage, toSection, isSameStorage)}`;
+}
+
+// 묶은 줄은 옮긴 위치가 모두 같을 때만 줄 머리에 위치를 적는다. 다르면 펼친 각 시각 옆에서 보여 준다.
+export function getRowPlaceText(row: ActivityRow) {
+  const placeText = getMovePlaceText(row);
+  return row.repeats.every((repeat) => getMovePlaceText(repeat) === placeText) ? placeText : null;
 }

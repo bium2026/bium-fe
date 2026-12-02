@@ -3,7 +3,7 @@
  * 요청·응답 형식은 백엔드 FridgeInviteController, FridgeMemberController, ActivityLogController의 DTO를 따른다.
  * 초대 코드 만들기·내보내기는 주인만, 나가기는 멤버만 할 수 있다. 멤버가 아닌 냉장고는 모두 FRIDGE_NOT_FOUND(404)로 실패한다.
  */
-import type { Fridge, MemberRole } from "./fridge";
+import type { Fridge, MemberRole, SectionType, StorageType } from "./fridge";
 import { request, requestNoContent } from "./client";
 
 export type InviteCode = {
@@ -50,6 +50,12 @@ export type Activity = {
   // 내보낸 기록(REMOVE)이면 내보내진 멤버, 주인을 넘긴 기록(TRANSFER_OWNER)이면 새 주인의 닉네임이다. nickname은 그 일을 한 주인이다.
   // 나머지 기록은 null이다.
   targetNickname: string | null;
+  // 옮긴 기록(MOVE)이면 옮기기 전(from)·후(to)의 보관 위치와 칸이다. 칸만 바뀌어 보관 위치가 같을 수도 있다.
+  // MOVE가 아닌 기록과 이 값이 생기기 전에 남은 MOVE는 모두 null이다.
+  fromStorage: StorageType | null;
+  toStorage: StorageType | null;
+  fromSection: SectionType | null;
+  toSection: SectionType | null;
   createdAt: string;
 };
 
