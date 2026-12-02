@@ -4,6 +4,7 @@
  * 장보기 목록은 냉장고에 묶여 있어, 냉장고 멤버 누구나 같은 목록을 보고 담기·체크·빼기를 할 수 있다.
  */
 import { request, requestNoContent } from "./client";
+import type { IngredientCategory } from "./ingredientCatalog";
 
 // KAMIS 소매가 중 품종·등급을 통틀어 가장 싼 가격이다. 쇼핑몰 최저가가 아니다.
 export type MarketPrice = {
@@ -25,6 +26,8 @@ export type ShoppingListItem = {
   recipeId: number | null;
   recipeName: string | null;
   createdAt: string;
+  // 도감 종류다. 도감에 없는 재료는 null이고, 이름을 고치면 바뀔 수 있다.
+  category: IngredientCategory | null;
   // 시세를 모르는 재료는 null이다.
   marketPrice: MarketPrice | null;
 };
