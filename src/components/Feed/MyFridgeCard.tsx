@@ -14,6 +14,7 @@ import { pickFridge, useFridgeStore } from "../../store/fridgeStore";
 import { getFeedErrorMessage } from "./feedFormat";
 import { OutlineButton, Skeleton } from "./feedStyles";
 import { playSound } from "../../sound/soundEffects";
+import { Switch } from "../Common/Switch";
 
 type MyFridgeCardProps = {
   // 공개 여부를 바꾸면 저장한 냉장고 목록이 달라질 수 있어 피드 목록을 다시 불러온다.
@@ -353,63 +354,6 @@ const Controls = styled.div`
     font-size: 13px;
     line-height: 1.5;
     color: var(--text-muted);
-  }
-`;
-
-// 줄 전체가 눌리는 스위치다. 글자는 왼쪽, 손잡이가 움직이는 막대는 오른쪽에 둔다.
-const Switch = styled.button<{ $on: boolean }>`
-  width: 100%;
-  min-height: 44px;
-  border: 0;
-  background: transparent;
-  color: var(--text);
-  padding: 0;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  font-size: 15px;
-  font-weight: 600;
-  text-align: left;
-  cursor: pointer;
-
-  .track {
-    width: 44px;
-    height: 26px;
-    flex: none;
-    border-radius: 9999px;
-    background: ${(props) => (props.$on ? "var(--success)" : "var(--text-subtle)")};
-    position: relative;
-    transition: background 0.24s ease;
-  }
-
-  .track::after {
-    content: "";
-    width: 22px;
-    height: 22px;
-    border-radius: 50%;
-    background: var(--surface);
-    position: absolute;
-    top: 2px;
-    left: ${(props) => (props.$on ? "20px" : "2px")};
-    transition: left 0.24s ease;
-  }
-
-  &:focus-visible {
-    outline: 2px solid var(--text);
-    outline-offset: 2px;
-  }
-
-  &[aria-disabled="true"] {
-    cursor: not-allowed;
-    opacity: 0.5;
-  }
-
-  @media (prefers-reduced-motion: reduce) {
-    .track,
-    .track::after {
-      transition: none;
-    }
   }
 `;
 
