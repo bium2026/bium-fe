@@ -85,7 +85,11 @@ function IngredientItem({
     >
       <IconWrap aria-hidden="true">
         <Icon $variant={variant} $freshness={freshness} $motion={motion} $offset={offset}>
-          <IngredientIcon emoji={ingredient.emoji} imageUrl={ingredient.imageUrl} />
+          <IngredientIcon
+            emoji={ingredient.emoji}
+            imageUrl={ingredient.imageUrl}
+            fallback={<Initial>{ingredient.name.slice(0, 1)}</Initial>}
+          />
         </Icon>
         {motion && freshness === "urgent" && (
           <Smell $variant={variant}>
@@ -305,6 +309,21 @@ const Icon = styled.span<MotionProps>`
   @media (max-width: 760px) {
     font-size: ${(props) => (props.$variant === "shelf" ? "24px" : "18px")};
   }
+`;
+
+// 사진도 이모지도 없는 재료는 이름 첫 글자를 옅은 원에 담아 빈 칸처럼 보이지 않게 한다.
+// 글자 크기를 줄인 만큼 원을 키워, 사진과 같은 1.15em(아이콘 글자 크기 기준) 크기로 맞춘다.
+const Initial = styled.span`
+  display: inline-grid;
+  place-items: center;
+  width: 2.3em;
+  height: 2.3em;
+  border-radius: 50%;
+  background: var(--surface-soft);
+  color: var(--text-muted);
+  font-size: 0.5em;
+  font-weight: 700;
+  vertical-align: middle;
 `;
 
 // 모바일 문칸은 폭이 좁아 이름 대신 아이콘과 배지만 보여 주고, 이름은 화면 읽기 프로그램용으로 남긴다.
