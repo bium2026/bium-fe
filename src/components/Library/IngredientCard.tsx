@@ -1,8 +1,9 @@
 /*
  * 식재료 도감의 재료 타일이다. 아이콘(이모지·사진)과 이름, 즐겨찾기, 담기·냉장고에 넣기만 보여 준다.
  * 타일을 누르면 재료 정보 모달을 열어 자세한 값을 보고 사진·수정·삭제를 한다.
- * 장본 음식에 담기는 서버에 담길 때까지 버튼을 막고, 담기면 잠깐 "담았어요"로 바꾼다. 실패하면 버튼 아래에 알린다.
- * 냉장고에 넣기는 화면의 모달을 열고, 넣고 나면 화면이 fridgeAddedTo로 잠깐 체크 표시와 "냉장실에 넣었어요"를 보여 주게 한다.
+ * 장본 음식에 담기는 서버에 담길 때까지 버튼을 막는다. 장본 음식 목록에 있는 재료는 버튼이 "담김"으로 바뀌고, 목록에서 빼면 돌아온다.
+ * 실패하면 버튼 아래에 알린다.
+ * 냉장고에 넣기는 화면의 모달을 열고, 넣고 나면 화면이 fridgeAddedTo로 버튼을 잠깐 "넣음"으로 바꾸게 한다.
  * 별 버튼으로 즐겨찾기를 켜고 끈다. 서버에 반영될 때까지 버튼을 막고, 실패하면 버튼 아래에 알린다.
  */
 import { useEffect, useRef, useState } from "react";
@@ -18,6 +19,8 @@ type IngredientCardProps = {
   ingredient: CatalogIngredient;
   // 연결된 냉장고가 없으면 장본 음식에 담거나 냉장고에 넣을 수 없다.
   canUseFridge: boolean;
+  // 같은 이름의 재료가 장본 음식 목록에 있으면 true
+  inGroceries: boolean;
   // 방금 냉장고에 넣었으면 넣은 곳, 아니면 null
   fridgeAddedTo: StorageType | null;
   onAddToGroceries: (ingredient: CatalogIngredient) => Promise<void>;
@@ -35,6 +38,7 @@ const ADDED_FEEDBACK_MS = 1200;
 function IngredientCard({
   ingredient,
   canUseFridge,
+  inGroceries,
   fridgeAddedTo,
   onAddToGroceries,
   onOpenFridgeAdd,
@@ -48,10 +52,12 @@ function IngredientCard({
   useEffect(() => () => window.clearTimeout(timerRef.current), []);
 
   const isAddBusy = addStatus === "adding" || addStatus === "added";
+  const isAdded = inGroceries && addStatus !== "adding";
   const isFridgeAdded = fridgeAddedTo !== null;
 
   const handleAdd = async () => {
-    // 같은 재료를 두 번 사는 경우도 있어 막지는 않지만, 요청 중이거나 방금 담았을 때는 잘못 두 번 눌러 겹쳐 담기지 않게 막는다.
+    // 같은 재료를 두 번 사는 경우도 있어 담김에서 다시 누르면 한 번 더 담는다.
+    // 요청 중이거나 방금 담았을 때는 잘못 두 번 눌러 겹쳐 담기지 않게 막는다.
     if (isAddBusy) return;
     setAddStatus("adding");
     try {
@@ -113,26 +119,30 @@ function IngredientCard({
             disabled={!canUseFridge}
             aria-disabled={isAddBusy || undefined}
             aria-label={
-              addStatus === "added" ? `${ingredient.name}을(를) 장본 음식에 담았어요` : `${ingredient.name} 장본 음식에 담기`
+              isAdded ? `${ingredient.name} 장본 음식에 담김, 한 번 더 담기` : `${ingredient.name} 장본 음식에 담기`
             }
-            $added={addStatus === "added"}
+            $added={isAdded}
           >
-            {addStatus === "added" ? <Check size={16} aria-hidden="true" /> : <Plus size={16} aria-hidden="true" />}
-            <span>{addStatus === "adding" ? "담는 중..." : addStatus === "added" ? "담았어요" : "담기"}</span>
+            {isAdded ? <Check size={16} aria-hidden="true" /> : <Plus size={16} aria-hidden="true" />}
+            <span>{addStatus === "adding" ? "담는 중..." : isAdded ? "담김" : "담기"}</span>
           </AddButton>
           <FridgeButton
             type="button"
             onClick={() => onOpenFridgeAdd(ingredient)}
             disabled={!canUseFridge}
-            aria-label={isFridgeAdded ? `${ingredient.name}을(를) 냉장고에 넣었어요` : `${ingredient.name} 냉장고에 넣기`}
-            title="냉장고에 넣기"
+            aria-label={
+              fridgeAddedTo
+                ? `${ingredient.name} ${storageLabel[fridgeAddedTo]}에 넣음, 한 번 더 넣기`
+                : `${ingredient.name} 냉장고에 넣기`
+            }
+            title={fridgeAddedTo ? `${storageLabel[fridgeAddedTo]}에 넣었어요` : "냉장고에 넣기"}
             $added={isFridgeAdded}
           >
             {isFridgeAdded ? <Check size={16} aria-hidden="true" /> : <Refrigerator size={16} aria-hidden="true" />}
+            {/* 넣은 곳은 화면 읽기 프로그램에 도감 화면이 따로 알리므로 버튼에는 짧은 글만 둔다. */}
+            {isFridgeAdded && <span>넣음</span>}
           </FridgeButton>
         </ActionRow>
-        {/* 화면 읽기 프로그램에는 도감 화면이 따로 알리므로 보이는 글만 둔다. */}
-        {fridgeAddedTo && <ActionNote aria-hidden="true">{storageLabel[fridgeAddedTo]}에 넣었어요</ActionNote>}
         {addStatus === "error" && <ActionError role="alert">담지 못했어요. 다시 눌러 주세요.</ActionError>}
         {favoriteStatus === "error" && (
           <ActionError role="alert">즐겨찾기를 바꾸지 못했어요. 다시 눌러 주세요.</ActionError>
@@ -144,7 +154,8 @@ function IngredientCard({
 
 export default IngredientCard;
 
-// 타일 전체를 누를 수 있도록 이름 버튼(DetailButton)이 타일을 덮고, 다른 버튼은 그 위에 올린다.
+// 타일 전체를 누를 수 있도록 이름 버튼(DetailButton)이 타일을 덮고, 다른 버튼은 각자 z-index로 그 위에 올린다.
+// Emotion 컴포넌트 선택자는 babel 플러그인이 있어야 해서 쓰지 않는다.
 const Card = styled.article`
   position: relative;
   min-width: 0;
@@ -159,11 +170,6 @@ const Card = styled.article`
 
   &:hover {
     border-color: var(--text-muted);
-  }
-
-  button:not(${"${DetailButton}"}) {
-    position: relative;
-    z-index: 1;
   }
 
   @media (max-width: 760px) {
@@ -248,6 +254,8 @@ const ScreenReaderOnly = styled.span`
 `;
 
 const RoundButton = styled.button<{ $active?: boolean }>`
+  position: relative;
+  z-index: 1;
   width: 36px;
   height: 36px;
   border: 0;
@@ -295,6 +303,8 @@ const ActionRow = styled.div`
 
 // 담기 전에는 회색 칸, 담은 뒤에는 테두리만 남겨 눌렀다는 것을 보여 준다.
 const AddButton = styled.button<{ $added: boolean }>`
+  position: relative;
+  z-index: 1;
   flex: 1;
   min-width: 0;
   height: 36px;
@@ -340,26 +350,38 @@ const AddButton = styled.button<{ $added: boolean }>`
     font-size: 13px;
   }
 
-  /* 가장 좁은 휴대폰에서는 글자가 잘리지 않게 아이콘을 뺀다. */
+  /* 가장 좁은 휴대폰에서는 글자가 잘리지 않게 아이콘을 뺀다. 담김의 체크는 상태를 알리므로 남긴다. */
   @media (max-width: 400px) {
     svg {
-      display: none;
+      display: ${(props) => (props.$added ? "block" : "none")};
     }
   }
 `;
 
+// 넣기 전에는 아이콘만 둔 원이고, 넣은 뒤에는 "넣음" 글자가 붙은 알약으로 늘어난다.
 const FridgeButton = styled.button<{ $added: boolean }>`
+  position: relative;
+  z-index: 1;
   flex-shrink: 0;
-  width: 36px;
+  min-width: 36px;
   height: 36px;
   border: 1px solid var(--border);
   border-radius: 9999px;
   background: ${(props) => (props.$added ? "var(--surface-soft)" : "var(--surface)")};
   color: var(--text);
-  padding: 0;
-  display: grid;
-  place-items: center;
+  padding: ${(props) => (props.$added ? "0 10px" : "0")};
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  font-size: 14px;
+  font-weight: 600;
+  white-space: nowrap;
   cursor: pointer;
+
+  svg {
+    flex-shrink: 0;
+  }
 
   &:hover:not(:disabled) {
     background: var(--surface-soft);
@@ -371,17 +393,11 @@ const FridgeButton = styled.button<{ $added: boolean }>`
   }
 
   @media (max-width: 760px) {
-    width: 32px;
+    min-width: 32px;
     height: 32px;
+    padding: ${(props) => (props.$added ? "0 8px" : "0")};
+    font-size: 13px;
   }
-`;
-
-const ActionNote = styled.p`
-  font-size: 13px;
-  font-weight: 600;
-  line-height: 1.4;
-  color: var(--text-muted);
-  word-break: keep-all;
 `;
 
 const ActionError = styled.p`

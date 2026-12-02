@@ -1,5 +1,6 @@
 /*
  * 냉장고 공유 화면이다.
+ * 멤버 카드 하나에 초대 코드(맨 위 줄)와 멤버 목록을 함께 두고, 주인 넘기기·내보내기·나가기는 맨 아래 위험 구역에 모은다.
  * 지금 보고 있는 냉장고에 초대 코드로 다른 사람을 부르고, 멤버를 본다. 활동 기록은 이름 줄 오른쪽 버튼으로 여는 화면(/share/activity)에서 본다.
  * 받은 코드로 다른 냉장고에 참여하는 칸도 함께 두며, 헤더의 '초대 코드로 참여'와 같은 API를 쓴다.
  * 냉장고 이름과 내 역할은 헤더에서 고른 냉장고를 따르고, 초대 코드·멤버는 그 냉장고 기준으로 서버에서 불러온다.
@@ -23,6 +24,7 @@ import {
 } from "../../api/fridgeShare";
 import type { FridgeMember, InviteCode } from "../../api/fridgeShare";
 import { pickFridge, useFridgeStore } from "../../store/fridgeStore";
+import DangerZone from "./DangerZone";
 import FridgeNameModal from "./FridgeNameModal";
 import InvitePanel from "./InvitePanel";
 import JoinCodePanel from "./JoinCodePanel";
@@ -161,10 +163,9 @@ function ShareSkeleton() {
   return (
     <Columns aria-busy="true">
       <Main aria-hidden="true">
-        <Skeleton $height={260} />
+        <Skeleton $height={320} />
       </Main>
       <Side aria-hidden="true">
-        <Skeleton $height={260} />
         <Skeleton $height={160} />
       </Side>
       <ScreenReaderText role="status">공유 정보를 불러오는 중이에요.</ScreenReaderText>
@@ -290,26 +291,33 @@ function ShareContent({ fridge, onTransferred }: ShareContentProps) {
   }
 
   return (
-    <Columns>
-      <Main>
-        <MemberPanel
-          members={share.data.members}
-          myRole={myRole}
-          onRemove={handleRemove}
-          onTransfer={handleTransfer}
-          onLeave={handleLeave}
-        />
-      </Main>
-      <Side aria-label="초대와 참여">
-        <InvitePanel
-          invite={share.data.invite}
-          isRevoked={isInviteRevoked}
-          canInvite={myRole === "OWNER"}
-          onCreate={handleCreateInvite}
-        />
-        <JoinCodePanel />
-      </Side>
-    </Columns>
+    <>
+      <Columns>
+        <Main>
+          <MemberPanel
+            members={share.data.members}
+            invite={
+              <InvitePanel
+                invite={share.data.invite}
+                isRevoked={isInviteRevoked}
+                canInvite={myRole === "OWNER"}
+                onCreate={handleCreateInvite}
+              />
+            }
+          />
+        </Main>
+        <Side aria-label="냉장고 참여">
+          <JoinCodePanel />
+        </Side>
+      </Columns>
+      <DangerZone
+        members={share.data.members}
+        myRole={myRole}
+        onRemove={handleRemove}
+        onTransfer={handleTransfer}
+        onLeave={handleLeave}
+      />
+    </>
   );
 }
 

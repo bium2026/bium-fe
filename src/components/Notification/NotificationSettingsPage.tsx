@@ -1,10 +1,12 @@
 /*
  * 유통기한 알림 설정 화면이다. 받을 이메일, 알림 켜기, 보낼 시각, D-3·D-day 알림을 정하고 테스트 메일을 보내 본다.
  * 메일은 서버가 정한 시각에 내가 속한 모든 냉장고의 재료를 모아 하루 한 번 보낸다.
+ * 설정 하나가 한 줄이고, 스위치와 시각은 바꾸면 바로 저장한다. 저장하지 못하면 원래 값으로 돌아간다.
+ * 이메일은 입력 중에 저장하지 않도록 저장 버튼으로 따로 저장한다.
  */
-import { useEffect, useId, useState, type FormEvent } from "react";
+import { useEffect, useId, useRef, useState, type FormEvent } from "react";
 import styled from "@emotion/styled";
-import { Bell, ChevronDown, ChevronLeft, CircleAlert, CircleCheck, Mail } from "lucide-react";
+import { ChevronDown, ChevronLeft, CircleAlert, CircleCheck } from "lucide-react";
 import { Link } from "react-router";
 import { ApiError, NETWORK_ERROR } from "../../api/client";
 import {
@@ -15,13 +17,17 @@ import {
   type NotificationSettingRequest,
 } from "../../api/notification";
 import Chip from "../Common/Chip";
+import { Switch } from "../Common/Switch";
 
 type LoadState =
   | { status: "loading" }
   | { status: "error"; message: string }
   | { status: "success"; saved: NotificationSetting };
 
-type Message = { text: string; error: boolean };
+// 오류·완료 문구를 띄울 자리. 설정 패널 아래와 이메일 패널 아래 중 하나다.
+type MessageAt = "settings" | "mail";
+
+type Message = { text: string; error: boolean; at: MessageAt };
 
 // 06:00부터 22:00까지 30분 간격
 const notifyTimes = Array.from({ length: 33 }, (_, index) => {
@@ -39,9 +45,9 @@ function getErrorMessage(error: unknown, fallback: string) {
   return fallback;
 }
 
-function toForm(setting: NotificationSetting): NotificationSettingRequest {
+function toRequest(setting: NotificationSetting): NotificationSettingRequest {
   return {
-    email: setting.email ?? "",
+    email: setting.email,
     enabled: setting.enabled,
     notifyTime: setting.notifyTime,
     notifyD3: setting.notifyD3,
@@ -124,148 +130,178 @@ type SettingsFormProps = {
   onSaved: (saved: NotificationSetting) => void;
 };
 
+type TestState = "idle" | "sending" | "sent";
+
+// 테스트 메일을 보낸 뒤 "발송됨"을 보여 주는 시간
+const SENT_LABEL_MS = 2500;
+
 function SettingsForm({ saved, onSaved }: SettingsFormProps) {
   const id = useId();
-  const [form, setForm] = useState<NotificationSettingRequest>(() => toForm(saved));
-  const [isSaving, setIsSaving] = useState(false);
-  const [isTesting, setIsTesting] = useState(false);
+  // 저장하는 동안 화면은 이 값을 먼저 보여 준다. 끝나면 지워서, 실패했을 때는 저장된 값으로 돌아간다.
+  const [pending, setPending] = useState<Partial<NotificationSettingRequest> | null>(null);
+  // 스위치를 빠르게 여러 번 눌러도 저장 요청이 겹치지 않게 렌더링을 기다리지 않고 막는다.
+  const savingRef = useRef(false);
+  const [emailDraft, setEmailDraft] = useState(saved.email ?? "");
+  const [showEmailError, setShowEmailError] = useState(false);
+  const [test, setTest] = useState<TestState>("idle");
   const [message, setMessage] = useState<Message | null>(null);
-  const [showErrors, setShowErrors] = useState(false);
 
-  const email = (form.email ?? "").trim();
+  const view = { ...toRequest(saved), ...pending };
+  const email = emailDraft.trim();
+  const isEmailDirty = email !== (saved.email ?? "");
+  const isSavingEmail = pending !== null && "email" in pending;
   const emailError = !email
-    ? form.enabled
+    ? saved.enabled
       ? "알림을 받을 이메일을 입력해 주세요."
       : ""
     : EMAIL_PATTERN.test(email)
       ? ""
       : "이메일 형식이 올바르지 않아요.";
-  const hasEmailError = showErrors && !!emailError;
-  // 알림을 켜고 알릴 재료를 하나도 고르지 않으면 보낼 메일이 없다.
-  const timingError = form.enabled && !form.notifyD3 && !form.notifyDday ? "알릴 재료를 하나 이상 골라 주세요." : "";
-  const isDirty = JSON.stringify({ ...form, email }) !== JSON.stringify({ ...toForm(saved), email: saved.email ?? "" });
+  // 알림을 켜 두었는데 저장된 주소가 없으면 메일이 가지 않으니 바로 알린다.
+  const hasEmailError = !!emailError && (showEmailError || (saved.enabled && !saved.email && !email));
+  const canTest = !!saved.email && !isEmailDirty;
+  const testHint = !saved.email ? "이메일을 저장하면 보낼 수 있어요." : isEmailDirty ? "바꾼 이메일을 먼저 저장해 주세요." : "";
 
-  const change = (patch: Partial<NotificationSettingRequest>) => {
-    setForm((prev) => ({ ...prev, ...patch }));
-    setMessage(null);
-  };
+  useEffect(() => {
+    if (test !== "sent") return;
+    const timer = window.setTimeout(() => setTest("idle"), SENT_LABEL_MS);
+    return () => window.clearTimeout(timer);
+  }, [test]);
 
-  const handleSubmit = async (event: FormEvent) => {
-    event.preventDefault();
-    if (isSaving) return;
-    if (emailError) {
-      setShowErrors(true);
-      document.getElementById(`${id}-email`)?.focus();
-      return;
-    }
-    if (timingError) {
-      document.getElementById(`${id}-dday`)?.focus();
-      return;
-    }
-    setIsSaving(true);
+  const save = async (patch: Partial<NotificationSettingRequest>, at: MessageAt) => {
+    if (savingRef.current) return false;
+    savingRef.current = true;
+    setPending(patch);
     setMessage(null);
     try {
-      const result = await saveNotificationSetting({ ...form, email: email || null });
-      onSaved(result);
-      setForm(toForm(result));
-      setShowErrors(false);
-      setMessage({
-        text: result.enabled ? `저장했어요. 매일 ${result.notifyTime}에 알릴 재료가 있으면 메일을 보내요.` : "저장했어요. 알림을 보내지 않아요.",
-        error: false,
-      });
+      onSaved(await saveNotificationSetting({ ...toRequest(saved), ...patch }));
+      return true;
     } catch (error) {
-      setMessage({ text: getErrorMessage(error, "저장하지 못했어요. 잠시 후 다시 시도해 주세요."), error: true });
+      setMessage({ text: getErrorMessage(error, "저장하지 못했어요. 잠시 후 다시 시도해 주세요."), error: true, at });
+      return false;
     } finally {
-      setIsSaving(false);
+      savingRef.current = false;
+      setPending(null);
+    }
+  };
+
+  const focusEmail = () => document.getElementById(`${id}-email`)?.focus();
+
+  const toggleEnabled = () => {
+    if (view.enabled) {
+      save({ enabled: false }, "settings");
+      return;
+    }
+    if (!saved.email) {
+      setShowEmailError(true);
+      setMessage({ text: "알림을 받을 이메일을 먼저 저장해 주세요.", error: true, at: "settings" });
+      focusEmail();
+      return;
+    }
+    // 꺼 둔 동안에는 알릴 재료를 고를 수 없으니, 하나도 고르지 않은 채로 켜면 둘 다 켠다(서버 기본값과 같다).
+    const noKinds = !view.notifyD3 && !view.notifyDday;
+    save(noKinds ? { enabled: true, notifyD3: true, notifyDday: true } : { enabled: true }, "settings");
+  };
+
+  const toggleKind = (key: "notifyD3" | "notifyDday") => {
+    const next = !view[key];
+    const other = key === "notifyD3" ? view.notifyDday : view.notifyD3;
+    if (!next && !other) {
+      setMessage({ text: "알릴 재료를 하나 이상 골라 주세요.", error: true, at: "settings" });
+      return;
+    }
+    save(key === "notifyD3" ? { notifyD3: next } : { notifyDday: next }, "settings");
+  };
+
+  const handleEmailSubmit = async (event: FormEvent) => {
+    event.preventDefault();
+    if (!isEmailDirty || savingRef.current) return;
+    if (emailError) {
+      setShowEmailError(true);
+      focusEmail();
+      return;
+    }
+    if (await save({ email: email || null }, "mail")) {
+      setEmailDraft(email);
+      setShowEmailError(false);
+      setMessage({ text: email ? "받을 이메일을 저장했어요." : "받을 이메일을 지웠어요.", error: false, at: "mail" });
     }
   };
 
   const handleTest = async () => {
-    if (isTesting || isDirty || !saved.email) return;
-    setIsTesting(true);
+    if (test !== "idle" || !canTest) return;
+    setTest("sending");
     setMessage(null);
     try {
-      const result = await sendTestMail();
-      setMessage({
-        text: `${result.sentTo}로 테스트 메일을 보냈어요. ${result.itemCount > 0 ? `지금 알릴 재료 ${result.itemCount}개를 담았어요.` : "지금은 알릴 재료가 없어 안내만 담았어요."}`,
-        error: false,
-      });
+      await sendTestMail();
+      setTest("sent");
     } catch (error) {
-      setMessage({ text: getErrorMessage(error, "테스트 메일을 보내지 못했어요. 잠시 후 다시 시도해 주세요."), error: true });
-    } finally {
-      setIsTesting(false);
+      setTest("idle");
+      setMessage({ text: getErrorMessage(error, "테스트 메일을 보내지 못했어요. 잠시 후 다시 시도해 주세요."), error: true, at: "mail" });
     }
   };
 
-  const testHint = !saved.email ? "이메일을 저장하면 보낼 수 있어요." : isDirty ? "바꾼 내용을 먼저 저장해 주세요." : "";
-  const enabledSummary = !form.enabled
-    ? "지금은 메일을 보내지 않아요"
-    : email && !emailError
-      ? `매일 ${form.notifyTime}에 ${email}로 보내요`
-      : `매일 ${form.notifyTime}에 보내요`;
+  const feedback = (at: MessageAt) =>
+    message?.at === at && (
+      <Feedback role={message.error ? "alert" : "status"} $error={message.error}>
+        {message.error ? <CircleAlert size={16} aria-hidden="true" /> : <CircleCheck size={16} aria-hidden="true" />}
+        {message.text}
+      </Feedback>
+    );
 
   return (
-    <Form onSubmit={handleSubmit} noValidate aria-label="유통기한 알림 설정">
-      <Panel>
-        <MasterRow>
-          <IconCircle aria-hidden="true">
-            <Bell size={20} />
-          </IconCircle>
-          <RowText>
-            <MasterLabel htmlFor={`${id}-enabled`}>유통기한 알림 받기</MasterLabel>
-            <MasterSub id={`${id}-enabled-summary`}>{enabledSummary}</MasterSub>
-          </RowText>
-          <Switch
-            id={`${id}-enabled`}
-            large
-            checked={form.enabled}
-            disabled={isSaving}
-            describedBy={`${id}-enabled-summary`}
-            onChange={(enabled) => change({ enabled })}
-          />
-        </MasterRow>
-      </Panel>
-
-      <SettingsPanel>
-        <PanelTitle>받는 방법</PanelTitle>
-
-        <EmailField>
-          <RowLabel htmlFor={`${id}-email`}>받을 이메일</RowLabel>
-          <EmailInput
-            id={`${id}-email`}
-            type="email"
-            inputMode="email"
-            autoComplete="email"
-            maxLength={255}
-            placeholder="예: bium@example.com"
-            value={form.email ?? ""}
-            aria-invalid={hasEmailError}
-            aria-describedby={hasEmailError ? `${id}-email-hint` : undefined}
-            disabled={isSaving}
-            onChange={(event) => change({ email: event.target.value })}
-          />
-          {hasEmailError && (
-            <Hint id={`${id}-email-hint`}>
-              <CircleAlert size={16} aria-hidden="true" />
-              {emailError}
-            </Hint>
-          )}
-        </EmailField>
-
-        <Fieldset disabled={!form.enabled || isSaving}>
-          <SrLegend>보낼 시각과 알릴 재료</SrLegend>
+    <>
+      <List>
+        <SwitchRow>
+          <Switch type="button" role="switch" aria-checked={view.enabled} $on={view.enabled} onClick={toggleEnabled}>
+            유통기한 알림 받기
+            <span aria-hidden="true" className="track" />
+          </Switch>
+        </SwitchRow>
+        <Fieldset disabled={!view.enabled}>
+          <SrLegend>알릴 재료와 보낼 시각</SrLegend>
+          <SwitchRow>
+            <Switch
+              type="button"
+              role="switch"
+              aria-checked={view.notifyDday}
+              $on={view.notifyDday}
+              onClick={() => toggleKind("notifyDday")}
+            >
+              <SwitchText>
+                오늘까지인 재료 <Chip size="sm" tone="danger" variant="solid">
+                  D-day
+                </Chip>
+              </SwitchText>
+              <span aria-hidden="true" className="track" />
+            </Switch>
+          </SwitchRow>
+          <SwitchRow>
+            <Switch
+              type="button"
+              role="switch"
+              aria-checked={view.notifyD3}
+              $on={view.notifyD3}
+              onClick={() => toggleKind("notifyD3")}
+            >
+              <SwitchText>
+                3일 남은 재료 <Chip size="sm" tone="danger" variant="status">
+                  D-3
+                </Chip>
+              </SwitchText>
+              <span aria-hidden="true" className="track" />
+            </Switch>
+          </SwitchRow>
           <Row>
-            <RowText>
-              <RowLabel htmlFor={`${id}-time`}>보낼 시각</RowLabel>
-            </RowText>
+            <RowLabel htmlFor={`${id}-time`}>보낼 시각</RowLabel>
             <SelectBox>
               <select
                 id={`${id}-time`}
-                value={form.notifyTime}
-                onChange={(event) => change({ notifyTime: event.target.value })}
+                value={view.notifyTime}
+                onChange={(event) => save({ notifyTime: event.target.value }, "settings")}
               >
                 {/* 다른 화면이나 이전 설정에서 고른 시각이 목록에 없어도 그대로 보여 준다. */}
-                {!notifyTimes.includes(form.notifyTime) && <option value={form.notifyTime}>{form.notifyTime}</option>}
+                {!notifyTimes.includes(view.notifyTime) && <option value={view.notifyTime}>{view.notifyTime}</option>}
                 {notifyTimes.map((time) => (
                   <option key={time} value={time}>
                     {time}
@@ -275,143 +311,79 @@ function SettingsForm({ saved, onSaved }: SettingsFormProps) {
               <ChevronDown size={16} aria-hidden="true" />
             </SelectBox>
           </Row>
-
-          <Divider aria-hidden="true" />
-
-          <KindsTitle id={`${id}-kinds-title`}>알릴 재료</KindsTitle>
-          <div
-            role="group"
-            aria-labelledby={`${id}-kinds-title`}
-            aria-describedby={timingError ? `${id}-timing-hint` : undefined}
-          >
-            <Row>
-              <RowText>
-                <SwitchLabel htmlFor={`${id}-dday`}>
-                  오늘까지인 재료 <Chip size="sm" tone="danger" variant="solid">
-                    D-day
-                  </Chip>
-                </SwitchLabel>
-              </RowText>
-              <Switch id={`${id}-dday`} checked={form.notifyDday} onChange={(notifyDday) => change({ notifyDday })} />
-            </Row>
-            <Row>
-              <RowText>
-                <SwitchLabel htmlFor={`${id}-d3`}>
-                  3일 남은 재료 <Chip size="sm" tone="danger" variant="status">
-                    D-3
-                  </Chip>
-                </SwitchLabel>
-              </RowText>
-              <Switch id={`${id}-d3`} checked={form.notifyD3} onChange={(notifyD3) => change({ notifyD3 })} />
-            </Row>
-          </div>
-
-          {/* 메일 내용은 서버가 보낼 때 정하므로 받는 사람·시각·담을 재료 종류만 보여 준다. */}
-          <Preview>
-            <PreviewTitle>
-              <Mail size={14} aria-hidden="true" />
-              메일 미리보기
-            </PreviewTitle>
-            {form.notifyDday || form.notifyD3 ? (
-              <>
-                <PreviewChips>
-                  {form.notifyDday && (
-                    <PreviewChip>
-                      <Dot aria-hidden="true" $tone="dday" />
-                      오늘까지인 재료
-                    </PreviewChip>
-                  )}
-                  {form.notifyD3 && (
-                    <PreviewChip>
-                      <Dot aria-hidden="true" $tone="d3" />
-                      3일 남은 재료
-                    </PreviewChip>
-                  )}
-                </PreviewChips>
-              </>
-            ) : (
-              <PreviewEmpty id={`${id}-timing-hint`}>
-                <CircleAlert size={16} aria-hidden="true" />
-                알릴 재료를 하나 이상 골라 주세요.
-              </PreviewEmpty>
-            )}
-          </Preview>
         </Fieldset>
-      </SettingsPanel>
+      </List>
+      {feedback("settings")}
 
-      <Footer>
-        {(saved.lastSentDate || saved.lastFailedAt) && (
-          <SendStatus>
-            {saved.lastSentDate && <LastSent>마지막으로 보낸 날 {formatDate(saved.lastSentDate)}</LastSent>}
-            {saved.lastFailedAt && (
-              <LastFailed>
-                <CircleAlert size={16} aria-hidden="true" />
-                <span>
-                  <strong>{formatDateTime(saved.lastFailedAt)}에 알림 메일을 보내지 못했어요.</strong>
-                  보내지 못하면 그날 안에 몇 번 더 보내 봐요. 계속 오지 않으면 받을 이메일을 확인하고 테스트 메일을 보내 보세요.
-                </span>
-              </LastFailed>
-            )}
-          </SendStatus>
-        )}
-        <Actions>
+      <List>
+        <EmailForm onSubmit={handleEmailSubmit} noValidate>
+          <RowLabel htmlFor={`${id}-email`}>받을 이메일</RowLabel>
+          <EmailLine>
+            <EmailInput
+              id={`${id}-email`}
+              type="email"
+              inputMode="email"
+              autoComplete="email"
+              maxLength={255}
+              placeholder="예: bium@example.com"
+              value={emailDraft}
+              aria-invalid={hasEmailError}
+              aria-describedby={hasEmailError ? `${id}-email-hint` : undefined}
+              readOnly={isSavingEmail}
+              onChange={(event) => {
+                setEmailDraft(event.target.value);
+                if (message?.at === "mail") setMessage(null);
+              }}
+            />
+            <PrimaryButton type="submit" aria-disabled={!isEmailDirty || isSavingEmail}>
+              {isSavingEmail ? "저장하는 중" : "저장"}
+            </PrimaryButton>
+          </EmailLine>
+          {hasEmailError && (
+            <Hint id={`${id}-email-hint`}>
+              <CircleAlert size={16} aria-hidden="true" />
+              {emailError}
+            </Hint>
+          )}
+        </EmailForm>
+        <Row>
+          <RowText>
+            <RowTitle>테스트 메일</RowTitle>
+            {testHint && <TestHint id={`${id}-test-hint`}>{testHint}</TestHint>}
+          </RowText>
           <SecondaryButton
             type="button"
-            aria-disabled={isTesting || isDirty || !saved.email}
+            aria-disabled={test !== "idle" || !canTest}
             aria-describedby={testHint ? `${id}-test-hint` : undefined}
+            aria-live="polite"
+            $sent={test === "sent"}
             onClick={handleTest}
           >
-            {isTesting ? "보내는 중" : "테스트 메일 보내기"}
+            {test === "sending" ? "보내는 중" : test === "sent" ? "발송됨 ✓" : "보내기"}
           </SecondaryButton>
-          <PrimaryButton type="submit" aria-disabled={isSaving || !isDirty} disabled={!isDirty && !isSaving}>
-            {isSaving ? "저장하는 중" : "저장"}
-          </PrimaryButton>
-        </Actions>
-      </Footer>
+        </Row>
+      </List>
+      {feedback("mail")}
 
-      {(testHint || message) && (
-        <Notes>
-          {testHint && <TestHint id={`${id}-test-hint`}>{testHint}</TestHint>}
-          {message && (
-            <Feedback role={message.error ? "alert" : "status"} $error={message.error}>
-              {message.error ? <CircleAlert size={16} aria-hidden="true" /> : <CircleCheck size={16} aria-hidden="true" />}
-              {message.text}
-            </Feedback>
+      {(saved.lastSentDate || saved.lastFailedAt) && (
+        <SendStatus>
+          {saved.lastSentDate && <LastSent>마지막으로 보낸 날 {formatDate(saved.lastSentDate)}</LastSent>}
+          {saved.lastFailedAt && (
+            <LastFailed>
+              <CircleAlert size={16} aria-hidden="true" />
+              <span>
+                <strong>{formatDateTime(saved.lastFailedAt)}에 알림 메일을 보내지 못했어요.</strong>
+                보내지 못하면 그날 안에 몇 번 더 보내 봐요. 계속 오지 않으면 받을 이메일을 확인하고 테스트 메일을 보내 보세요.
+              </span>
+            </LastFailed>
           )}
-        </Notes>
+        </SendStatus>
       )}
-    </Form>
+    </>
   );
 }
 
-type SwitchProps = {
-  id: string;
-  checked: boolean;
-  onChange: (checked: boolean) => void;
-  disabled?: boolean;
-  describedBy?: string;
-  large?: boolean;
-};
-
-// 투명한 진짜 체크박스를 트랙 위에 덮어, 라벨 연결·키보드·포커스·fieldset 비활성을 브라우저 기본 동작 그대로 쓴다.
-function Switch({ id, checked, onChange, disabled, describedBy, large = false }: SwitchProps) {
-  return (
-    <SwitchBox $large={large}>
-      <input
-        id={id}
-        type="checkbox"
-        role="switch"
-        checked={checked}
-        disabled={disabled}
-        aria-describedby={describedBy}
-        onChange={(event) => onChange(event.target.checked)}
-      />
-      <span aria-hidden="true" />
-    </SwitchBox>
-  );
-}
-
-// 패널 안 행의 좌우 여백. 좁은 화면에서는 조금 줄인다.
+// 패널 안 줄의 좌우 여백. 좁은 화면에서는 조금 줄인다.
 const rowInset = `
   padding-inline: 24px;
 
@@ -495,131 +467,58 @@ const StatusPanel = styled(Panel)`
   }
 `;
 
-const Form = styled.form`
-  display: flex;
-  flex-direction: column;
-  gap: 16px;
+// 설정을 한 줄에 하나씩 늘어놓은 패널. 줄 사이에 선을 긋는다.
+const List = styled.div`
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  background: var(--surface);
+  overflow: hidden;
+
+  > :first-child {
+    border-top: 0;
+  }
 `;
 
-const MasterRow = styled.div`
+const Row = styled.div`
   ${rowInset}
-  padding-block: 20px;
+  min-height: 60px;
+  padding-block: 8px;
+  border-top: 1px solid var(--border-soft);
   display: flex;
   align-items: center;
+  justify-content: space-between;
   gap: 16px;
 `;
 
-const IconCircle = styled.span`
-  width: 44px;
-  height: 44px;
-  flex: none;
-  border-radius: 9999px;
-  background: var(--surface-soft);
-  color: var(--text);
-  display: grid;
-  place-items: center;
+const SwitchRow = styled(Row)`
+  padding-block: 8px;
+
+  button {
+    font-size: 16px;
+  }
+`;
+
+const SwitchText = styled.span`
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
 `;
 
 const RowText = styled.div`
-  flex: 1 1 160px;
   min-width: 0;
   display: flex;
   flex-direction: column;
-  gap: 4px;
+  gap: 2px;
 `;
 
-const RowLabel = styled.label`
-  width: fit-content;
-  display: flex;
-  align-items: center;
-  gap: 8px;
+const RowTitle = styled.span`
   font-size: 16px;
   font-weight: 600;
 `;
 
-// 스위치와 연결된 제목은 눌러도 켜고 끌 수 있어 손가락 커서를 보여 준다.
-const SwitchLabel = styled(RowLabel)`
-  cursor: pointer;
-
-  fieldset:disabled & {
-    cursor: not-allowed;
-  }
-`;
-
-const MasterLabel = styled(SwitchLabel)`
-  font-size: 17px;
-  letter-spacing: -0.2px;
-`;
-
-const MasterSub = styled.span`
-  font-size: 14px;
-  color: var(--text-muted);
-  overflow-wrap: anywhere;
-`;
-
-
-const SettingsPanel = styled(Panel)`
-  padding-bottom: 8px;
-`;
-
-const PanelTitle = styled.h2`
-  ${rowInset}
-  padding-block: 24px 8px;
-  font-size: 18px;
-  font-weight: 700;
-  letter-spacing: -0.3px;
-`;
-
-const KindsTitle = styled(PanelTitle)`
-  padding-top: 16px;
-`;
-
-const EmailField = styled.div`
-  ${rowInset}
-  padding-block: 14px;
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-`;
-
-const EmailInput = styled.input`
-  /* 입력칸 기본 너비가 패널보다 넓어 좁은 화면에서 패널 밖으로 나가지 않게 칸 너비에 맞춘다. */
-  width: 100%;
-  min-width: 0;
-  height: 48px;
-  border: 0;
-  border-radius: 12px;
-  background: var(--surface-soft);
-  color: var(--text);
-  padding: 0 16px;
+const RowLabel = styled.label`
   font-size: 16px;
-
-  &::placeholder {
-    color: var(--text-subtle);
-  }
-
-  &[aria-invalid="true"] {
-    box-shadow: inset 0 0 0 1px var(--danger);
-  }
-
-  &:disabled {
-    cursor: not-allowed;
-    opacity: 0.6;
-  }
-`;
-
-const Hint = styled.p`
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  font-size: 14px;
-  font-weight: 500;
-  color: var(--text-muted);
-
-  svg {
-    flex: none;
-    color: var(--danger);
-  }
+  font-weight: 600;
 `;
 
 const Fieldset = styled.fieldset`
@@ -641,15 +540,6 @@ const SrLegend = styled.legend`
   overflow: hidden;
   clip: rect(0 0 0 0);
   white-space: nowrap;
-`;
-
-const Row = styled.div`
-  ${rowInset}
-  padding-block: 14px;
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 16px;
 `;
 
 const SelectBox = styled.div`
@@ -684,154 +574,60 @@ const SelectBox = styled.div`
   }
 `;
 
-const Divider = styled.div`
-  height: 1px;
-  margin: 8px 24px;
-  background: var(--border);
-
-  @media (max-width: 760px) {
-    margin-inline: 20px;
-  }
-`;
-
-const SwitchBox = styled.span<{ $large: boolean }>`
-  flex: none;
-  position: relative;
-  width: ${(props) => (props.$large ? "52px" : "48px")};
-  height: ${(props) => (props.$large ? "32px" : "28px")};
-
-  input {
-    position: absolute;
-    inset: 0;
-    width: 100%;
-    height: 100%;
-    margin: 0;
-    opacity: 0;
-    cursor: pointer;
-  }
-
-  input:disabled {
-    cursor: not-allowed;
-  }
-
-  > span {
-    display: block;
-    width: 100%;
-    height: 100%;
-    border-radius: 9999px;
-    padding: 3px;
-    background: var(--text-subtle);
-    transition: background 0.2s ease;
-  }
-
-  > span::after {
-    content: "";
-    display: block;
-    width: ${(props) => (props.$large ? "26px" : "22px")};
-    height: ${(props) => (props.$large ? "26px" : "22px")};
-    border-radius: 9999px;
-    background: var(--surface);
-    transition: transform 0.2s ease;
-  }
-
-  input:checked + span {
-    background: var(--primary);
-  }
-
-  input:checked + span::after {
-    transform: translateX(20px);
-  }
-
-  input:focus-visible + span {
-    outline: 2px solid var(--text);
-    outline-offset: 2px;
-  }
-
-  @media (prefers-reduced-motion: reduce) {
-    > span,
-    > span::after {
-      transition: none;
-    }
-  }
-`;
-
-const Preview = styled.div`
-  margin: 8px 24px 16px;
-  padding: 16px;
-  border-radius: 12px;
-  background: var(--surface-soft);
+const EmailForm = styled.form`
+  ${rowInset}
+  padding-block: 16px;
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: 10px;
+`;
 
-  @media (max-width: 760px) {
-    margin-inline: 20px;
+const EmailLine = styled.div`
+  display: flex;
+  gap: 8px;
+`;
+
+const EmailInput = styled.input`
+  /* 입력칸 기본 너비가 패널보다 넓어 좁은 화면에서 패널 밖으로 나가지 않게 칸 너비에 맞춘다. */
+  flex: 1;
+  min-width: 0;
+  height: 44px;
+  border: 0;
+  border-radius: 12px;
+  background: var(--surface-soft);
+  color: var(--text);
+  padding: 0 16px;
+  font-size: 16px;
+
+  &::placeholder {
+    color: var(--text-subtle);
+  }
+
+  &[aria-invalid="true"] {
+    box-shadow: inset 0 0 0 1px var(--danger);
   }
 `;
 
-const PreviewTitle = styled.span`
+const Hint = styled.p`
   display: flex;
-  align-items: center;
-  gap: 6px;
-  font-size: 13px;
-  font-weight: 600;
-  color: var(--text-muted);
-`;
-
-
-const PreviewChips = styled.div`
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
-  padding-top: 4px;
-`;
-
-const PreviewChip = styled.span`
-  height: 28px;
-  padding: 0 10px;
-  border-radius: 9999px;
-  background: var(--surface);
-  display: inline-flex;
   align-items: center;
   gap: 6px;
   font-size: 14px;
-  font-weight: 600;
-`;
-
-const Dot = styled.span<{ $tone: "dday" | "d3" }>`
-  width: 6px;
-  height: 6px;
-  border-radius: 9999px;
-  background: ${(props) => (props.$tone === "dday" ? "var(--danger)" : "var(--warning)")};
-`;
-
-const PreviewEmpty = styled.span`
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  font-size: 15px;
   font-weight: 500;
   color: var(--text-muted);
 
   svg {
     flex: none;
-    color: var(--warning);
+    color: var(--danger);
   }
 `;
 
-const Footer = styled.div`
-  padding-top: 8px;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  flex-wrap: wrap;
-  gap: 12px;
+const TestHint = styled.p`
+  font-size: 13px;
+  color: var(--text-muted);
 `;
 
-// 보낸 날과 보내지 못한 때를 버튼 옆에 모아, 좁으면 버튼 위로 내려가게 한다.
 const SendStatus = styled.div`
-  flex: 1 1 260px;
-  min-width: 0;
   display: flex;
   flex-direction: column;
   gap: 8px;
@@ -866,23 +662,9 @@ const LastFailed = styled.p`
   }
 `;
 
-const Actions = styled.div`
-  margin-left: auto;
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-
-  @media (max-width: 760px) {
-    width: 100%;
-
-    button {
-      flex: 1;
-    }
-  }
-`;
-
 const buttonBase = `
   height: 44px;
+  flex: none;
   border: 0;
   border-radius: 9999px;
   padding: 0 20px;
@@ -901,7 +683,6 @@ const PrimaryButton = styled.button`
   background: var(--primary);
   color: var(--on-primary);
 
-  &:disabled,
   &[aria-disabled="true"] {
     background: var(--surface-soft);
     color: var(--text-subtle);
@@ -909,36 +690,21 @@ const PrimaryButton = styled.button`
   }
 `;
 
-const SecondaryButton = styled.button`
+const SecondaryButton = styled.button<{ $sent?: boolean }>`
   ${buttonBase}
+  /* "보내기"와 "발송됨 ✓"이 바뀌어도 버튼 너비가 흔들리지 않게 한다. */
+  min-width: 96px;
   background: var(--surface-soft);
-  color: var(--text);
+  color: ${(props) => (props.$sent ? "var(--success)" : "var(--text)")};
 
   &[aria-disabled="true"] {
-    color: var(--text-subtle);
+    color: ${(props) => (props.$sent ? "var(--success)" : "var(--text-subtle)")};
     cursor: not-allowed;
   }
 `;
 
-const Notes = styled.div`
-  display: flex;
-  flex-direction: column;
-  align-items: flex-end;
-  gap: 6px;
-  text-align: right;
-
-  @media (max-width: 760px) {
-    align-items: flex-start;
-    text-align: left;
-  }
-`;
-
-const TestHint = styled.p`
-  font-size: 13px;
-  color: var(--text-muted);
-`;
-
 const Feedback = styled.p<{ $error: boolean }>`
+  margin-top: -4px;
   display: flex;
   align-items: flex-start;
   gap: 6px;
