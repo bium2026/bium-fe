@@ -65,7 +65,8 @@ function getAddedText(createdAt: string) {
 
 type ShoppingSectionProps = {
   items: ShoppingListItem[];
-  emptyText: string;
+  // 비면 보여 줄 한 줄. 없으면 아무것도 그리지 않는다.
+  emptyText?: string;
   pendingIds: number[];
   itemErrors: Record<number, string>;
   // 체크하면 재료가 다른 묶음으로 옮겨 새로 그려지므로, 화면이 옮긴 재료의 체크 상자를 찾아 포커스를 돌려놓을 때 쓴다.
@@ -98,7 +99,7 @@ function ShoppingSection({
     requestAnimationFrame(() => document.getElementById(`${listId}-${itemId}-edit`)?.focus());
   };
 
-  if (items.length === 0) return <Empty $muted={muted}>{emptyText}</Empty>;
+  if (items.length === 0) return emptyText ? <Empty $muted={muted}>{emptyText}</Empty> : null;
 
   return (
     <List $muted={muted}>
@@ -153,7 +154,7 @@ function ShoppingSection({
               </ItemName>
 
               {(hasRecipe || addedText) && (
-                <Meta $muted={muted}>
+                <Meta>
                   {hasRecipe && (
                     <RecipeLink to={`/recipes/${item.recipeId}`}>
                       <ChefHat size={13} aria-hidden="true" />
@@ -318,7 +319,7 @@ const Empty = styled.p<{ $muted: boolean }>`
   padding: ${(props) => (props.$muted ? "12px 24px 16px" : "20px 24px")};
   font-size: ${(props) => (props.$muted ? "14px" : "15px")};
   line-height: 1.55;
-  color: ${(props) => (props.$muted ? "var(--text-subtle)" : "var(--text-muted)")};
+  color: var(--text-muted);
   word-break: keep-all;
 
   @media (max-width: 760px) {
@@ -352,14 +353,15 @@ const Item = styled.li<{ $muted: boolean }>`
   }
 `;
 
+// 입력칸 왼쪽을 위 담기 입력칸과 체크 원의 왼쪽 끝(패널 안쪽 여백 24, 좁은 화면 16)에 맞춘다.
 const EditItem = styled.li`
   min-height: 64px;
-  padding: 8px 16px;
+  padding: 8px 16px 8px 24px;
   display: grid;
   align-items: center;
 
   @media (max-width: 760px) {
-    padding-inline: 8px;
+    padding: 8px 8px 8px 16px;
   }
 `;
 
@@ -425,7 +427,7 @@ const ItemName = styled.label<{ $checked: boolean; $animate: boolean }>`
   font-size: 16px;
   font-weight: ${(props) => (props.$checked ? 400 : 600)};
   line-height: 1.4;
-  color: ${(props) => (props.$checked ? "var(--text-subtle)" : "var(--text)")};
+  color: ${(props) => (props.$checked ? "var(--text-muted)" : "var(--text)")};
   overflow-wrap: anywhere;
   cursor: pointer;
 
@@ -444,7 +446,7 @@ const ItemName = styled.label<{ $checked: boolean; $animate: boolean }>`
   }
 `;
 
-const Meta = styled.p<{ $muted: boolean }>`
+const Meta = styled.p`
   max-width: 100%;
   display: flex;
   flex-wrap: wrap;
@@ -452,10 +454,10 @@ const Meta = styled.p<{ $muted: boolean }>`
   gap: 0 4px;
   font-size: 13px;
   line-height: 1.5;
-  color: var(--text-subtle);
+  color: var(--text-muted);
 
   a {
-    color: ${(props) => (props.$muted ? "var(--text-subtle)" : "var(--text-muted)")};
+    color: var(--text-muted);
   }
 `;
 
@@ -526,7 +528,7 @@ const PriceSub = styled.span`
   align-items: center;
   gap: 4px;
   font-size: 13px;
-  color: var(--text-subtle);
+  color: var(--text-muted);
 `;
 
 // 오르면 빨강, 내리면 초록 화살표로 보여 준다. 숫자 글자는 읽히도록 회색 그대로 둔다.
