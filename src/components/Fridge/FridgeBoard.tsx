@@ -216,6 +216,7 @@ const goldClay = `
 
 // 하위 요소는 구역 색에서 만든 값만 보고 칠한다.
 // --zone-cavity는 몸체 안쪽, --zone-tone은 문 안쪽 판(조금 더 밝게), --zone-shade는 안쪽 벽 그늘, --zone-frame은 찬 바람 장식(ZoneAmbience) 색이다.
+// --zone-drop은 끌고 있는 재료가 놓일 칸의 바탕이다. 글자색을 조금 섞어 구역 색은 그대로 두고 라이트에서는 짙게, 다크에서는 밝게 띄운다.
 // --shelf-height는 선반 높이다. 화면 높이에서 헤더·구역 제목·도구 막대·냉장고 벽과 다리만큼 뺀 만큼 키워 냉장고가 화면을 채우고,
 // 낮은 화면(1366×768)에서도 냉장고가 화면 안에 들어오도록 최소 높이를 둔다. 문칸 한 칸의 높이(--slot-row)도 이 값에 맞춰 늘어난다.
 // 손잡이가 문 밖으로 튀어나오므로 양옆을 조금 비우고, 아래는 다리와 바닥 그림자 자리를 둔다.
@@ -224,6 +225,7 @@ const Shell = styled.section<{ $tone: string }>`
   --zone-frame: color-mix(in srgb, ${(props) => props.$tone} var(--fridge-frame-mix), var(--text));
   --zone-cavity: ${(props) => props.$tone};
   --zone-shade: color-mix(in srgb, ${(props) => props.$tone} 40%, var(--fridge-ink));
+  --zone-drop: color-mix(in srgb, ${(props) => props.$tone} 86%, var(--text));
   --shelf-height: clamp(342px, calc(100dvh - 500px), 760px);
   --slot-row: max(56px, calc((var(--shelf-height) - 56px) / 5));
   --slot-gap: 10px;
@@ -468,12 +470,12 @@ const DoorSlots = styled.ul`
 `;
 
 // 빈 칸은 테두리 없이 받침만 보여 문칸이 어수선하지 않게 한다.
-// 끌고 있는 재료가 이 문칸에 놓일 때는 라임색으로 칠해 놓일 자리를 보여 준다.
+// 끌고 있는 재료가 이 문칸에 놓일 때는 점선을 두르고 구역 색을 한 단계 짙게(다크는 밝게) 칠해 놓일 자리를 보여 준다.
 const EmptySlot = styled.div<{ $highlighted: boolean }>`
   height: 100%;
   border: 2px dashed ${(props) => (props.$highlighted ? "var(--text)" : "transparent")};
   border-radius: 14px;
-  background: ${(props) => (props.$highlighted ? "var(--block-lime)" : "transparent")};
+  background: ${(props) => (props.$highlighted ? "var(--zone-drop)" : "transparent")};
 
   @media (max-width: 760px) {
     border-radius: 10px;
@@ -568,13 +570,13 @@ const Cavity = styled.div`
 `;
 
 // 구역 배경 장식(ZoneAmbience) 위에 선반이 오도록 쌓는 순서를 올린다.
+// 끌고 있는 재료가 선반에 놓일 때는 문칸 빈 칸(EmptySlot)과 같은 방식으로 강조한다.
 const ShelfArea = styled.div<{ $highlighted: boolean }>`
   position: relative;
   z-index: 1;
   border-radius: 24px;
   outline: ${(props) => (props.$highlighted ? "2px dashed var(--text)" : "none")};
-  background: ${(props) =>
-    props.$highlighted ? "color-mix(in srgb, var(--block-lime) 70%, transparent)" : "transparent"};
+  background: ${(props) => (props.$highlighted ? "var(--zone-drop)" : "transparent")};
   padding: 12px 12px 0;
 
   @media (max-width: 760px) {

@@ -1242,10 +1242,19 @@ const BoardLayout = styled.div<{ $panelOpen: boolean }>`
 `;
 
 // 끌고 있는 카드가 선반 카드와 같은 크기로 보이게 선반 한 줄 높이(FridgeBoard의 ShelfList --row)와 맞춘다.
+// 손에 들린 것처럼 살짝 기울이고 그림자를 키운다. 모서리는 선반 카드(IngredientItem)와 같게 둬 그림자가 카드 모양을 따른다.
+// 움직임 줄이기를 켠 사용자에게는 기울이지 않는다.
 const OverlayCard = styled.div`
   width: 112px;
   height: 112px;
+  border-radius: 16px;
+  box-shadow: var(--shadow-md);
+  transform: rotate(3deg);
   cursor: grabbing;
+
+  @media (prefers-reduced-motion: reduce) {
+    transform: none;
+  }
 
   @media (max-width: 760px) {
     width: 72px;
