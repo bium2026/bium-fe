@@ -12,7 +12,7 @@
 import { useEffect, useId, useState } from "react";
 import { keyframes } from "@emotion/react";
 import styled from "@emotion/styled";
-import { Check, ChevronLeft, ChevronRight, Flame, ListPlus } from "lucide-react";
+import { Check, ChevronLeft, ChevronRight, Flame, ListPlus, ShoppingCart } from "lucide-react";
 import { ApiError, NETWORK_ERROR } from "../../api/client";
 import { getPurchaseSchedule } from "../../api/purchaseSchedule";
 import type { PurchaseScheduleItem } from "../../api/purchaseSchedule";
@@ -315,7 +315,10 @@ function PurchaseCalendar({ fridgeId, toBuyNames, onAddToList }: PurchaseCalenda
                   {day}
                 </DayNumber>
                 {count > 0 && (
-                  <CountBadge aria-hidden="true">{count > MAX_BADGE_COUNT ? `${MAX_BADGE_COUNT}+` : count}</CountBadge>
+                  <CountBadge aria-hidden="true">
+                    <ShoppingCart />
+                    {count > MAX_BADGE_COUNT ? `${MAX_BADGE_COUNT}+` : count}
+                  </CountBadge>
                 )}
                 {isFever && (
                   <FeverMark aria-hidden="true">
@@ -547,7 +550,8 @@ const DayNumber = styled.span<{ $isToday: boolean; $isPast: boolean }>`
   font-variant-numeric: tabular-nums;
 `;
 
-// 앱 알림 배지처럼 작은 색 원에 개수를 적는다. 칸 바탕색 테두리로 둘러 떠 보이게 한다.
+// 앱 알림 배지처럼 작은 색 알약에 장바구니 아이콘과 개수를 적는다. 날짜 숫자와 헷갈리지 않게 아이콘을 붙인다.
+// 칸 바탕색 테두리로 둘러 떠 보이게 한다.
 const CountBadge = styled.span`
   margin-top: 3px;
   min-width: 18px;
@@ -556,14 +560,31 @@ const CountBadge = styled.span`
   border-radius: 9999px;
   background: var(--badge);
   color: var(--on-badge);
-  padding: 0 4px;
-  display: grid;
-  place-items: center;
+  padding: 0 5px;
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
   font-size: 11px;
   font-weight: 700;
   font-variant-numeric: tabular-nums;
   line-height: 1;
   white-space: nowrap;
+
+  svg {
+    width: 11px;
+    height: 11px;
+    flex-shrink: 0;
+  }
+
+  @media (max-width: 760px) {
+    padding: 0 4px;
+    gap: 1px;
+
+    svg {
+      width: 9px;
+      height: 9px;
+    }
+  }
 `;
 
 // 개수 배지가 숫자 아래 가운데에 오므로, 불꽃은 겹치지 않게 칸 오른쪽 위 모서리에 둔다.
