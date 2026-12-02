@@ -1,5 +1,5 @@
 /*
- * 다른 사람을 내 냉장고에 부르는 초대 코드 영역이다.
+ * 다른 사람을 내 냉장고에 부르는 초대 코드 영역이다. 멤버 카드 맨 위 줄에 들어간다.
  * 냉장고 주인만 코드를 만들 수 있고, 새 코드를 만들면 이전 코드는 더 이상 쓸 수 없다.
  * 화면을 연 채로 만료 시각이 지나면 코드를 숨기고 새로 만들게 안내한다.
  * 코드 대신 초대 링크(/join/코드)를 복사해 보내면 받은 사람이 열어서 바로 참여할 수 있다.
@@ -9,15 +9,7 @@ import styled from "@emotion/styled";
 import { Check, Copy, Link2, RefreshCw } from "lucide-react";
 import type { InviteCode } from "../../api/fridgeShare";
 import { formatExpiresAt, formatInviteCode, getShareErrorMessage, isExpired } from "./shareFormat";
-import {
-  Feedback,
-  OutlineButton,
-  PanelBody,
-  PanelTitle,
-  PrimaryButton,
-  ScreenReaderText,
-  SidePanel,
-} from "./shareStyles";
+import { Feedback, OutlineButton, PrimaryButton, ScreenReaderText, SmallButton } from "./shareStyles";
 import { playSound } from "../../sound/soundEffects";
 
 const COPIED_FEEDBACK_MS = 2000;
@@ -104,56 +96,60 @@ function InvitePanel({ invite, isRevoked, canInvite, onCreate }: InvitePanelProp
 
   if (!canInvite) {
     return (
-      <SidePanel aria-labelledby="share-invite-title">
-        <PanelTitle id="share-invite-title">초대하기</PanelTitle>
-        <PanelBody>
-          <Hint>초대 코드는 냉장고 주인만 만들 수 있어요.</Hint>
-        </PanelBody>
-      </SidePanel>
+      <Area aria-labelledby="share-invite-title">
+        <AreaTitle id="share-invite-title">초대하기</AreaTitle>
+        <Hint>초대 코드는 냉장고 주인만 만들 수 있어요.</Hint>
+      </Area>
     );
   }
 
   return (
-    <SidePanel aria-labelledby="share-invite-title" aria-busy={isCreating}>
-      <PanelTitle id="share-invite-title">초대하기</PanelTitle>
-      <PanelBody>
-        {activeInvite ? (
-          <>
-            <CodeBox>
+    <Area aria-labelledby="share-invite-title" aria-busy={isCreating}>
+      <AreaTitle id="share-invite-title">초대하기</AreaTitle>
+      {activeInvite ? (
+        <CodeRow>
+          <CodeBox>
+            <CodeText>
               <Code aria-hidden="true">{formatInviteCode(activeInvite.code)}</Code>
               {/* 화면 읽기 프로그램이 코드를 한 글자씩 읽도록 띄어 쓴 값을 따로 둔다. */}
               <ScreenReaderText>초대 코드 {activeInvite.code.split("").join(" ")}</ScreenReaderText>
               <Expires>{formatExpiresAt(activeInvite.expiresAt)}</Expires>
-            </CodeBox>
-            <CopyButtons>
-              <PrimaryButton
-                ref={copyButtonRef}
-                type="button"
-                onClick={() => handleCopy("code")}
-                aria-disabled={isCreating || undefined}
-              >
-                {isCopied("code") ? <Check size={16} aria-hidden="true" /> : <Copy size={16} aria-hidden="true" />}
-                {isCopied("code") ? "복사했어요" : "코드 복사"}
-              </PrimaryButton>
-              <OutlineButton type="button" onClick={() => handleCopy("link")} aria-disabled={isCreating || undefined}>
-                {isCopied("link") ? <Check size={16} aria-hidden="true" /> : <Link2 size={16} aria-hidden="true" />}
-                {isCopied("link") ? "복사했어요" : "링크 복사"}
-              </OutlineButton>
-            </CopyButtons>
-            <OutlineButton type="button" onClick={handleCreate} aria-disabled={isCreating || undefined}>
-              <RefreshCw size={16} aria-hidden="true" />
-              {isCreating ? "만드는 중..." : "새 코드 만들기"}
-            </OutlineButton>
-          </>
-        ) : (
-          <>
-            {isRevoked && <Notice role="status">멤버를 내보내서 이전 초대 코드는 더 이상 쓸 수 없어요.</Notice>}
-            {isInviteExpired && <Notice role="status">초대 코드가 만료돼서 더 이상 쓸 수 없어요.</Notice>}
-            <PrimaryButton type="button" onClick={handleCreate} aria-disabled={isCreating || undefined}>
-              {isCreating ? "만드는 중..." : isRevoked || isInviteExpired ? "새 코드 만들기" : "초대 코드 만들기"}
+            </CodeText>
+            <RenewButton type="button" onClick={handleCreate} aria-disabled={isCreating || undefined}>
+              <RefreshCw size={14} aria-hidden="true" />
+              {isCreating ? "만드는 중..." : "새 코드"}
+            </RenewButton>
+          </CodeBox>
+          <CopyButtons>
+            <PrimaryButton
+              ref={copyButtonRef}
+              type="button"
+              onClick={() => handleCopy("code")}
+              aria-disabled={isCreating || undefined}
+            >
+              {isCopied("code") ? <Check size={16} aria-hidden="true" /> : <Copy size={16} aria-hidden="true" />}
+              {isCopied("code") ? "복사했어요" : "코드 복사"}
             </PrimaryButton>
-          </>
-        )}
+            <OutlineButton type="button" onClick={() => handleCopy("link")} aria-disabled={isCreating || undefined}>
+              {isCopied("link") ? <Check size={16} aria-hidden="true" /> : <Link2 size={16} aria-hidden="true" />}
+              {isCopied("link") ? "복사했어요" : "링크 복사"}
+            </OutlineButton>
+          </CopyButtons>
+        </CodeRow>
+      ) : (
+        <EmptyRow>
+          <Hint role={isRevoked || isInviteExpired ? "status" : undefined}>
+            {isRevoked
+              ? "멤버를 내보내서 이전 초대 코드는 더 이상 쓸 수 없어요."
+              : isInviteExpired
+                ? "초대 코드가 만료돼서 더 이상 쓸 수 없어요."
+                : "코드를 만들어 보내면 함께 쓸 수 있어요."}
+          </Hint>
+          <PrimaryButton type="button" onClick={handleCreate} aria-disabled={isCreating || undefined}>
+            {isCreating ? "만드는 중..." : isRevoked || isInviteExpired ? "새 코드 만들기" : "초대 코드 만들기"}
+          </PrimaryButton>
+        </EmptyRow>
+      )}
 
         {copyState.status === "failed" && copyState.target === "code" && (
           <Feedback $error role="alert">
@@ -175,8 +171,7 @@ function InvitePanel({ invite, isRevoked, canInvite, onCreate }: InvitePanelProp
             {errorMessage}
           </Feedback>
         )}
-      </PanelBody>
-    </SidePanel>
+    </Area>
   );
 }
 
@@ -190,32 +185,69 @@ const LinkText = styled.span`
   user-select: all;
 `;
 
+// 멤버 카드 제목 바로 아래 줄. 멤버 목록과는 카드 안 구분선으로 나눈다.
+const Area = styled.section`
+  border-top: 1px solid var(--border);
+  padding: 16px 20px 20px;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 12px;
+`;
+
+const AreaTitle = styled.h3`
+  color: var(--text-muted);
+  font-size: 14px;
+  line-height: 20px;
+  font-weight: 600;
+`;
+
+// 넓은 화면에서는 코드 상자 오른쪽에 복사 버튼을 두고, 좁으면 아래로 내린다.
+const CodeRow = styled.div`
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 12px;
+
+  @media (max-width: 760px) {
+    grid-template-columns: minmax(0, 1fr);
+  }
+`;
+
 const CodeBox = styled.div`
+  min-width: 0;
   border-radius: 12px;
   background: var(--surface-soft);
-  padding: 20px;
+  padding: 12px 12px 12px 16px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+`;
+
+const CodeText = styled.div`
+  min-width: 0;
   display: grid;
-  gap: 4px;
+  gap: 2px;
 `;
 
 const Code = styled.strong`
   font-variant-numeric: tabular-nums;
-  font-size: 32px;
-  line-height: 40px;
+  font-size: 24px;
+  line-height: 32px;
   font-weight: 700;
-  letter-spacing: 2px;
+  letter-spacing: 1.5px;
   user-select: all;
-
-  @media (max-width: 760px) {
-    font-size: 28px;
-    line-height: 36px;
-  }
 `;
 
 const Expires = styled.span`
+  color: var(--text-subtle);
+  font-size: 13px;
+  line-height: 18px;
+`;
+
+const RenewButton = styled(SmallButton)`
+  flex: none;
   color: var(--text-muted);
-  font-size: 14px;
-  line-height: 20px;
 `;
 
 const CopyButtons = styled.div`
@@ -224,19 +256,21 @@ const CopyButtons = styled.div`
   gap: 8px;
 
   button {
-    padding: 0 12px;
+    padding: 0 16px;
   }
 `;
 
-const Notice = styled.p`
-  color: var(--text-muted);
-  font-size: 14px;
-  line-height: 21px;
+const EmptyRow = styled.div`
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
 `;
 
 const Hint = styled.p`
+  min-width: 0;
   color: var(--text-muted);
   font-size: 14px;
   line-height: 21px;
 `;
-
