@@ -1,7 +1,7 @@
 /*
  * 피드에 보이는 공개 냉장고 카드다.
- * 흰 패널에 주인과 냉장고 이름, 구역별 재료 줄을 놓고,
- * 좋아요·저장 버튼, 코멘트 수, 구경하기를 둔다.
+ * 흰 패널에 주인과 냉장고 이름을 놓고, 좋아요·저장 버튼, 코멘트 수, 구경하기를 둔다.
+ * 냉장고 안의 재료는 카드에 보여 주지 않고 구경하기 화면에서 보여 준다.
  * 구경하기 링크가 카드 전체를 덮어 카드 어디를 눌러도 구경하기로 가고, 좋아요·저장 버튼만 그 위에 올려 따로 눌린다.
  */
 import { useId } from "react";
@@ -10,7 +10,6 @@ import { ChevronRight, MessageCircle } from "lucide-react";
 import { Link } from "react-router";
 import type { FeedFridge, FeedReaction } from "../../api/feed";
 import FeedReactions from "./FeedReactions";
-import FridgeShelves from "./FridgeShelves";
 import { getAvatarText } from "./feedFormat";
 import { Avatar, MineBadge, ScreenReaderText } from "./feedStyles";
 
@@ -40,8 +39,6 @@ function FeedCard({ fridge, onReactionChange, onSaveSettled }: FeedCardProps) {
         </OwnerText>
         {fridge.mine && <MineBadge>내 냉장고</MineBadge>}
       </Owner>
-
-      <FridgeShelves storages={fridge.storages} label={fridge.name} />
 
       <Footer>
         <Actions>

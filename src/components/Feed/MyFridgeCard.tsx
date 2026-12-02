@@ -1,11 +1,11 @@
 /*
  * 피드 옆의 내 냉장고 카드다. 지금 보고 있는 냉장고를 피드에 공개하거나 숨기고,
- * 공개 여부와 상관없이 그 냉장고의 재료 수, 좋아요 수, 3일 안에 먹어야 할 재료 수를 늘 보여 준다.
+ * 공개 여부와 상관없이 그 냉장고가 피드에서 받은 좋아요·코멘트 수와 재료 수를 늘 보여 준다.
  * 공개하면 다른 사용자가 재료와 주인 닉네임을 볼 수 있어서, 냉장고 주인만 공개 여부를 바꿀 수 있다.
  */
 import { useEffect, useId, useState } from "react";
 import styled from "@emotion/styled";
-import { ChevronRight } from "lucide-react";
+import { ChevronRight, Heart, MessageCircle } from "lucide-react";
 import { Link } from "react-router";
 import { ApiError } from "../../api/client";
 import { getFeedFridge, type FeedFridge } from "../../api/feed";
@@ -95,14 +95,6 @@ function MyFridgeCard({ onChange }: MyFridgeCardProps) {
   return (
     <Card aria-labelledby={titleId}>
       <Title id={titleId}>내 냉장고</Title>
-      <NameRow>
-        <strong>{fridge.name}</strong>
-        <StatusPill $public={fridge.isPublic}>
-          <span aria-hidden="true" />
-          {fridge.isPublic ? "공개 중" : "나만 보기"}
-        </StatusPill>
-      </NameRow>
-
       {/* 공개 여부가 바뀌면 미리보기를 다시 불러와 바뀐 모습을 보여 준다. */}
       <MyFridgePreview key={`${fridge.id}-${fridge.isPublic}`} fridge={fridge} onFridgeRetry={loadFridges} />
 
@@ -167,44 +159,67 @@ function MyFridgePreview({ fridge, onFridgeRetry }: { fridge: Fridge; onFridgeRe
     };
   }, [fridge.id, attempt]);
 
-  if (preview.status === "loading") return <Skeleton aria-hidden="true" $height={72} />;
+  const nameRow = (
+    <NameRow>
+      <NameText>
+        <strong>{fridge.name}</strong>
+        {preview.status === "success" && <span>재료 {preview.fridge.itemCount}개</span>}
+      </NameText>
+      <StatusPill $public={fridge.isPublic}>
+        <span aria-hidden="true" />
+        {fridge.isPublic ? "공개 중" : "나만 보기"}
+      </StatusPill>
+    </NameRow>
+  );
 
-  if (preview.status === "error") {
+  if (preview.status === "loading") {
     return (
-      <PreviewError role="alert">
-        <p>{preview.message}</p>
-        <SmallButton
-          type="button"
-          onClick={async () => {
-            setPreview({ status: "loading" });
-            // 냉장고에서 나가졌으면 같은 냉장고를 또 불러도 같은 오류라, 냉장고 목록부터 새로 받는다.
-            // 고른 냉장고가 목록에서 빠지면 카드가 다른 냉장고로 이 미리보기를 새로 그린다.
-            if (preview.isFridgeGone) await onFridgeRetry();
-            setAttempt((prev) => prev + 1);
-          }}
-        >
-          다시 시도
-        </SmallButton>
-      </PreviewError>
+      <>
+        {nameRow}
+        <Skeleton aria-hidden="true" $height={24} />
+      </>
     );
   }
 
+  if (preview.status === "error") {
+    return (
+      <>
+        {nameRow}
+        <PreviewError role="alert">
+          <p>{preview.message}</p>
+          <SmallButton
+            type="button"
+            onClick={async () => {
+              setPreview({ status: "loading" });
+              // 냉장고에서 나가졌으면 같은 냉장고를 또 불러도 같은 오류라, 냉장고 목록부터 새로 받는다.
+              // 고른 냉장고가 목록에서 빠지면 카드가 다른 냉장고로 이 미리보기를 새로 그린다.
+              if (preview.isFridgeGone) await onFridgeRetry();
+              setAttempt((prev) => prev + 1);
+            }}
+          >
+            다시 시도
+          </SmallButton>
+        </PreviewError>
+      </>
+    );
+  }
+
+  // 피드 카드의 좋아요·코멘트 표시와 같은 아이콘과 크기로, 받은 반응을 한 줄에 보여 준다.
   const summary = preview.fridge;
   return (
-    <Stats>
-      <div>
-        <dt>재료</dt>
-        <dd>{summary.itemCount}</dd>
-      </div>
-      <div>
-        <dt>좋아요</dt>
-        <dd>{summary.likeCount}</dd>
-      </div>
-      <div>
-        <dt>3일 안에</dt>
-        <dd className={summary.expiringCount > 0 ? "danger" : undefined}>{summary.expiringCount}</dd>
-      </div>
-    </Stats>
+    <>
+      {nameRow}
+      <Reactions aria-label="받은 반응">
+        <li>
+          <Heart size={18} aria-hidden="true" />
+          좋아요 <strong>{summary.likeCount}</strong>
+        </li>
+        <li>
+          <MessageCircle size={18} aria-hidden="true" />
+          코멘트 <strong>{summary.commentCount}</strong>
+        </li>
+      </Reactions>
+    </>
   );
 }
 
@@ -236,11 +251,27 @@ const NameRow = styled.div`
   justify-content: space-between;
   gap: 8px;
 
+`;
+
+// 냉장고 이름 옆에 재료 수를 부가 정보로 작게 붙인다.
+const NameText = styled.p`
+  min-width: 0;
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  column-gap: 8px;
+
   strong {
     min-width: 0;
     font-size: 16px;
     font-weight: 700;
     overflow-wrap: anywhere;
+  }
+
+  span {
+    font-size: 13px;
+    color: var(--text-subtle);
+    white-space: nowrap;
   }
 `;
 
@@ -281,48 +312,27 @@ const StatusPill = styled.span<{ $public: boolean }>`
   }
 `;
 
-// 재료·좋아요·3일 안에 수를 같은 크기 타일로 나란히 둔다. 이름은 위에 작게, 숫자는 아래에 크게 쓴다.
-const Stats = styled.dl`
-  margin: 0;
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 8px;
+// 아이콘은 보조 글자 색, 숫자만 본문 색으로 둔다.
+const Reactions = styled.ul`
+  list-style: none;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 16px;
 
-  div {
-    min-width: 0;
-    border-radius: 12px;
-    background: var(--surface-soft);
-    padding: 12px 14px;
-    display: grid;
-    gap: 4px;
-  }
-
-  dt {
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-    font-size: 12px;
-    font-weight: 600;
+  li {
+    min-height: 24px;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
     color: var(--text-muted);
+    font-size: 14px;
+    font-weight: 600;
   }
 
-  dd {
-    margin: 0;
-    font-size: 22px;
-    line-height: 1.2;
+  strong {
+    color: var(--text);
     font-weight: 700;
-    letter-spacing: -0.4px;
     font-variant-numeric: tabular-nums;
-  }
-
-  dd.danger {
-    color: var(--danger);
-  }
-
-  @media (max-width: 760px) {
-    dd {
-      font-size: 18px;
-    }
   }
 `;
 

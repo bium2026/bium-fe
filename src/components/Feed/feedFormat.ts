@@ -1,22 +1,7 @@
 /*
- * 냉장고 피드 화면들이 함께 쓰는 구역 순서·이름과 오류 안내 문구다.
+ * 냉장고 피드 화면들이 함께 쓰는 아바타 글자와 오류 안내 문구다.
  */
 import { ApiError, NETWORK_ERROR } from "../../api/client";
-import type { FeedStorages } from "../../api/feed";
-import { zoneMeta, type ZoneMeta } from "../Fridge/fridgeZones";
-
-// 서버의 room(실온)은 냉장고 화면의 실온(pantry) 이름과 색으로 보여 준다.
-export const feedStorages: { key: keyof FeedStorages; meta: ZoneMeta }[] = [
-  { key: "fridge", meta: zoneMeta.fridge },
-  { key: "freezer", meta: zoneMeta.freezer },
-  { key: "room", meta: zoneMeta.pantry },
-];
-
-// 구역 표시 점은 냉장고 그림의 테두리 색과 같게 구역 색을 글자색 쪽으로 조금 진하게 섞는다.
-// 구역 색만 쓰면 다크 테마에서 바탕과 거의 같아 보이지 않는다.
-export function getZoneDotColor(tone: string) {
-  return `color-mix(in srgb, ${tone} 82%, var(--text))`;
-}
 
 // 아바타에는 주인 닉네임의 첫 글자를 쓴다. 주인이 없으면(나간 경우) 냉장고 이름의 첫 글자를 쓴다.
 export function getAvatarText(ownerNickname: string | null, fridgeName: string) {
