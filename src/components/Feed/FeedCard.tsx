@@ -1,17 +1,25 @@
 /*
  * 피드에 보이는 공개 냉장고 카드다.
- * 흰 패널에 주인과 냉장고 이름을 놓고, 좋아요·저장 버튼, 코멘트 수, 구경하기를 둔다.
- * 냉장고 안의 재료는 카드에 보여 주지 않고 구경하기 화면에서 보여 준다.
+ * 흰 패널에 주인과 냉장고 이름, 구역별 재료 수 칩을 놓고, 좋아요·저장 버튼, 코멘트 수, 구경하기를 둔다.
+ * 재료 이름은 카드에 보여 주지 않고 구경하기 화면에서 보여 준다.
  * 구경하기 링크가 카드 전체를 덮어 카드 어디를 눌러도 구경하기로 가고, 좋아요·저장 버튼만 그 위에 올려 따로 눌린다.
  */
 import { useId } from "react";
 import styled from "@emotion/styled";
 import { ChevronRight, MessageCircle } from "lucide-react";
 import { Link } from "react-router";
-import type { FeedFridge, FeedReaction } from "../../api/feed";
+import type { FeedFridge, FeedReaction, FeedStorages } from "../../api/feed";
+import { zoneMeta, type ZoneMeta } from "../Fridge/fridgeZones";
 import FeedReactions from "./FeedReactions";
 import { getAvatarText } from "./feedFormat";
 import { Avatar, MineBadge, ScreenReaderText } from "./feedStyles";
+
+// 서버의 room(실온)은 냉장고 화면의 실온(pantry) 이름과 색으로 보여 준다.
+const feedStorages: { key: keyof FeedStorages; meta: ZoneMeta }[] = [
+  { key: "fridge", meta: zoneMeta.fridge },
+  { key: "freezer", meta: zoneMeta.freezer },
+  { key: "room", meta: zoneMeta.pantry },
+];
 
 type FeedCardProps = {
   fridge: FeedFridge;
@@ -33,12 +41,20 @@ function FeedCard({ fridge, onReactionChange, onSaveSettled }: FeedCardProps) {
             <strong>{owner}</strong>
             <span aria-hidden="true">·</span>
             멤버 {fridge.memberCount}명
-            <span aria-hidden="true">·</span>
-            재료 {fridge.itemCount}개
           </Meta>
         </OwnerText>
         {fridge.mine && <MineBadge>내 냉장고</MineBadge>}
       </Owner>
+
+      {/* 재료 수는 구역 색 칩으로 나눠 보여 준다. 칩 수가 늘 같아야 카드 높이가 고르다. */}
+      <Zones aria-label={`${fridge.name} 재료 ${fridge.itemCount}개`}>
+        {feedStorages.map(({ key, meta }) => (
+          <ZoneChip key={key} $tone={meta.tone} $empty={fridge.storages[key].count === 0}>
+            {meta.title}
+            <strong>{fridge.storages[key].count}</strong>
+          </ZoneChip>
+        ))}
+      </Zones>
 
       <Footer>
         <Actions>
@@ -143,6 +159,34 @@ const Meta = styled.p`
   span {
     margin: 0 4px;
     color: var(--text-subtle);
+  }
+`;
+
+const Zones = styled.ul`
+  list-style: none;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+`;
+
+// 파스텔은 작은 표시에만 쓰는 규칙대로, 구역 색은 칩 바탕에만 칠하고 글자는 본문 색으로 둔다.
+// 빈 구역은 바탕을 옅게 해 재료가 있는 구역이 먼저 보이게 한다.
+const ZoneChip = styled.li<{ $tone: string; $empty: boolean }>`
+  min-height: 28px;
+  border-radius: 9999px;
+  background: ${(props) => (props.$empty ? `color-mix(in srgb, ${props.$tone} 40%, var(--surface))` : props.$tone)};
+  color: ${(props) => (props.$empty ? "var(--text-muted)" : "var(--text)")};
+  padding: 0 10px;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 13px;
+  font-weight: 600;
+  white-space: nowrap;
+
+  strong {
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
   }
 `;
 
