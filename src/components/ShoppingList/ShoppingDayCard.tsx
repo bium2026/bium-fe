@@ -1,5 +1,5 @@
 /*
- * 장보기 목록 제목 줄 오른쪽에 붙는 장보는 날 설정이다. 냉장고마다 장보는 요일을 정해 두면 다음 장보는 날까지 며칠 남았는지 보여 준다.
+ * 장보기 목록 제목 줄 오른쪽에 붙는 장보는 날 설정이다. 냉장고마다 장보는 요일을 정해 두면 버튼에 다음 장보는 날까지 며칠 남았는지 붙여 보여 준다.
  * 알약 버튼을 누르면 요일 칩이 든 작은 창이 열리고, 요일을 고르면 바로 저장한다.
  * 장보기는 멤버가 함께 하므로 멤버 누구나 바꿀 수 있다.
  */
@@ -22,13 +22,11 @@ const days: { id: DayOfWeek; label: string; short: string; jsDay: number }[] = [
   { id: "SUNDAY", label: "일요일", short: "일", jsDay: 0 },
 ];
 
-function getNextShoppingText(shoppingDay: DayOfWeek) {
-  const day = days.find((item) => item.id === shoppingDay);
-  if (!day) return "";
-  const daysLeft = (day.jsDay - new Date().getDay() + 7) % 7;
-  if (daysLeft === 0) return "오늘이 장보는 날이에요";
-  if (daysLeft === 1) return `다음 장보는 날은 ${day.label}, 내일이에요`;
-  return `다음 장보는 날은 ${day.label}, ${daysLeft}일 남았어요`;
+function getDaysLeftText(jsDay: number) {
+  const daysLeft = (jsDay - new Date().getDay() + 7) % 7;
+  if (daysLeft === 0) return "오늘";
+  if (daysLeft === 1) return "내일";
+  return `${daysLeft}일 남음`;
 }
 
 function ShoppingDayCard() {
@@ -93,9 +91,6 @@ function ShoppingDayCard() {
 
   return (
     <Root ref={rootRef}>
-      <StatusText role="status">
-        {fridge.shoppingDay ? getNextShoppingText(fridge.shoppingDay) : "요일을 정하면 남은 날을 알려 드려요"}
-      </StatusText>
       <Pill
         ref={pillRef}
         type="button"
@@ -110,6 +105,7 @@ function ShoppingDayCard() {
         <CalendarDays size={16} aria-hidden="true" />
         <ScreenReaderOnly>장보는 날 </ScreenReaderOnly>
         <span>{isSaving ? "바꾸는 중..." : currentDay ? `매주 ${currentDay.label}` : "장보는 날 정하기"}</span>
+        {!isSaving && currentDay && <DaysLeft>{getDaysLeftText(currentDay.jsDay)}</DaysLeft>}
         <ChevronDown size={16} aria-hidden="true" />
       </Pill>
 
@@ -165,11 +161,12 @@ const Root = styled.div`
   }
 `;
 
-const StatusText = styled.p`
-  font-size: 14px;
-  line-height: 1.5;
+// 남은 날은 버튼 안에서 한 단계 옅은 글자로 붙인다.
+const DaysLeft = styled.span`
+  border-left: 1px solid var(--border);
+  padding-left: 8px;
   color: var(--text-muted);
-  word-break: keep-all;
+  font-weight: 600;
 `;
 
 const Pill = styled.button`
