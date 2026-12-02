@@ -313,8 +313,10 @@ function PurchaseCalendar({ fridgeId, toBuyNames, onAddToList }: PurchaseCalenda
               >
                 <DayNumber aria-hidden="true" $isToday={isToday} $isPast={dateKey < todayKey}>
                   {day}
-                  {count > 0 && <CountBadge>{count > MAX_BADGE_COUNT ? `${MAX_BADGE_COUNT}+` : count}</CountBadge>}
                 </DayNumber>
+                {count > 0 && (
+                  <CountBadge aria-hidden="true">{count > MAX_BADGE_COUNT ? `${MAX_BADGE_COUNT}+` : count}</CountBadge>
+                )}
                 {isFever && (
                   <FeverMark aria-hidden="true">
                     <Flame size={13} />
@@ -533,9 +535,8 @@ const DayButton = styled.button`
   }
 `;
 
-// 오늘은 원을 채우지 않고 숫자만 굵게 한다. 개수 배지가 이 숫자 오른쪽 위 모서리에 겹쳐 붙는다.
+// 오늘은 원을 채우지 않고 숫자만 굵게 한다. 개수 배지는 이 숫자 바로 아래 가운데에 붙는다.
 const DayNumber = styled.span<{ $isToday: boolean; $isPast: boolean }>`
-  position: relative;
   min-width: 22px;
   height: 22px;
   color: ${(props) => (props.$isToday ? "var(--primary)" : props.$isPast ? "var(--text-muted)" : "var(--text)")};
@@ -546,11 +547,9 @@ const DayNumber = styled.span<{ $isToday: boolean; $isPast: boolean }>`
   font-variant-numeric: tabular-nums;
 `;
 
-// 앱 알림 배지처럼 작은 색 원에 개수를 적는다. 칸 바탕색 테두리로 둘러 숫자 위에 떠 보이게 한다.
+// 앱 알림 배지처럼 작은 색 원에 개수를 적는다. 칸 바탕색 테두리로 둘러 떠 보이게 한다.
 const CountBadge = styled.span`
-  position: absolute;
-  top: -8px;
-  left: calc(100% - 6px);
+  margin-top: 3px;
   min-width: 18px;
   height: 18px;
   border: 1.5px solid var(--surface);
@@ -567,16 +566,17 @@ const CountBadge = styled.span`
   white-space: nowrap;
 `;
 
+// 개수 배지가 숫자 아래 가운데에 오므로, 불꽃은 겹치지 않게 칸 오른쪽 위 모서리에 둔다.
 const FeverMark = styled.span`
   position: absolute;
-  left: 6px;
-  bottom: 5px;
+  top: 5px;
+  right: 6px;
   display: grid;
   color: color-mix(in srgb, var(--warning) 70%, var(--text));
 
   @media (max-width: 760px) {
-    left: 3px;
-    bottom: 3px;
+    top: 3px;
+    right: 3px;
   }
 `;
 
