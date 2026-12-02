@@ -1,17 +1,16 @@
 /*
- * 도감 재료 카드를 누르면 여는 재료 정보 모달이다.
- * 아이콘(이모지·사진)을 크게 보여 주고 카테고리, 기본 유통기한, 구매 주기를 알려 준다.
- * 여기서 즐겨찾기, 장본 음식에 담기, 냉장고에 넣기, 사진 바꾸기, 수정, 삭제를 한다.
- * 수정은 같은 모달 안에서 수정 화면으로 바꿔서 한다.
+ * 도감 재료 카드를 누르면 여는 재료 모달이다. 열자마자 바로 고칠 수 있는 입력칸을 보여 준다.
  * - 내가 추가한 재료: 이름·아이콘·카테고리·기본 유통기한·구매 주기를 고친다(IngredientForm).
  * - 기본 재료: 공용 재료라 이모지·기본 유통기한만 나에게만 바꾸고, 바꾼 값은 기본값으로 되돌릴 수 있다.
+ * 같은 모달에서 즐겨찾기, 장본 음식에 담기, 냉장고에 넣기, 사진 바꾸기, 삭제도 한다.
+ * 바꾼 값이 없으면 저장할 수 없고, 저장하면 모달을 닫는다. 취소·Esc·바깥 누르기는 바꾼 값을 버리고 닫는다.
  * 삭제는 내가 추가한 재료만 할 수 있고, 모달 안에서 한 번 더 확인한다.
  * 요청 중에는 같은 버튼을 다시 누를 수 없고, 저장·삭제 중에는 모달이 닫히지 않는다.
  */
 import { useEffect, useId, useRef, useState } from "react";
 import type { FormEvent } from "react";
 import styled from "@emotion/styled";
-import { Check, ImagePlus, Pencil, Plus, Refrigerator, Star, Trash2 } from "lucide-react";
+import { Check, ImagePlus, Plus, Refrigerator, Star, Trash2 } from "lucide-react";
 import { ApiError, NETWORK_ERROR } from "../../api/client";
 import type {
   CatalogIngredient,
@@ -46,29 +45,16 @@ type IngredientDetailModalProps = {
 
 function IngredientDetailModal({ ingredient, ...props }: IngredientDetailModalProps) {
   const [isBusy, setIsBusy] = useState(false);
-  const [isEditing, setIsEditing] = useState(false);
-
-  // 다른 재료를 열면 정보 화면부터 보여 준다.
-  const [openedId, setOpenedId] = useState(ingredient?.id);
-  if (ingredient?.id !== openedId) {
-    setOpenedId(ingredient?.id);
-    setIsEditing(false);
-  }
-
-  const title = !isEditing ? "재료 정보" : ingredient?.basic ? "내 설정 바꾸기" : "재료 수정";
 
   return (
-    <LibraryModal open={ingredient !== null} title={title} busy={isBusy} onClose={props.onClose}>
+    <LibraryModal
+      open={ingredient !== null}
+      title={ingredient?.basic ? "내 설정 바꾸기" : "재료 수정"}
+      busy={isBusy}
+      onClose={props.onClose}
+    >
       {ingredient && (
-        <DetailBody
-          key={ingredient.id}
-          ingredient={ingredient}
-          isBusy={isBusy}
-          onBusyChange={setIsBusy}
-          isEditing={isEditing}
-          onEditingChange={setIsEditing}
-          {...props}
-        />
+        <DetailBody key={ingredient.id} ingredient={ingredient} isBusy={isBusy} onBusyChange={setIsBusy} {...props} />
       )}
     </LibraryModal>
   );
@@ -80,8 +66,6 @@ type DetailBodyProps = Omit<IngredientDetailModalProps, "ingredient"> & {
   ingredient: CatalogIngredient;
   isBusy: boolean;
   onBusyChange: (isBusy: boolean) => void;
-  isEditing: boolean;
-  onEditingChange: (isEditing: boolean) => void;
 };
 
 type AddStatus = "idle" | "adding" | "added" | "error";
@@ -97,8 +81,7 @@ function DetailBody({
   isFridgeAdded,
   isBusy,
   onBusyChange,
-  isEditing,
-  onEditingChange,
+  onClose,
   onAddToGroceries,
   onOpenFridgeAdd,
   onOpenImage,
@@ -110,24 +93,10 @@ function DetailBody({
   const [addStatus, setAddStatus] = useState<AddStatus>("idle");
   const [favoriteStatus, setFavoriteStatus] = useState<FavoriteStatus>("idle");
   const [deleteStatus, setDeleteStatus] = useState<DeleteStatus>("idle");
-  const editButtonRef = useRef<HTMLButtonElement>(null);
   const deleteButtonRef = useRef<HTMLButtonElement>(null);
-  const editAreaRef = useRef<HTMLDivElement>(null);
   const timerRef = useRef<number | undefined>(undefined);
-  // 수정 화면을 한 번이라도 열었는지. 처음 모달을 열 때는 포커스를 옮기지 않는다.
-  const hasEditedRef = useRef(false);
 
   useEffect(() => () => window.clearTimeout(timerRef.current), []);
-
-  // 화면이 바뀌면 사라진 버튼 대신, 수정 화면에서는 첫 입력 칸에, 정보 화면에서는 수정 버튼에 포커스를 둔다.
-  useEffect(() => {
-    if (isEditing) {
-      hasEditedRef.current = true;
-      editAreaRef.current?.querySelector("input")?.focus();
-    } else if (hasEditedRef.current) {
-      editButtonRef.current?.focus();
-    }
-  }, [isEditing]);
 
   const isAddBusy = addStatus === "adding" || addStatus === "added";
   const isSavingFavorite = favoriteStatus === "saving";
@@ -164,7 +133,8 @@ function DetailBody({
   };
 
   const handleDelete = async () => {
-    if (isDeleting) return;
+    // 저장 중에 지우면 저장 결과가 사라진 재료를 다시 그릴 수 있어 함께 막는다.
+    if (isDeleting || isBusy) return;
     setDeleteStatus("deleting");
     onBusyChange(true);
     try {
@@ -186,33 +156,6 @@ function DetailBody({
     requestAnimationFrame(() => deleteButtonRef.current?.focus());
   };
 
-  if (isEditing) {
-    return (
-      <div ref={editAreaRef}>
-        {ingredient.basic ? (
-          <BasicSettingsForm
-            ingredient={ingredient}
-            isBusy={isBusy}
-            onBusyChange={onBusyChange}
-            onDone={() => onEditingChange(false)}
-            onSubmit={(values) => onChangeSettings(ingredient, values)}
-          />
-        ) : (
-          <IngredientForm
-            ingredient={ingredient}
-            defaultCategory={ingredient.category}
-            existingNames={existingNames}
-            isBusy={isBusy}
-            onBusyChange={onBusyChange}
-            onClose={() => onEditingChange(false)}
-            closeLabel="취소"
-            onSubmit={(values) => onEdit(ingredient, values)}
-          />
-        )}
-      </div>
-    );
-  }
-
   return (
     <Body>
       <Hero>
@@ -221,10 +164,11 @@ function DetailBody({
         </IconTile>
         <HeroText>
           <Name>{ingredient.name}</Name>
-          <Category>
-            {categoryLabel[ingredient.category]}
-            {ingredient.customized && <SettingBadge>내 설정</SettingBadge>}
-          </Category>
+          <Chips>
+            <Chip>{categoryLabel[ingredient.category]}</Chip>
+            <Chip>{ingredient.basic ? "기본 재료" : "내 재료"}</Chip>
+            {ingredient.customized && <Chip>내 설정</Chip>}
+          </Chips>
         </HeroText>
         <FavoriteButton
           type="button"
@@ -238,25 +182,8 @@ function DetailBody({
         </FavoriteButton>
       </Hero>
 
-      <Facts>
-        <Fact>
-          <dt>기본 유통기한</dt>
-          <dd>{ingredient.shelfLifeDays}일</dd>
-        </Fact>
-        <Fact>
-          <dt>구매 주기</dt>
-          <dd>{ingredient.purchaseCycleDays === null ? "카테고리 기본값" : `${ingredient.purchaseCycleDays}일`}</dd>
-        </Fact>
-      </Facts>
-
       <MainActions>
-        <ModalButton
-          type="button"
-          $primary
-          onClick={handleAdd}
-          disabled={!canUseFridge}
-          aria-disabled={isAddBusy || undefined}
-        >
+        <ModalButton type="button" onClick={handleAdd} disabled={!canUseFridge} aria-disabled={isAddBusy || undefined}>
           <ButtonInner>
             {addStatus === "added" ? <Check size={18} aria-hidden="true" /> : <Plus size={18} aria-hidden="true" />}
             {addStatus === "adding" ? "담는 중..." : addStatus === "added" ? "담았어요" : "장본 음식에 담기"}
@@ -286,9 +213,9 @@ function DetailBody({
             <ModalButton type="button" onClick={cancelDelete} aria-disabled={isDeleting || undefined} autoFocus>
               취소
             </ModalButton>
-            <ModalButton type="button" $primary onClick={handleDelete} aria-disabled={isDeleting || undefined}>
+            <DangerButton type="button" onClick={handleDelete} aria-disabled={isDeleting || undefined}>
               {isDeleting ? "삭제 중..." : "삭제"}
-            </ModalButton>
+            </DangerButton>
           </ConfirmButtons>
         </ConfirmBox>
       ) : (
@@ -297,18 +224,43 @@ function DetailBody({
             <ImagePlus size={16} aria-hidden="true" />
             사진 바꾸기
           </ToolButton>
-          <ToolButton ref={editButtonRef} type="button" onClick={() => onEditingChange(true)}>
-            <Pencil size={16} aria-hidden="true" />
-            {ingredient.basic ? "내 설정 바꾸기" : "수정"}
-          </ToolButton>
           {!ingredient.basic && (
-            <ToolButton ref={deleteButtonRef} type="button" onClick={() => setDeleteStatus("confirming")}>
+            <ToolButton
+              ref={deleteButtonRef}
+              type="button"
+              onClick={() => setDeleteStatus("confirming")}
+              aria-disabled={isBusy || undefined}
+              disabled={isBusy}
+            >
               <Trash2 size={16} aria-hidden="true" />
               삭제
             </ToolButton>
           )}
         </Tools>
       )}
+
+      <EditArea>
+        {ingredient.basic ? (
+          <BasicSettingsForm
+            ingredient={ingredient}
+            isBusy={isBusy}
+            onBusyChange={onBusyChange}
+            onDone={onClose}
+            onSubmit={(values) => onChangeSettings(ingredient, values)}
+          />
+        ) : (
+          <IngredientForm
+            ingredient={ingredient}
+            defaultCategory={ingredient.category}
+            existingNames={existingNames}
+            isBusy={isBusy}
+            onBusyChange={onBusyChange}
+            onClose={onClose}
+            closeLabel="취소"
+            onSubmit={(values) => onEdit(ingredient, values)}
+          />
+        )}
+      </EditArea>
     </Body>
   );
 }
@@ -317,6 +269,7 @@ type BasicSettingsFormProps = {
   ingredient: CatalogIngredient;
   isBusy: boolean;
   onBusyChange: (isBusy: boolean) => void;
+  // 저장·되돌리기에 성공했거나 취소를 누르면 부른다. 모달을 닫는다.
   onDone: () => void;
   onSubmit: (values: CatalogMySettingsRequest) => Promise<void>;
 };
@@ -348,6 +301,8 @@ function BasicSettingsForm({ ingredient, isBusy, onBusyChange, onDone, onSubmit 
     shelfLifeDays: trimmedDays ? getShelfLifeError(trimmedDays) : "",
   };
 
+  const isDirty = trimmedIcon !== ingredient.emoji || trimmedDays !== String(ingredient.shelfLifeDays);
+
   const visibleError = (field: SettingsField) => (submitted || touched[field] ? errors[field] : "");
   const touchField = (field: SettingsField) => () => setTouched((prev) => ({ ...prev, [field]: true }));
 
@@ -369,6 +324,7 @@ function BasicSettingsForm({ ingredient, isBusy, onBusyChange, onDone, onSubmit 
 
   const handleSubmit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
+    if (isBusy || !isDirty) return;
     setSubmitted(true);
     if (Object.values(errors).some(Boolean)) return;
 
@@ -391,13 +347,6 @@ function BasicSettingsForm({ ingredient, isBusy, onBusyChange, onDone, onSubmit 
 
   return (
     <ModalForm onSubmit={handleSubmit} noValidate>
-      <EditHeading>
-        <span aria-hidden="true">
-          <IngredientIcon emoji={trimmedIcon || ingredient.emoji} imageUrl={ingredient.imageUrl} />
-        </span>
-        {ingredient.name}
-      </EditHeading>
-
       <ModalFieldRow>
         <ModalField
           id={`${id}-icon`}
@@ -435,7 +384,7 @@ function BasicSettingsForm({ ingredient, isBusy, onBusyChange, onDone, onSubmit 
         <ModalButton type="button" onClick={onDone} disabled={isBusy}>
           취소
         </ModalButton>
-        <ModalButton type="submit" $primary aria-disabled={isBusy || undefined}>
+        <ModalButton type="submit" $primary disabled={!isDirty || isBusy}>
           {isBusy ? "저장하는 중..." : "저장"}
         </ModalButton>
       </SettingsActions>
@@ -491,22 +440,25 @@ const Name = styled.p`
   overflow-wrap: anywhere;
 `;
 
-const Category = styled.p`
+const Chips = styled.p`
   display: flex;
   flex-wrap: wrap;
-  align-items: center;
   gap: 6px;
-  font-size: 15px;
-  color: var(--text-muted);
 `;
 
-const SettingBadge = styled.span`
-  border-radius: 6px;
-  background: var(--block-lime);
+// 앱의 다른 칩처럼 흰(다크: 검은) 바탕에 테두리만 둔다.
+const Chip = styled.span`
+  height: 26px;
+  border: 1px solid var(--border);
+  border-radius: 9999px;
+  background: var(--surface);
   color: var(--text);
-  padding: 2px 6px;
-  font-size: 12px;
+  padding: 0 10px;
+  display: inline-flex;
+  align-items: center;
+  font-size: 13px;
   font-weight: 600;
+  white-space: nowrap;
 `;
 
 const FavoriteButton = styled.button<{ $active: boolean }>`
@@ -530,33 +482,6 @@ const FavoriteButton = styled.button<{ $active: boolean }>`
   &[aria-disabled="true"] {
     cursor: default;
     opacity: 0.5;
-  }
-`;
-
-const Facts = styled.dl`
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 8px;
-`;
-
-const Fact = styled.div`
-  border-radius: 12px;
-  background: var(--surface-soft);
-  padding: 12px 14px;
-  display: grid;
-  gap: 2px;
-
-  dt {
-    font-size: 13px;
-    font-weight: 540;
-    color: var(--text-muted);
-  }
-
-  dd {
-    margin: 0;
-    font-size: 17px;
-    font-weight: 700;
-    overflow-wrap: anywhere;
   }
 `;
 
@@ -592,8 +517,6 @@ const Notice = styled.p`
 `;
 
 const Tools = styled.div`
-  border-top: 1px solid var(--border);
-  padding-top: 12px;
   display: flex;
   flex-wrap: wrap;
   gap: 4px;
@@ -613,9 +536,18 @@ const ToolButton = styled.button`
   font-weight: 600;
   cursor: pointer;
 
-  &:hover {
+  &:hover:not(:disabled) {
     background: var(--surface-soft);
   }
+
+  &:disabled {
+    cursor: not-allowed;
+    opacity: 0.4;
+  }
+`;
+
+const EditArea = styled.div`
+  border-top: 1px solid var(--border);
 `;
 
 const ConfirmBox = styled.div`
@@ -644,26 +576,9 @@ const ConfirmButtons = styled.div`
   }
 `;
 
-const EditHeading = styled.p`
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  font-size: 18px;
-  font-weight: 700;
-  overflow-wrap: anywhere;
-
-  span {
-    flex-shrink: 0;
-    width: 48px;
-    height: 48px;
-    border-radius: 12px;
-    background: var(--surface-soft);
-    display: grid;
-    place-items: center;
-    font-size: 28px;
-    line-height: 1;
-    overflow: hidden;
-  }
+// 주요 버튼은 저장 하나라서, 삭제 확인은 회색 칸에 글자만 위험 색으로 둔다.
+const DangerButton = styled(ModalButton)`
+  color: color-mix(in srgb, var(--danger) 75%, var(--text));
 `;
 
 const SettingsActions = styled(ModalActions)`
