@@ -27,12 +27,21 @@ export type CatalogIngredient = {
   basic: boolean;
   // 사용자별 즐겨찾기. 기본 재료도 즐겨찾기할 수 있다.
   favorite: boolean;
+  // 기본 재료의 이모지·기본 유통기한을 내 설정으로 바꿨는지. emoji·shelfLifeDays에는 이미 내 설정이 들어 있다.
+  // 내가 추가한 재료는 항상 false다.
+  customized: boolean;
 };
 
 export type CatalogIngredientCreateRequest = Omit<
   CatalogIngredient,
-  "id" | "imageUrl" | "defaultStorage" | "basic" | "favorite"
+  "id" | "imageUrl" | "defaultStorage" | "basic" | "favorite" | "customized"
 >;
+
+// 기본 재료의 내 설정. 두 값을 한꺼번에 바꾸고, null이면 그 값을 기본값으로 되돌린다.
+export type CatalogMySettingsRequest = {
+  emoji: string | null;
+  shelfLifeDays: number | null;
+};
 
 type CatalogListResponse = {
   ingredients: CatalogIngredient[];
@@ -58,6 +67,13 @@ export function updateCatalogIngredient(catalogId: number, body: CatalogIngredie
   return request<CatalogIngredient>(`/api/ingredient-catalogs/${catalogId}`, { method: "PUT", body });
 }
 
+// 기본 재료의 이모지·기본 유통기한을 나에게만 바꾼다. 두 값 모두 null이면 기본값으로 되돌린다.
+// 내 설정이 들어간 재료(customized)를 돌려준다. 내가 추가한 재료는 updateCatalogIngredient로 고친다.
+// 실패: INVALID_INPUT(400), CATALOG_NOT_BASIC(400, 내가 추가한 재료), CATALOG_NOT_FOUND(404)
+export function updateCatalogMySettings(catalogId: number, body: CatalogMySettingsRequest) {
+  return request<CatalogIngredient>(`/api/ingredient-catalogs/${catalogId}/my-settings`, { method: "PUT", body });
+}
+
 // 기본 재료는 지울 수 없어서 CATALOG_NOT_FOUND가 온다.
 // 실패: CATALOG_NOT_FOUND(404)
 export function deleteCatalogIngredient(catalogId: number) {
@@ -76,9 +92,9 @@ export function removeCatalogFavorite(catalogId: number) {
   return request<CatalogIngredient>(`/api/ingredient-catalogs/${catalogId}/favorite`, { method: "DELETE" });
 }
 
-// 내가 추가한 재료에만 올릴 수 있다. 서버가 JPG·PNG인지 내용으로 확인하고 긴 변 256px PNG로 다시 만든다.
+// 기본 재료에 올린 사진은 나에게만 보인다. 서버가 JPG·PNG인지 내용으로 확인하고 긴 변 256px PNG로 다시 만든다.
 // 바꿀 때마다 주소가 바뀐다. 바뀐 재료를 돌려준다.
-// 실패: INVALID_INGREDIENT_IMAGE(400), CATALOG_NOT_FOUND(404, 기본 재료 포함), INGREDIENT_IMAGE_TOO_LARGE(413)
+// 실패: INVALID_INGREDIENT_IMAGE(400), CATALOG_NOT_FOUND(404), INGREDIENT_IMAGE_TOO_LARGE(413)
 export function changeCatalogImage(catalogId: number, image: File) {
   const body = new FormData();
   body.append("image", image);
