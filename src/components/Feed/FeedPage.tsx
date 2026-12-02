@@ -172,8 +172,8 @@ function FeedList({ saved, hiddenFridgeId, onShowAll }: FeedListProps) {
     return (
       <CardGrid aria-busy="true">
         <ScreenReaderText role="status">냉장고 피드를 불러오는 중이에요.</ScreenReaderText>
-        <Skeleton aria-hidden="true" $height={148} />
-        <Skeleton aria-hidden="true" $height={148} />
+        <Skeleton aria-hidden="true" $height={192} />
+        <Skeleton aria-hidden="true" $height={192} />
       </CardGrid>
     );
   }
