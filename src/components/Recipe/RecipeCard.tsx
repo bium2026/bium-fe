@@ -14,7 +14,7 @@ import type { Recipe } from "../../api/recipe";
 import RecipeMetaChips from "./RecipeMetaChips";
 import { getHoldings, type Holdings } from "./recipeHoldings";
 import { getRecipeTone } from "./recipeTone";
-import { formatDaysLeft } from "./urgentItems";
+import UrgentChip from "./UrgentChip";
 import { playSound } from "../../sound/soundEffects";
 
 type RecipeCardProps = {
@@ -93,13 +93,7 @@ function RecipeCard({ recipe, urgentDays, onDelete, layout = "row" }: RecipeCard
   const urgentEmoji = urgent ? ingredientEmoji?.get(urgent.name) : undefined;
 
   const urgentChip = urgent && (
-    <UrgentChip $tone={urgent.daysLeft <= 3 ? "urgent" : "soon"}>
-      {/* 링크 이름으로 읽을 때 무슨 표시인지 알 수 있게 숨긴 글을 앞에 둔다. */}
-      <HiddenText>곧 먹어야 할 재료 </HiddenText>
-      {urgentEmoji && <span aria-hidden="true">{urgentEmoji}</span>}
-      {urgent.name}
-      <strong>{formatDaysLeft(urgent.daysLeft)}</strong>
-    </UrgentChip>
+    <UrgentChip name={urgent.name} daysLeft={urgent.daysLeft} emoji={urgentEmoji} hiddenLabel="곧 먹어야 할 재료" />
   );
 
   const deleteButton = (
@@ -322,46 +316,6 @@ const Name = styled.h3`
   font-weight: 700;
   letter-spacing: -0.3px;
   overflow-wrap: anywhere;
-`;
-
-const HiddenText = styled.span`
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  overflow: hidden;
-  clip: rect(0 0 0 0);
-  white-space: nowrap;
-`;
-
-type ChipTone = "urgent" | "soon";
-
-const chipColor: Record<"urgent" | "soon", string> = {
-  urgent: "var(--danger)",
-  soon: "var(--warning)",
-};
-
-// 곧 먹어야 할 재료 칩. 임박(D-3까지)·곧(D-5까지) 색을 옅게 깐다.
-// 남은 날 글자는 그 색에 글자색을 섞어, 옅은 칩 위에서도 두 테마 모두 4.5:1을 넘기게 한다.
-const UrgentChip = styled.span<{ $tone: ChipTone }>`
-  position: relative;
-  min-width: 0;
-  height: 28px;
-  border-radius: 9999px;
-  background: color-mix(in srgb, ${(props) => chipColor[props.$tone]} 14%, var(--surface));
-  color: var(--text);
-  padding: 0 10px;
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  font-size: 13px;
-  font-weight: 600;
-  white-space: nowrap;
-
-  strong {
-    margin-left: 2px;
-    color: color-mix(in srgb, ${(props) => chipColor[props.$tone]} 60%, var(--text));
-    font-weight: 700;
-  }
 `;
 
 const Chevron = styled(ChevronRight)`
