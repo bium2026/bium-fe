@@ -76,7 +76,7 @@ function GroceryBag({ items, status, onRemove, onExpirySave, onRetry }: GroceryB
                   disabled={removingIds.includes(item.id)}
                   onSave={(date) => onExpirySave(item, date)}
                 />
-                {failedIds.includes(item.id) && <RemoveError role="alert">빼지 못했어요. 다시 눌러 주세요.</RemoveError>}
+                {failedIds.includes(item.id) && <RemoveError role="alert">빼지 못했어요. 다시 시도해 주세요.</RemoveError>}
               </ItemText>
               <RemoveButton
                 type="button"

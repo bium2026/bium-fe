@@ -829,7 +829,7 @@ function FridgePage() {
               {expiredItems.length > 0 && (
                 <CleanupButton
                   type="button"
-                  aria-label={`유통기한 지난 재료 ${expiredItems.length}개 삭제`}
+                  aria-label={`유통기한 지난 재료 ${expiredItems.length}개 삭제하기`}
                   disabled={isMoving}
                   onClick={() => setIsExpiredModalOpen(true)}
                 >

@@ -232,7 +232,7 @@ function IngredientForm({
           {closeLabel}
         </ModalButton>
         <ModalButton type="submit" $primary disabled={!canSubmit}>
-          {isEdit ? (isBusy ? "저장하는 중..." : "저장") : isBusy ? "추가하는 중..." : "추가"}
+          {isEdit ? (isBusy ? "저장하는 중..." : "저장하기") : isBusy ? "추가하는 중..." : "추가하기"}
         </ModalButton>
       </ModalActions>
     </ModalForm>

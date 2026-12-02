@@ -301,10 +301,10 @@ function NameEditor({ item, onSave, onCancel }: NameEditorProps) {
           }}
         />
         <SaveButton type="submit" disabled={!name || isTooLong} aria-disabled={isSaving || undefined}>
-          {isSaving ? "저장하는 중..." : "저장"}
+          {isSaving ? "저장하는 중..." : "저장하기"}
         </SaveButton>
         <CancelButton type="button" disabled={isSaving} onClick={onCancel}>
-          취소
+          닫기
         </CancelButton>
       </EditRow>
       {message && (

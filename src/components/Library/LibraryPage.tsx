@@ -350,7 +350,7 @@ function LibraryPage() {
                 : `${category !== "all" ? categoryLabel[category] : ""} 재료가 없어요.`}
           </strong>
           <OutlineButton type="button" onClick={() => setIsAddOpen(true)}>
-            <Plus size={16} aria-hidden="true" />새 재료 추가
+            <Plus size={16} aria-hidden="true" />새 재료 추가하기
           </OutlineButton>
         </StatusMessage>
       );
@@ -389,7 +389,7 @@ function LibraryPage() {
           {status === "success" && <Total>재료 {ingredients.length}개</Total>}
         </TitleGroup>
         <AddButton type="button" onClick={() => setIsAddOpen(true)} disabled={status !== "success"}>
-          <Plus size={18} aria-hidden="true" />새 재료 추가
+          <Plus size={18} aria-hidden="true" />새 재료 추가하기
         </AddButton>
       </TitleRow>
 

@@ -174,7 +174,7 @@ function ImageForm({ ingredient, isBusy, onBusyChange, onClose, onChange }: Imag
           </ModalButton>
         )}
         <ModalButton type="button" onClick={onClose} disabled={isBusy}>
-          취소
+          닫기
         </ModalButton>
         <ModalButton
           type="button"
@@ -183,7 +183,7 @@ function ImageForm({ ingredient, isBusy, onBusyChange, onClose, onChange }: Imag
           disabled={!selected}
           aria-disabled={isWorking || undefined}
         >
-          {isBusy && selected ? "저장 중..." : "저장"}
+          {isBusy && selected ? "저장하는 중..." : "저장하기"}
         </ModalButton>
       </ModalActions>
     </Body>
