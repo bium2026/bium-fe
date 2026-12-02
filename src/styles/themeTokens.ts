@@ -23,6 +23,9 @@ export const lightTokens = css`
   /* 주요 버튼과 고른 칩 */
   --primary: #1a1c20;
   --on-primary: #ffffff;
+  /* 누를 수 없는 버튼. 흐리게(opacity) 하면 글자가 바탕에 묻혀서, 회색 칸과 그 위에서 4:1 넘게 읽히는 글자로 따로 둔다 */
+  --disabled-bg: #f3f4f5;
+  --disabled-text: #737881;
   --accent: #1a1c20;
   --accent-strong: #000000;
   --accent-soft: #dceeb1;
@@ -95,6 +98,9 @@ export const darkTokens = css`
   --border-soft: #2a2d33;
   --primary: #eceef1;
   --on-primary: #15161a;
+  /* --surface 위에서 칸이 보이고, 글자는 칸 위에서 5.5:1을 넘긴다 */
+  --disabled-bg: #2a2d33;
+  --disabled-text: #a3a8b1;
   --accent: #eceef1;
   --accent-strong: #ffffff;
   --accent-soft: #3e4c27;

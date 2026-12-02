@@ -1,9 +1,9 @@
 /*
  * 장보기 목록 화면의 구매 예상 달력이다.
  * 재료마다 산 날과 구매 주기로 서버가 계산한 다음 구매 날짜를 세어 달력 칸 날짜 숫자 오른쪽 위에 알림 배지처럼 개수를 붙인다.
- * 오늘은 날짜 숫자만 굵게, 고른 날은 칸 둘레 얇은 선으로 표시해 개수 배지와 헷갈리지 않게 한다.
+ * 오늘은 날짜 숫자 위 가운데 작은 점으로, 고른 날은 칸 둘레 얇은 선으로 표시해 개수 배지와 헷갈리지 않게 한다.
  * 다음 구매일이 이미 지난 재료는 오늘 칸에 모아 개수에 넣고, 목록에서 "N일 지남"으로 알린다.
- * 같은 날 산 재료들의 구매 주기가 다시 겹치는 날은 피버타임으로 칸 왼쪽 아래에 작은 불꽃을 둔다.
+ * 같은 날 산 재료들의 구매 주기가 다시 겹치는 날은 피버타임으로 칸 오른쪽 위에 작은 불꽃을 둔다.
  * 날짜를 누르면 달력 아래에 그날 살 재료를 체크 목록으로 보여 주고, 고른 재료만 장보기 목록에 한 번에 담는다.
  * 이미 살 것에 있는 재료는 "담김"으로 보여 주고 고를 수 없다. 서버도 이미 목록에 있는 재료는 건너뛴다.
  * 날짜는 모두 지역 날짜 "yyyy-MM-dd" 문자열로 다뤄 시간대 때문에 하루씩 어긋나지 않게 한다.
@@ -311,6 +311,7 @@ function PurchaseCalendar({ fridgeId, toBuyNames, onAddToList }: PurchaseCalenda
                 aria-pressed={dateKey === selectedDate}
                 onClick={() => pickDate(dateKey)}
               >
+                {isToday && <TodayDot aria-hidden="true" />}
                 <DayNumber aria-hidden="true" $isToday={isToday} $isPast={dateKey < todayKey}>
                   {day}
                 </DayNumber>
@@ -502,7 +503,7 @@ const DayCell = styled.div`
   }
 `;
 
-// 칸에는 날짜 숫자와 그 오른쪽 위 개수 배지, 왼쪽 아래 피버타임 불꽃만 둔다. 재료 이름은 날짜를 눌러 아래 목록에서 본다.
+// 칸에는 날짜 숫자와 그 아래 개수 배지, 오른쪽 위 피버타임 불꽃, 오늘이면 숫자 위 점만 둔다. 재료 이름은 날짜를 눌러 아래 목록에서 본다.
 const DayButton = styled.button`
   position: relative;
   width: 100%;
@@ -538,7 +539,7 @@ const DayButton = styled.button`
   }
 `;
 
-// 오늘은 원을 채우지 않고 숫자만 굵게 한다. 개수 배지는 이 숫자 바로 아래 가운데에 붙는다.
+// 오늘은 숫자를 굵게 하고 위에 점을 찍는다. 개수 배지는 이 숫자 바로 아래 가운데에 붙는다.
 const DayNumber = styled.span<{ $isToday: boolean; $isPast: boolean }>`
   min-width: 22px;
   height: 22px;
@@ -584,6 +585,25 @@ const CountBadge = styled.span`
       width: 9px;
       height: 9px;
     }
+  }
+`;
+
+// 오늘 점은 숫자 위 칸 여백에 둔다. 아래에는 개수 배지, 오른쪽 위에는 불꽃이 있어 가운데 위가 비어 있다.
+// 고른 날 테두리(선)와 모양이 달라 둘을 헷갈리지 않는다.
+const TodayDot = styled.span`
+  position: absolute;
+  top: 3px;
+  left: 50%;
+  width: 5px;
+  height: 5px;
+  border-radius: 9999px;
+  background: var(--primary);
+  transform: translateX(-50%);
+
+  @media (max-width: 760px) {
+    top: 3px;
+    width: 4px;
+    height: 4px;
   }
 `;
 
@@ -745,7 +765,9 @@ const AddButton = styled.button`
 
   &[aria-disabled="true"] {
     cursor: not-allowed;
-    opacity: 0.45;
+    border-color: transparent;
+    background: var(--disabled-bg);
+    color: var(--disabled-text);
   }
 
   &[aria-busy="true"] {
