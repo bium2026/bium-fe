@@ -3,11 +3,11 @@
  * 닉네임은 가입 때와 같이 앞뒤 공백을 빼고 2~10자여야 한다. 가입 때 닉네임으로 지은 냉장고 이름은 그대로 남는다.
  */
 import { useId, useState, type FormEvent } from "react";
-import { UserRound } from "lucide-react";
+import { Lock, UserRound } from "lucide-react";
 import { ApiError, NETWORK_ERROR } from "../../api/client";
 import { changeNickname, type MyProfile } from "../../api/user";
 import { useProfileStore } from "../../store/profileStore";
-import { Actions, Card, CardHeader, Feedback, Field, Hint, PrimaryButton } from "./accountStyles";
+import { Actions, Card, CardHeader, Feedback, Field, Hint, PrimaryButton, ReadOnlyBox } from "./accountStyles";
 
 // 백엔드 SignupRequest의 닉네임 규칙과 같다. 서버 규칙이 바뀌면 함께 바꾼다.
 const NICKNAME_MIN_LENGTH = 2;
@@ -72,13 +72,15 @@ function ProfileForm({ profile }: ProfileFormProps) {
         <h2 id={`${id}-title`}>
           <UserRound size={20} aria-hidden="true" />내 정보
         </h2>
-        <p>닉네임은 냉장고 멤버 목록과 피드 코멘트에 보여요. 가입할 때 지은 냉장고 이름은 바뀌지 않아요.</p>
       </CardHeader>
 
+      {/* 이메일은 바꿀 수 없어 안내 문장 대신 회색 칸과 자물쇠로 읽기 전용임을 보여 준다. */}
       <Field>
         <label htmlFor={`${id}-email`}>이메일</label>
-        <input id={`${id}-email`} type="email" value={profile.email ?? "등록한 이메일이 없어요"} readOnly />
-        <Hint>로그인할 때 쓰는 이메일은 바꿀 수 없어요.</Hint>
+        <ReadOnlyBox>
+          <input id={`${id}-email`} type="email" value={profile.email ?? "등록한 이메일이 없어요"} readOnly />
+          <Lock size={16} aria-hidden="true" />
+        </ReadOnlyBox>
       </Field>
 
       <Field>
@@ -88,6 +90,7 @@ function ProfileForm({ profile }: ProfileFormProps) {
           type="text"
           autoComplete="nickname"
           maxLength={NICKNAME_MAX_LENGTH}
+          placeholder="2~10자"
           value={nickname}
           aria-invalid={showError && !!nicknameError}
           aria-describedby={`${id}-nickname-hint`}
@@ -98,8 +101,9 @@ function ProfileForm({ profile }: ProfileFormProps) {
           }}
           onBlur={() => setShowError(true)}
         />
-        <Hint id={`${id}-nickname-hint`} $error={showError && !!nicknameError}>
-          {showError && nicknameError ? nicknameError : "2~10자로 입력해 주세요."}
+        {/* 오류가 없으면 비어 있어 숨는다. 칸은 남겨 두어 저장을 눌러 초점이 옮겨 갈 때도 오류 문구가 함께 읽힌다. */}
+        <Hint id={`${id}-nickname-hint`} $error>
+          {showError ? nicknameError : ""}
         </Hint>
       </Field>
 
