@@ -107,6 +107,10 @@ const Card = styled.article`
     box-shadow: var(--shadow-sm);
   }
 
+  &:hover a {
+    border-color: var(--text-subtle);
+  }
+
   &:hover h2 {
     text-decoration: underline;
     text-underline-offset: 3px;
@@ -216,13 +220,14 @@ const CommentCount = styled.span`
   font-weight: 600;
 `;
 
-// 카드의 주요 행동이라 주요 색으로 채운다. ::after가 카드 전체를 덮어 카드 어디를 눌러도 이 링크로 간다.
+// 카드가 여럿 놓이는 화면이라 채운 버튼 대신 테두리 알약으로 둔다. ::after가 카드 전체를 덮어 카드 어디를 눌러도 이 링크로 간다.
 const ViewLink = styled(Link)`
   min-height: 36px;
   margin-left: auto;
+  border: 1px solid var(--border);
   border-radius: 9999px;
-  background: var(--primary);
-  color: var(--on-primary);
+  background: var(--surface);
+  color: var(--text);
   padding: 0 12px 0 16px;
   display: inline-flex;
   align-items: center;

@@ -7,11 +7,11 @@ import { useId, useState } from "react";
 import { keyframes } from "@emotion/react";
 import styled from "@emotion/styled";
 import type { FridgeContentsResponse } from "../../api/fridge";
-import IngredientItem from "../Fridge/IngredientItem";
 import ZoneAmbience from "../Fridge/ZoneAmbience";
 import { toFridgeContents } from "../Fridge/fridgeLayout";
 import type { FridgeIngredient, ZoneId, ZoneIngredients } from "../Fridge/fridgeTypes";
 import { zoneMeta, zoneOrder, type ZoneDirection } from "../Fridge/fridgeZones";
+import FeedIngredientTile from "./FeedIngredientTile";
 
 type FeedFridgeBoardProps = {
   contents: FridgeContentsResponse;
@@ -68,7 +68,7 @@ function FeedFridgeBoard({ contents }: FeedFridgeBoardProps) {
               <ShelfList aria-label={`${zone.title} 선반`}>
                 {zoneContents.shelf.map((ingredient) => (
                   <li key={ingredient.id}>
-                    <IngredientItem ingredient={ingredient} variant="shelf" />
+                    <FeedIngredientTile ingredient={ingredient} variant="shelf" />
                   </li>
                 ))}
               </ShelfList>
@@ -93,7 +93,7 @@ function Door({ side, items }: { side: DoorSide; items: FridgeIngredient[] }) {
       <DoorSlots aria-label={side === "left" ? "왼쪽 문칸" : "오른쪽 문칸"}>
         {items.map((ingredient) => (
           <li key={ingredient.id}>
-            <IngredientItem ingredient={ingredient} variant="door" />
+            <FeedIngredientTile ingredient={ingredient} variant="door" />
           </li>
         ))}
         {Array.from({ length: emptySlotCount }, (_, index) => (
