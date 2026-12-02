@@ -1,8 +1,8 @@
 /*
  * 장보기 목록 화면의 구매 예상 달력이다.
- * 재료마다 산 날과 구매 주기로 서버가 계산한 다음 구매 날짜를 달력 칸에 재료 이름(작은 화면은 그림)으로 적는다.
- * 다음 구매일이 이미 지난 재료는 오늘 칸에 모아 "N일 지남"으로 알린다.
- * 같은 날 산 재료들의 구매 주기가 다시 겹치는 날은 피버타임으로 칸 바탕과 불꽃으로 표시한다.
+ * 재료마다 산 날과 구매 주기로 서버가 계산한 다음 구매 날짜를 세어 달력 칸에 살 재료 개수 배지로 적는다.
+ * 다음 구매일이 이미 지난 재료는 오늘 칸에 모아 개수에 넣고, 목록에서 "N일 지남"으로 알린다.
+ * 같은 날 산 재료들의 구매 주기가 다시 겹치는 날은 피버타임으로 칸에 작은 불꽃을 둔다.
  * 날짜를 누르면 달력 아래에 그날 살 재료를 체크 목록으로 보여 주고, 고른 재료만 장보기 목록에 한 번에 담는다.
  * 이미 살 것에 있는 재료는 "담김"으로 보여 주고 고를 수 없다. 서버도 이미 목록에 있는 재료는 건너뛴다.
  * 날짜는 모두 지역 날짜 "yyyy-MM-dd" 문자열로 다뤄 시간대 때문에 하루씩 어긋나지 않게 한다.
@@ -42,8 +42,8 @@ type Month = { year: number; month: number };
 const weekdayLabels = ["일", "월", "화", "수", "목", "금", "토"];
 // 주기의 최소공배수가 이보다 길면 1년 넘게 뒤라 장보기 계획에 쓸모가 없어 피버타임으로 치지 않는다.
 const MAX_FEVER_PERIOD_DAYS = 365;
-// 달력 칸에 이름으로 적는 재료 수. 나머지는 "+N"으로 줄인다.
-const CELL_LABEL_COUNT = 2;
+// 살 재료가 이만큼 이상인 날은 개수 배지를 채워 진하게 보여 준다.
+const STRONG_COUNT = 3;
 
 function toDateKey({ year, month }: Month, day: number) {
   return `${year}-${String(month + 1).padStart(2, "0")}-${String(day).padStart(2, "0")}`;
@@ -96,10 +96,6 @@ function getFeverItemsByDate(items: PurchaseScheduleItem[]) {
     itemsByDate.set(feverDate, [...(itemsByDate.get(feverDate) ?? []), ...group]);
   }
   return itemsByDate;
-}
-
-function getNamesText(items: PurchaseScheduleItem[]) {
-  return items.map((item) => item.name).join(", ");
 }
 
 function getWeekday(dateKey: string) {
@@ -302,33 +298,24 @@ function PurchaseCalendar({ fridgeId, toBuyNames, onAddToList }: PurchaseCalenda
           const dayItems = itemsByDate.get(dateKey) ?? [];
           const isFever = feverItemsByDate.has(dateKey);
           const isToday = dateKey === todayKey;
-          const label = `${viewMonth.month + 1}월 ${day}일${isToday ? ", 오늘" : ""}${isFever ? ", 피버타임" : ""}${dayItems.length > 0 ? `, ${getNamesText(dayItems)} 구매 예상` : ""}`;
-          const moreCount = dayItems.length - CELL_LABEL_COUNT;
+          const count = dayItems.length;
+          const label = `${viewMonth.month + 1}월 ${day}일${isToday ? ", 오늘" : ""}${count > 0 ? `, 살 재료 ${count}개` : ""}${isFever ? ", 피버타임" : ""}`;
           return (
             <DayButton
               key={key}
               type="button"
               aria-label={label}
               aria-pressed={dateKey === selectedDate}
-              $isFever={isFever}
               onClick={() => pickDate(dateKey)}
             >
-              <DayTop aria-hidden="true">
-                <DayNumber $isToday={isToday} $isPast={dateKey < todayKey}>
-                  {day}
-                </DayNumber>
-                {isFever && <Flame size={14} />}
-              </DayTop>
-              {dayItems.length > 0 && (
-                <CellLabels aria-hidden="true">
-                  {dayItems.slice(0, CELL_LABEL_COUNT).map((item) => (
-                    <CellLabel key={item.name} $hasEmoji={Boolean(item.emoji)}>
-                      {item.emoji && <i>{item.emoji}</i>}
-                      <span>{item.name}</span>
-                    </CellLabel>
-                  ))}
-                  {moreCount > 0 && <MoreLabel>+{moreCount}</MoreLabel>}
-                </CellLabels>
+              <DayNumber aria-hidden="true" $isToday={isToday} $isPast={dateKey < todayKey}>
+                {day}
+              </DayNumber>
+              {(count > 0 || isFever) && (
+                <DayMarks aria-hidden="true">
+                  {count > 0 && <CountBadge $strong={count >= STRONG_COUNT}>{count}</CountBadge>}
+                  {isFever && <Flame size={14} />}
+                </DayMarks>
               )}
             </DayButton>
           );
@@ -520,20 +507,19 @@ const Days = styled.div`
   }
 `;
 
-// 칸 위에 날짜 숫자, 아래에 그날 살 재료를 적는다. 피버타임 칸만 크림 바탕으로 칠한다.
-const DayButton = styled.button<{ $isFever: boolean }>`
+// 칸 위에 날짜 숫자, 아래에 살 재료 개수 배지와 피버타임 불꽃만 둔다. 재료 이름은 날짜를 눌러 아래 목록에서 본다.
+const DayButton = styled.button`
   min-width: 0;
-  min-height: 84px;
+  min-height: 64px;
   border: 0;
   border-radius: 12px;
-  background: ${(props) => (props.$isFever ? "var(--block-cream)" : "transparent")};
+  background: transparent;
   color: var(--text);
-  padding: 6px;
+  padding: 6px 2px;
   display: flex;
   flex-direction: column;
-  align-items: stretch;
+  align-items: center;
   gap: 4px;
-  text-align: left;
   cursor: pointer;
 
   &:hover {
@@ -550,31 +536,10 @@ const DayButton = styled.button<{ $isFever: boolean }>`
   }
 
   @media (max-width: 760px) {
-    min-height: 64px;
+    min-height: 54px;
     border-radius: 10px;
-    padding: 4px 2px;
-    align-items: center;
-    text-align: center;
-  }
-`;
-
-const DayTop = styled.span`
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 2px;
-
-  svg {
-    flex-shrink: 0;
-    color: var(--warning);
-  }
-
-  @media (max-width: 760px) {
-    justify-content: center;
-
-    svg {
-      display: none;
-    }
+    padding: 4px 1px;
+    gap: 3px;
   }
 `;
 
@@ -591,64 +556,33 @@ const DayNumber = styled.span<{ $isToday: boolean; $isPast: boolean }>`
   font-weight: ${(props) => (props.$isToday ? 700 : 500)};
 `;
 
-const CellLabels = styled.span`
-  min-width: 0;
-  display: grid;
-  gap: 2px;
-
-  @media (max-width: 760px) {
-    display: flex;
-    flex-wrap: wrap;
-    justify-content: center;
-    gap: 0 1px;
-  }
-`;
-
-// 넓은 화면은 그림 + 이름 한 줄, 좁은 화면은 그림만 적는다. 그림이 없는 재료는 좁은 화면에서도 이름 앞 글자를 남긴다.
-const CellLabel = styled.span<{ $hasEmoji: boolean }>`
-  min-width: 0;
+const DayMarks = styled.span`
   display: flex;
   align-items: center;
-  gap: 3px;
-  font-size: 12px;
-  font-weight: 500;
-  line-height: 1.35;
+  justify-content: center;
+  gap: 2px;
 
-  i {
+  svg {
     flex-shrink: 0;
-    font-style: normal;
-  }
-
-  span {
-    min-width: 0;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-  }
-
-  @media (max-width: 760px) {
-    max-width: 100%;
-    font-size: 13px;
-
-    span {
-      display: ${(props) => (props.$hasEmoji ? "none" : "block")};
-      max-width: 2em;
-      font-size: 11px;
-      text-overflow: clip;
-    }
+    color: color-mix(in srgb, var(--warning) 70%, var(--text));
   }
 `;
 
-const MoreLabel = styled.span`
+// 1~2개는 테두리 칩처럼 옅게, 3개 이상은 고른 칩처럼 --primary로 채워 많은 날이 먼저 눈에 띄게 한다.
+const CountBadge = styled.span<{ $strong: boolean }>`
+  min-width: 20px;
+  height: 20px;
+  border: 1px solid ${(props) => (props.$strong ? "var(--primary)" : "var(--border)")};
+  border-radius: 9999px;
+  background: ${(props) => (props.$strong ? "var(--primary)" : "var(--surface)")};
+  color: ${(props) => (props.$strong ? "var(--on-primary)" : "var(--text)")};
+  padding: 0 5px;
+  display: inline-grid;
+  place-items: center;
   font-size: 12px;
-  font-weight: 600;
-  line-height: 1.35;
-  color: var(--text-muted);
-
-  @media (max-width: 760px) {
-    flex-basis: 100%;
-    font-size: 11px;
-  }
+  font-weight: ${(props) => (props.$strong ? 700 : 600)};
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
 `;
 
 const Detail = styled.section`
