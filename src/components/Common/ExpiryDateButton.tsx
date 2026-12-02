@@ -23,7 +23,7 @@ function getErrorMessage(error: unknown) {
   if (error instanceof ApiError && (error.code === "INVALID_INPUT" || error.code === NETWORK_ERROR)) {
     return error.message;
   }
-  return "유통기한을 바꾸지 못했어요. 다시 골라 주세요.";
+  return "유통기한을 바꾸지 못했어요. 다시 시도해 주세요.";
 }
 
 function ExpiryDateButton({ name, expiresAt, disabled = false, onSave }: ExpiryDateButtonProps) {

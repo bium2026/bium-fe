@@ -153,7 +153,7 @@ function ShoppingListPage() {
       // 내보내져서 없는 경우도 같은 404라, 누가 뺐는지는 단정하지 않는다.
       setNotice(
         freshItems.some((freshItem) => freshItem.id === item.id)
-          ? `‘${item.name}’은(는) 그사이 바뀌어서 목록을 새로 불러왔어요. 확인한 뒤 다시 눌러 주세요.`
+          ? `‘${item.name}’은(는) 그사이 바뀌어서 목록을 새로 불러왔어요. 확인하고 다시 시도해 주세요.`
           : `‘${item.name}’은(는) 이미 목록에서 빠졌어요. 목록을 새로 불러왔어요.`,
       );
       return true;
@@ -204,7 +204,7 @@ function ShoppingListPage() {
       updateItems((prev) =>
         prev.map((prevItem) => (prevItem.id === item.id ? { ...prevItem, checked: item.checked } : prevItem)),
       );
-      setItemError(item.id, checked ? "산 것으로 옮기지 못했어요. 다시 눌러 주세요." : "살 것으로 되돌리지 못했어요. 다시 눌러 주세요.");
+      setItemError(item.id, checked ? "산 것으로 옮기지 못했어요. 다시 시도해 주세요." : "살 것으로 되돌리지 못했어요. 다시 시도해 주세요.");
     } finally {
       setPending(item.id, false);
     }
@@ -253,7 +253,7 @@ function ShoppingListPage() {
       if (needsRefresh(error) && (await refreshAfterConflict(item))) return;
       // 순서는 담은 시각으로 정하므로 맨 뒤에 붙여도 원래 자리로 돌아간다. 새로 불러온 목록에 이미 있으면 그대로 둔다.
       updateItems((prev) => (prev.some((prevItem) => prevItem.id === item.id) ? prev : [...prev, item]));
-      setItemError(item.id, "빼지 못했어요. 다시 눌러 주세요.");
+      setItemError(item.id, "빼지 못했어요. 다시 시도해 주세요.");
     } finally {
       setPending(item.id, false);
     }
@@ -279,7 +279,7 @@ function ShoppingListPage() {
         setPage(getErrorState(error));
       } else {
         updateItems((prev) => [...prev, ...removed.filter((removedItem) => !prev.some((item) => item.id === removedItem.id))]);
-        setClearError("산 것을 비우지 못했어요. 다시 눌러 주세요.");
+        setClearError("산 것을 비우지 못했어요. 다시 시도해 주세요.");
       }
     } finally {
       setClearState("idle");
@@ -404,7 +404,7 @@ function ShoppingListPage() {
                     requestAnimationFrame(() => clearButtonRef.current?.focus({ preventScroll: true }));
                   }}
                 >
-                  취소
+                  닫기
                 </ConfirmButton>
               </ClearButtons>
             </ClearConfirm>

@@ -218,8 +218,8 @@ function DetailBody({
       </MainActions>
 
       {!canUseFridge && <Notice>냉장고를 연결하면 담거나 넣을 수 있어요.</Notice>}
-      {addStatus === "error" && <ModalError message="담지 못했어요. 다시 눌러 주세요." />}
-      {favoriteStatus === "error" && <ModalError message="즐겨찾기를 바꾸지 못했어요. 다시 눌러 주세요." />}
+      {addStatus === "error" && <ModalError message="담지 못했어요. 다시 시도해 주세요." />}
+      {favoriteStatus === "error" && <ModalError message="즐겨찾기를 바꾸지 못했어요. 다시 시도해 주세요." />}
 
       {isConfirmingDelete ? (
         <ConfirmBox role="group" aria-label={`${ingredient.name} 삭제 확인`}>
@@ -231,10 +231,10 @@ function DetailBody({
           <ConfirmButtons>
             {/* 실수로 지우지 않도록 취소에 먼저 포커스를 둔다. */}
             <ModalButton type="button" onClick={cancelDelete} aria-disabled={isDeleting || undefined} autoFocus>
-              취소
+              닫기
             </ModalButton>
             <DangerButton type="button" onClick={handleDelete} aria-disabled={isDeleting || undefined}>
-              {isDeleting ? "삭제 중..." : "삭제"}
+              {isDeleting ? "삭제하는 중..." : "삭제하기"}
             </DangerButton>
           </ConfirmButtons>
         </ConfirmBox>
@@ -276,7 +276,7 @@ function DetailBody({
             isBusy={isBusy}
             onBusyChange={onBusyChange}
             onClose={onClose}
-            closeLabel="취소"
+            closeLabel="닫기"
             onSubmit={(values) => onEdit(ingredient, values)}
           />
         )}
@@ -402,10 +402,10 @@ function BasicSettingsForm({ ingredient, isBusy, onBusyChange, onDone, onSubmit 
           </ResetButton>
         )}
         <ModalButton type="button" onClick={onDone} disabled={isBusy}>
-          취소
+          닫기
         </ModalButton>
         <ModalButton type="submit" $primary disabled={!isDirty || isBusy}>
-          {isBusy ? "저장하는 중..." : "저장"}
+          {isBusy ? "저장하는 중..." : "저장하기"}
         </ModalButton>
       </SettingsActions>
     </ModalForm>

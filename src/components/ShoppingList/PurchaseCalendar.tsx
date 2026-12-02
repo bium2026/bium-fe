@@ -110,7 +110,7 @@ function getWeekday(dateKey: string) {
 // 한 번에 담기는 이름 수(1~30개) 같은 입력 오류도 서버 문구가 이유를 알려 주므로 그대로 보여 준다.
 function getAddErrorMessage(error: unknown) {
   if (error instanceof ApiError && (error.status === 400 || error.code === NETWORK_ERROR)) return error.message;
-  return "담지 못했어요. 다시 눌러 주세요.";
+  return "담지 못했어요. 다시 시도해 주세요.";
 }
 
 function getAddResultText(addedCount: number, total: number) {
