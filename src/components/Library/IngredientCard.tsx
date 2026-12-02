@@ -1,9 +1,9 @@
 /*
  * 식재료 도감의 재료 타일이다. 아이콘(이모지·사진)과 이름, 즐겨찾기, 담기·냉장고에 넣기만 보여 준다.
  * 타일을 누르면 재료 정보 모달을 열어 자세한 값을 보고 사진·수정·삭제를 한다.
- * 장본 음식에 담기는 서버에 담길 때까지 버튼을 막는다. 장본 음식 목록에 있는 재료는 버튼이 "담김"으로 바뀌고, 목록에서 빼면 돌아온다.
- * 실패하면 버튼 아래에 알린다.
- * 냉장고에 넣기는 화면의 모달을 열고, 넣고 나면 화면이 fridgeAddedTo로 버튼을 잠깐 "넣음"으로 바꾸게 한다.
+ * 같은 재료를 여러 번 살 수 있어 담기는 언제든 다시 누를 수 있다. 서버에 담길 때까지만 버튼을 막고,
+ * 담기면 잠깐 "담았어요"를 보여 준 뒤 "담기"로 돌아온다. 실패하면 버튼 아래에 알린다.
+ * 냉장고에 넣기는 화면의 모달을 열고, 넣고 나면 화면이 fridgeAddedTo로 버튼을 잠깐 "넣었어요"로 바꾸게 한다.
  * 별 버튼으로 즐겨찾기를 켜고 끈다. 서버에 반영될 때까지 버튼을 막고, 실패하면 버튼 아래에 알린다.
  */
 import { useEffect, useRef, useState } from "react";
@@ -19,8 +19,6 @@ type IngredientCardProps = {
   ingredient: CatalogIngredient;
   // 연결된 냉장고가 없으면 장본 음식에 담거나 냉장고에 넣을 수 없다.
   canUseFridge: boolean;
-  // 같은 이름의 재료가 장본 음식 목록에 있으면 true
-  inGroceries: boolean;
   // 방금 냉장고에 넣었으면 넣은 곳, 아니면 null
   fridgeAddedTo: StorageType | null;
   onAddToGroceries: (ingredient: CatalogIngredient) => Promise<void>;
@@ -33,12 +31,11 @@ type AddStatus = "idle" | "adding" | "added" | "error";
 
 type FavoriteStatus = "idle" | "saving" | "error";
 
-const ADDED_FEEDBACK_MS = 1200;
+const ADDED_FEEDBACK_MS = 1500;
 
 function IngredientCard({
   ingredient,
   canUseFridge,
-  inGroceries,
   fridgeAddedTo,
   onAddToGroceries,
   onOpenFridgeAdd,
@@ -51,14 +48,14 @@ function IngredientCard({
 
   useEffect(() => () => window.clearTimeout(timerRef.current), []);
 
-  const isAddBusy = addStatus === "adding" || addStatus === "added";
-  const isAdded = inGroceries && addStatus !== "adding";
+  const isAddBusy = addStatus === "adding";
+  const isAdded = addStatus === "added";
   const isFridgeAdded = fridgeAddedTo !== null;
 
   const handleAdd = async () => {
-    // 같은 재료를 두 번 사는 경우도 있어 담김에서 다시 누르면 한 번 더 담는다.
-    // 요청 중이거나 방금 담았을 때는 잘못 두 번 눌러 겹쳐 담기지 않게 막는다.
+    // 요청 중에 다시 누르면 같은 재료가 겹쳐 담기므로 응답이 올 때까지만 막는다.
     if (isAddBusy) return;
+    window.clearTimeout(timerRef.current);
     setAddStatus("adding");
     try {
       await onAddToGroceries(ingredient);
@@ -118,13 +115,14 @@ function IngredientCard({
             onClick={handleAdd}
             disabled={!canUseFridge}
             aria-disabled={isAddBusy || undefined}
+            aria-busy={isAddBusy || undefined}
             aria-label={
-              isAdded ? `${ingredient.name} 장본 음식에 담김, 한 번 더 담기` : `${ingredient.name} 장본 음식에 담기`
+              isAdded ? `${ingredient.name} 장본 음식에 담았어요, 한 번 더 담기` : `${ingredient.name} 장본 음식에 담기`
             }
             $added={isAdded}
           >
             {isAdded ? <Check size={16} aria-hidden="true" /> : <Plus size={16} aria-hidden="true" />}
-            <span>{addStatus === "adding" ? "담는 중..." : isAdded ? "담김" : "담기"}</span>
+            <span>{isAddBusy ? "담는 중..." : isAdded ? "담았어요" : "담기"}</span>
           </AddButton>
           <FridgeButton
             type="button"
@@ -132,7 +130,7 @@ function IngredientCard({
             disabled={!canUseFridge}
             aria-label={
               fridgeAddedTo
-                ? `${ingredient.name} ${storageLabel[fridgeAddedTo]}에 넣음, 한 번 더 넣기`
+                ? `${ingredient.name} ${storageLabel[fridgeAddedTo]}에 넣었어요, 한 번 더 넣기`
                 : `${ingredient.name} 냉장고에 넣기`
             }
             title={fridgeAddedTo ? `${storageLabel[fridgeAddedTo]}에 넣었어요` : "냉장고에 넣기"}
@@ -140,7 +138,7 @@ function IngredientCard({
           >
             {isFridgeAdded ? <Check size={16} aria-hidden="true" /> : <Refrigerator size={16} aria-hidden="true" />}
             {/* 넣은 곳은 화면 읽기 프로그램에 도감 화면이 따로 알리므로 버튼에는 짧은 글만 둔다. */}
-            {isFridgeAdded && <span>넣음</span>}
+            {isFridgeAdded && <span>넣었어요</span>}
           </FridgeButton>
         </ActionRow>
         {addStatus === "error" && <ActionError role="alert">담지 못했어요. 다시 시도해 주세요.</ActionError>}
@@ -301,7 +299,7 @@ const ActionRow = styled.div`
   gap: 8px;
 `;
 
-// 담기 전에는 회색 칸, 담은 뒤에는 테두리만 남겨 눌렀다는 것을 보여 준다.
+// 평소에는 회색 칸이고, 방금 담았을 때만 잠깐 테두리만 남겨 담겼다는 것을 보여 준다.
 const AddButton = styled.button<{ $added: boolean }>`
   position: relative;
   z-index: 1;
@@ -350,7 +348,7 @@ const AddButton = styled.button<{ $added: boolean }>`
     font-size: 13px;
   }
 
-  /* 가장 좁은 휴대폰에서는 글자가 잘리지 않게 아이콘을 뺀다. 담김의 체크는 상태를 알리므로 남긴다. */
+  /* 가장 좁은 휴대폰에서는 글자가 잘리지 않게 아이콘을 뺀다. 담았어요의 체크는 결과를 알리므로 남긴다. */
   @media (max-width: 400px) {
     svg {
       display: ${(props) => (props.$added ? "block" : "none")};
@@ -358,7 +356,7 @@ const AddButton = styled.button<{ $added: boolean }>`
   }
 `;
 
-// 넣기 전에는 아이콘만 둔 원이고, 넣은 뒤에는 "넣음" 글자가 붙은 알약으로 늘어난다.
+// 평소에는 아이콘만 둔 원이고, 방금 넣었을 때만 잠깐 "넣었어요" 글자가 붙은 알약으로 늘어난다.
 const FridgeButton = styled.button<{ $added: boolean }>`
   position: relative;
   z-index: 1;
