@@ -3,7 +3,7 @@
  * 타일을 누르면 재료 정보 모달을 열어 자세한 값을 보고 사진·수정·삭제를 한다.
  * 같은 재료를 여러 번 살 수 있어 담기는 언제든 다시 누를 수 있다. 서버에 담길 때까지만 버튼을 막고,
  * 담기면 잠깐 "담았어요"를 보여 준 뒤 "담기"로 돌아온다. 실패하면 버튼 아래에 알린다.
- * 냉장고에 넣기는 화면의 모달을 열고, 넣고 나면 화면이 fridgeAddedTo로 버튼을 잠깐 "넣었어요"로 바꾸게 한다.
+ * 냉장고에 넣기는 담기 옆에 같은 폭으로 두고, 화면의 모달을 열고, 넣고 나면 화면이 fridgeAddedTo로 버튼을 잠깐 "넣었어요"로 바꾸게 한다.
  * 별 버튼으로 즐겨찾기를 켜고 끈다. 서버에 반영될 때까지 버튼을 막고, 실패하면 버튼 아래에 알린다.
  */
 import { useEffect, useRef, useState } from "react";
@@ -136,7 +136,7 @@ function IngredientCard({
           >
             {isFridgeAdded ? <Check size={16} aria-hidden="true" /> : <Refrigerator size={16} aria-hidden="true" />}
             {/* 넣은 곳은 화면 읽기 프로그램에 도감 화면이 따로 알리므로 버튼에는 짧은 글만 둔다. */}
-            {isFridgeAdded && <span>넣었어요</span>}
+            <span>{isFridgeAdded ? "넣었어요" : "넣기"}</span>
           </FridgeButton>
         </ActionRow>
         {addStatus === "error" && <ActionError role="alert">담지 못했어요. 다시 시도해 주세요.</ActionError>}
@@ -295,6 +295,10 @@ const ActionRow = styled.div`
   display: flex;
   align-items: center;
   gap: 8px;
+
+  @media (max-width: 400px) {
+    gap: 6px;
+  }
 `;
 
 // 평소에는 회색 칸이고, 방금 담았을 때만 잠깐 테두리만 남겨 담겼다는 것을 보여 준다.
@@ -346,26 +350,29 @@ const AddButton = styled.button<{ $added: boolean }>`
     font-size: 13px;
   }
 
-  /* 가장 좁은 휴대폰에서는 글자가 잘리지 않게 아이콘을 뺀다. 담았어요의 체크는 결과를 알리므로 남긴다. */
+  /* 가장 좁은 휴대폰에서는 넣기와 반씩 나눠도 글자가 잘리지 않게 안쪽 여백을 줄이고, 긴 "담았어요"일 때만 체크를 뺀다.
+     담았다는 것은 글자와 테두리로 바뀐 모양이 알린다. */
   @media (max-width: 400px) {
+    padding: 0 4px;
+
     svg {
-      display: ${(props) => (props.$added ? "block" : "none")};
+      display: ${(props) => (props.$added ? "none" : "block")};
     }
   }
 `;
 
-// 평소에는 아이콘만 둔 원이고, 방금 넣었을 때만 잠깐 "넣었어요" 글자가 붙은 알약으로 늘어난다.
+// 담기와 같은 폭의 테두리 알약이고, 방금 넣었을 때만 잠깐 회색 칸으로 바뀌어 "넣었어요"를 보여 준다.
 const FridgeButton = styled.button<{ $added: boolean }>`
   position: relative;
   z-index: 1;
-  flex-shrink: 0;
-  min-width: 36px;
+  flex: 1;
+  min-width: 0;
   height: 36px;
   border: 1px solid var(--border);
   border-radius: 9999px;
   background: ${(props) => (props.$added ? "var(--surface-soft)" : "var(--surface)")};
   color: var(--text);
-  padding: ${(props) => (props.$added ? "0 10px" : "0")};
+  padding: 0 12px;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -374,6 +381,12 @@ const FridgeButton = styled.button<{ $added: boolean }>`
   font-weight: 600;
   white-space: nowrap;
   cursor: pointer;
+
+  span {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
 
   svg {
     flex-shrink: 0;
@@ -389,10 +402,17 @@ const FridgeButton = styled.button<{ $added: boolean }>`
   }
 
   @media (max-width: 760px) {
-    min-width: 32px;
-    height: 32px;
-    padding: ${(props) => (props.$added ? "0 8px" : "0")};
+    padding: 0 8px;
     font-size: 13px;
+  }
+
+  /* 담기와 같이 가장 좁은 휴대폰에서는 안쪽 여백을 줄이고, 긴 "넣었어요"일 때만 체크를 뺀다. */
+  @media (max-width: 400px) {
+    padding: 0 4px;
+
+    svg {
+      display: ${(props) => (props.$added ? "none" : "block")};
+    }
   }
 `;
 
