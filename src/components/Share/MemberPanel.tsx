@@ -41,7 +41,7 @@ function MemberPanel({ members, invite }: MemberPanelProps) {
                 <Name>
                   <span>{member.nickname}</span>
                   {member.isMe && <MeTag>나</MeTag>}
-                  <RoleTag $owner={member.role === "OWNER"}>{roleLabel[member.role]}</RoleTag>
+                  <RoleTag size="sm" $owner={member.role === "OWNER"}>{roleLabel[member.role]}</RoleTag>
                 </Name>
               </Row>
             </li>

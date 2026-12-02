@@ -18,6 +18,7 @@ import type {
   CatalogIngredientCreateRequest,
   CatalogMySettingsRequest,
 } from "../../api/ingredientCatalog";
+import Chip from "../Common/Chip";
 import IngredientIcon from "../Common/IngredientIcon";
 import { categoryLabel } from "./libraryCategories";
 import IngredientForm from "./IngredientForm";
@@ -171,9 +172,9 @@ function DetailBody({
         <HeroText>
           <Name>{ingredient.name}</Name>
           <Chips>
-            <Chip>{categoryLabel[ingredient.category]}</Chip>
-            <Chip>{ingredient.basic ? "기본 재료" : "내 재료"}</Chip>
-            {ingredient.customized && <Chip>내 설정</Chip>}
+            <Chip size="sm">{categoryLabel[ingredient.category]}</Chip>
+            <Chip size="sm">{ingredient.basic ? "기본 재료" : "내 재료"}</Chip>
+            {ingredient.customized && <Chip size="sm">내 설정</Chip>}
           </Chips>
         </HeroText>
         <FavoriteButton
@@ -463,21 +464,6 @@ const Chips = styled.p`
   display: flex;
   flex-wrap: wrap;
   gap: 6px;
-`;
-
-// 앱의 다른 칩처럼 흰(다크: 검은) 바탕에 테두리만 둔다.
-const Chip = styled.span`
-  height: 26px;
-  border: 1px solid var(--border);
-  border-radius: 9999px;
-  background: var(--surface);
-  color: var(--text);
-  padding: 0 10px;
-  display: inline-flex;
-  align-items: center;
-  font-size: 13px;
-  font-weight: 600;
-  white-space: nowrap;
 `;
 
 const FavoriteButton = styled.button<{ $active: boolean }>`

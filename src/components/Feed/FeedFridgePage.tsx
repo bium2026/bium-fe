@@ -150,7 +150,7 @@ function FeedFridgePage() {
                 멤버 {fridge.memberCount}명 · 재료 {fridge.itemCount}개
               </span>
             </p>
-            {fridge.mine && <MineBadge>내 냉장고</MineBadge>}
+            {fridge.mine && <MineBadge size="sm">내 냉장고</MineBadge>}
           </Owner>
           <PageTitle>{fridge.name}</PageTitle>
         </HeadText>

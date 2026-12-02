@@ -3,6 +3,7 @@
  */
 import { keyframes } from "@emotion/react";
 import styled from "@emotion/styled";
+import Chip from "../Common/Chip";
 
 export const Wrapper = styled.section`
   width: min(1180px, 100%);
@@ -107,20 +108,10 @@ export const OutlineButton = styled.button`
   }
 `;
 
-export const MineBadge = styled.span`
+export const MineBadge = styled(Chip)`
   flex: none;
-  min-height: 20px;
-  border-radius: 9999px;
-  background: var(--surface-soft);
   color: var(--text-muted);
-  padding: 0 7px;
-  display: inline-flex;
-  align-items: center;
-  font-size: 12px;
-  font-weight: 700;
-  white-space: nowrap;
 `;
-
 export const ScreenReaderText = styled.span`
   position: absolute;
   width: 1px;

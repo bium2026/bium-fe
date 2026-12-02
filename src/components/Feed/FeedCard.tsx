@@ -1,6 +1,6 @@
 /*
  * 피드에 보이는 공개 냉장고 카드다.
- * 흰 패널에 주인과 냉장고 이름, 구역별 재료 수 칩을 놓고, 좋아요·저장 버튼, 코멘트 수, 구경하기를 둔다.
+ * 흰 패널에 주인과 냉장고 이름, 구역 색 점과 구역별 재료 수를 놓고, 좋아요·저장 버튼, 코멘트 수, 구경하기를 둔다.
  * 재료 이름은 카드에 보여 주지 않고 구경하기 화면에서 보여 준다.
  * 구경하기 링크가 카드 전체를 덮어 카드 어디를 눌러도 구경하기로 가고, 좋아요·저장 버튼만 그 위에 올려 따로 눌린다.
  */
@@ -9,6 +9,7 @@ import styled from "@emotion/styled";
 import { ChevronRight, MessageCircle } from "lucide-react";
 import { Link } from "react-router";
 import type { FeedFridge, FeedReaction, FeedStorages } from "../../api/feed";
+import ZoneDot from "../Common/ZoneDot";
 import { zoneMeta, type ZoneMeta } from "../Fridge/fridgeZones";
 import FeedReactions from "./FeedReactions";
 import { getAvatarText } from "./feedFormat";
@@ -43,16 +44,17 @@ function FeedCard({ fridge, onReactionChange, onSaveSettled }: FeedCardProps) {
             멤버 {fridge.memberCount}명
           </Meta>
         </OwnerText>
-        {fridge.mine && <MineBadge>내 냉장고</MineBadge>}
+        {fridge.mine && <MineBadge size="sm">내 냉장고</MineBadge>}
       </Owner>
 
-      {/* 재료 수는 구역 색 칩으로 나눠 보여 준다. 칩 수가 늘 같아야 카드 높이가 고르다. */}
+      {/* 재료 수는 구역 색 점과 함께 구역별로 나눠 보여 준다. 구역 수가 늘 같아야 카드 높이가 고르다. */}
       <Zones aria-label={`${fridge.name} 재료 ${fridge.itemCount}개`}>
         {feedStorages.map(({ key, meta }) => (
-          <ZoneChip key={key} $tone={meta.tone} $empty={fridge.storages[key].count === 0}>
+          <Zone key={key} $empty={fridge.storages[key].count === 0}>
+            <ZoneDot aria-hidden="true" $tone={meta.tone} $glow />
             {meta.title}
             <strong>{fridge.storages[key].count}</strong>
-          </ZoneChip>
+          </Zone>
         ))}
       </Zones>
 
@@ -166,20 +168,16 @@ const Zones = styled.ul`
   list-style: none;
   display: flex;
   flex-wrap: wrap;
-  gap: 6px;
+  gap: 6px 16px;
 `;
 
-// 파스텔은 작은 표시에만 쓰는 규칙대로, 구역 색은 칩 바탕에만 칠하고 글자는 본문 색으로 둔다.
-// 빈 구역은 바탕을 옅게 해 재료가 있는 구역이 먼저 보이게 한다.
-const ZoneChip = styled.li<{ $tone: string; $empty: boolean }>`
-  min-height: 28px;
-  border-radius: 9999px;
-  background: ${(props) => (props.$empty ? `color-mix(in srgb, ${props.$tone} 40%, var(--surface))` : props.$tone)};
+// 바탕·테두리 없이 구역 색 점과 글자만 한 줄에 둔다. 빈 구역은 글자를 옅게 해 재료가 있는 구역이 먼저 보이게 한다.
+const Zone = styled.li<{ $empty: boolean }>`
+  min-height: 24px;
   color: ${(props) => (props.$empty ? "var(--text-muted)" : "var(--text)")};
-  padding: 0 10px;
   display: inline-flex;
   align-items: center;
-  gap: 5px;
+  gap: 6px;
   font-size: 13px;
   font-weight: 600;
   white-space: nowrap;
@@ -189,7 +187,6 @@ const ZoneChip = styled.li<{ $tone: string; $empty: boolean }>`
     font-variant-numeric: tabular-nums;
   }
 `;
-
 // 좋아요·저장 오류 문구가 버튼 아래에 붙어 높이가 달라져도 버튼 줄은 위쪽에 맞춘다.
 const Footer = styled.div`
   border-top: 1px solid var(--border);

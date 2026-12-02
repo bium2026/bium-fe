@@ -13,6 +13,7 @@ import { ApiError } from "../../api/client";
 import type { RecipeIngredient } from "../../api/recipe";
 import { addRecipeMissingItems } from "../../api/shoppingList";
 import { playSound } from "../../sound/soundEffects";
+import Chip from "../Common/Chip";
 
 type MissingIngredientModalProps = {
   recipeId: number;
@@ -195,7 +196,13 @@ function MissingIngredientForm({
                       <strong>{item.name}</strong>
                       {item.amount && <span>{item.amount}</span>}
                     </ChoiceName>
-                    <RequiredTag $required={item.required}>{item.required ? "필수" : "선택"}</RequiredTag>
+                    {item.required ? (
+                      <Chip size="sm" tone="danger" variant="status">
+                        필수
+                      </Chip>
+                    ) : (
+                      <Chip size="sm">선택</Chip>
+                    )}
                   </Choice>
                 </li>
               ))}
@@ -419,15 +426,6 @@ const ChoiceName = styled.span`
     font-weight: 400;
     color: var(--text-muted);
   }
-`;
-
-const RequiredTag = styled.span<{ $required: boolean }>`
-  border-radius: 50px;
-  background: ${(props) => (props.$required ? "var(--block-pink)" : "var(--surface-soft)")};
-  padding: 3px 9px;
-  font-size: 12px;
-  font-weight: ${(props) => (props.$required ? 700 : 480)};
-  white-space: nowrap;
 `;
 
 const Hint = styled.p`

@@ -82,6 +82,7 @@ import type { FridgeContents, FridgeIngredient, SectionId, ZoneId, ZoneIngredien
 import { adjacentZone, isZoneId, zoneMeta, zoneOrder, type ZoneDirection } from "./fridgeZones";
 import { startReceiptScan, type ReceiptScan } from "./receiptScan";
 import { playSound } from "../../sound/soundEffects";
+import ZoneDot from "../Common/ZoneDot";
 
 type LoadState =
   | { status: "loading" }
@@ -1235,16 +1236,6 @@ const ZoneShortcut = styled.button<{ $current: boolean }>`
 const ZoneCount = styled.span`
   color: var(--text-muted);
   font-variant-numeric: tabular-nums;
-`;
-
-// 다크 테마의 짙은 구역 색도 바탕에 묻히지 않게 구역 테두리와 같은 색으로 두른다.
-const ZoneDot = styled.span<{ $tone: string }>`
-  flex-shrink: 0;
-  width: 8px;
-  height: 8px;
-  border: 1px solid color-mix(in srgb, ${(props) => props.$tone} var(--fridge-frame-mix), var(--text));
-  border-radius: 999px;
-  background: ${(props) => props.$tone};
 `;
 
 const ZoneTitle = styled.h1`

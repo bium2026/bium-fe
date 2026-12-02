@@ -14,6 +14,7 @@ import { ApiError } from "../../api/client";
 import { undoCooking } from "../../api/cooking";
 import { getRecipe, type Recipe, type RecipeIngredient } from "../../api/recipe";
 import { useRecipeStore } from "../../store/recipeStore";
+import Chip, { type ChipTone } from "../Common/Chip";
 import { formatServings } from "./recipeFormat";
 import { getShareErrorMessage } from "../Share/shareFormat";
 import CookingModal from "./CookingModal";
@@ -22,7 +23,7 @@ import RecipeMetaChips from "./RecipeMetaChips";
 import RecipeSteps from "./RecipeSteps";
 import { getHoldings, type Holdings } from "./recipeHoldings";
 import { getRecipeTone } from "./recipeTone";
-import { URGENT_DAYS, formatDaysLeft, getDaysLeft } from "./urgentItems";
+import { formatDaysLeft, getDaysLeft } from "./urgentItems";
 import { playSound } from "../../sound/soundEffects";
 
 type DetailView =
@@ -71,10 +72,10 @@ function getFreshness(daysLeft: number): Freshness {
   return "safe";
 }
 
-const freshnessColor: Record<Freshness, string> = {
-  urgent: "var(--danger)",
-  soon: "var(--warning)",
-  safe: "var(--success)",
+const freshnessTone: Record<Freshness, ChipTone> = {
+  urgent: "danger",
+  soon: "warning",
+  safe: "success",
 };
 
 // 서버 값은 소수 둘째 자리까지 와서 소수 한 자리로 보여 준다.
@@ -244,14 +245,6 @@ function RecipeDetailPage() {
   const otherIngredients = shownIngredients.filter((item) => item.source === null);
   const basicIngredients = shownIngredients.filter((item) => item.source === "BASIC");
   const missingIngredients = getMissingIngredients(shownIngredients);
-  const urgentCount = new Set(
-    fridgeIngredients
-      .filter((item) => {
-        const daysLeft = getItemDaysLeft(item.name);
-        return daysLeft !== null && daysLeft <= URGENT_DAYS;
-      })
-      .map((item) => item.name),
-  ).size;
   const nutrition = [
     { label: "탄수화물", grams: recipe.nutrition.carbohydrateG, tone: "var(--block-cream)" },
     { label: "단백질", grams: recipe.nutrition.proteinG, tone: "var(--block-mint)" },
@@ -269,13 +262,7 @@ function RecipeDetailPage() {
             {recipe.emoji ?? recipe.name.slice(0, 1)}
           </HeroEmoji>
           <HeroText>
-            <TitleLine>
-              <h1>{recipe.name}</h1>
-              {urgentCount > 0 && <Badge $tone="var(--block-cream)">임박 재료 {urgentCount}개</Badge>}
-              {missingIngredients.length > 0 && (
-                <Badge $tone="var(--block-pink)">재료 {missingIngredients.length}개 부족</Badge>
-              )}
-            </TitleLine>
+            <Title>{recipe.name}</Title>
             <RecipeMetaChips recipe={recipe} showCalories />
           </HeroText>
         </Hero>
@@ -327,7 +314,13 @@ function RecipeDetailPage() {
                     const daysLeft = getItemDaysLeft(item.name);
                     if (daysLeft === null) return null;
                     return (
-                      <DaysLeft $color={freshnessColor[getFreshness(daysLeft)]}>{formatDaysLeft(daysLeft)}</DaysLeft>
+                      <Badge
+                        size="sm"
+                        tone={freshnessTone[getFreshness(daysLeft)]}
+                        variant={daysLeft <= 0 ? "solid" : "status"}
+                      >
+                        {formatDaysLeft(daysLeft)}
+                      </Badge>
                     );
                   }}
                 />
@@ -471,7 +464,7 @@ function IngredientGroup({ title, ingredients, emoji, tone, renderEnd }: Ingredi
               {item.amount && <span>{item.amount}</span>}
             </IngredientText>
             <IngredientEnd>
-              {!item.required && <Badge $tone="var(--surface-soft)">선택</Badge>}
+              {!item.required && <Badge size="sm">선택</Badge>}
               {renderEnd?.(item)}
             </IngredientEnd>
           </li>
@@ -604,32 +597,15 @@ const HeroText = styled.div`
   gap: 12px;
 `;
 
-const TitleLine = styled.div`
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 8px 12px;
-
-  h1 {
-    font-size: 28px;
-    font-weight: 700;
-    letter-spacing: -0.6px;
-    overflow-wrap: anywhere;
-  }
+const Title = styled.h1`
+  font-size: 28px;
+  font-weight: 700;
+  letter-spacing: -0.6px;
+  overflow-wrap: anywhere;
 `;
 
-const Badge = styled.span<{ $tone: string }>`
+const Badge = styled(Chip)`
   flex: none;
-  height: 24px;
-  border-radius: 6px;
-  background: ${(props) => props.$tone};
-  color: var(--text);
-  padding: 0 8px;
-  display: inline-flex;
-  align-items: center;
-  font-size: 13px;
-  font-weight: 600;
-  white-space: nowrap;
 `;
 
 const Summary = styled.p`
@@ -811,20 +787,6 @@ const IngredientEnd = styled.span`
   &:empty {
     display: none;
   }
-`;
-
-// 남은 날을 냉장고 재료 카드와 같은 기준의 색으로 칠한다. 옅은 바탕은 같은 색을 섞어 다크에서도 글자가 읽힌다.
-const DaysLeft = styled.span<{ $color: string }>`
-  height: 24px;
-  border-radius: 6px;
-  background: color-mix(in srgb, ${(props) => props.$color} 14%, transparent);
-  color: ${(props) => props.$color};
-  padding: 0 8px;
-  display: inline-flex;
-  align-items: center;
-  font-size: 13px;
-  font-weight: 700;
-  white-space: nowrap;
 `;
 
 const BasicBlock = styled.div`

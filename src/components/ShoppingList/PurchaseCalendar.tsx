@@ -17,6 +17,7 @@ import { getPurchaseSchedule } from "../../api/purchaseSchedule";
 import type { PurchaseScheduleItem } from "../../api/purchaseSchedule";
 import type { ShoppingListItem } from "../../api/shoppingList";
 import { playSound } from "../../sound/soundEffects";
+import Chip from "../Common/Chip";
 import { getDaysLeft } from "../Fridge/fridgeLayout";
 import { formatDate, getDateAfter } from "../Library/libraryDate";
 
@@ -340,10 +341,9 @@ function PurchaseCalendar({ fridgeId, toBuyNames, onAddToList }: PurchaseCalenda
             {formatDate(selectedDate)} {weekdayLabels[getWeekday(selectedDate)]}요일
           </h3>
           {isSelectedFever && (
-            <FeverBadge>
-              <Flame size={13} aria-hidden="true" />
+            <Chip size="sm" tone="warning" variant="status">
               피버타임
-            </FeverBadge>
+            </Chip>
           )}
         </DetailHead>
 
@@ -376,8 +376,16 @@ function PurchaseCalendar({ fridgeId, toBuyNames, onAddToList }: PurchaseCalenda
                       <b>{item.name}</b>
                       <span>{item.cycleDays}일마다</span>
                     </ItemText>
-                    {overdueDays > 0 && <OverdueBadge>{overdueDays}일 지남</OverdueBadge>}
-                    {isInList && <InListTag id={inListId}>담김</InListTag>}
+                    {overdueDays > 0 && (
+                      <DetailChip size="sm" tone="danger" variant="solid">
+                        {overdueDays}일 지남
+                      </DetailChip>
+                    )}
+                    {isInList && (
+                      <DetailChip size="sm" tone="success" variant="status" id={inListId}>
+                        담김
+                      </DetailChip>
+                    )}
                   </DetailItem>
                 );
               })}
@@ -445,13 +453,13 @@ const MonthNav = styled.div`
   gap: 4px;
 `;
 
-// 다음 피버타임으로 가는 작은 알약이다. 피버타임 칸과 같은 크림색을 써서 무엇을 뜻하는지 따로 설명하지 않는다.
+// 다음 피버타임으로 가는 작은 테두리 알약이다. 피버타임 칸과 같은 불꽃 아이콘으로 무엇을 뜻하는지 알린다.
 const FeverButton = styled.button`
   margin-right: 4px;
   height: 32px;
-  border: 0;
+  border: 1px solid var(--border);
   border-radius: 9999px;
-  background: var(--block-cream);
+  background: var(--surface);
   color: var(--text);
   padding: 0 12px 0 10px;
   display: inline-flex;
@@ -464,11 +472,11 @@ const FeverButton = styled.button`
 
   svg {
     flex-shrink: 0;
-    color: var(--warning);
+    color: color-mix(in srgb, var(--warning) 70%, var(--text));
   }
 
   &:hover {
-    box-shadow: inset 0 0 0 1px var(--border);
+    background: var(--surface-soft);
   }
 `;
 
@@ -662,22 +670,6 @@ const DetailHead = styled.div`
   }
 `;
 
-const FeverBadge = styled.span`
-  border-radius: 9999px;
-  background: var(--block-cream);
-  color: var(--text);
-  padding: 2px 8px;
-  display: inline-flex;
-  align-items: center;
-  gap: 3px;
-  font-size: 12px;
-  font-weight: 600;
-
-  svg {
-    color: var(--warning);
-  }
-`;
-
 const DetailList = styled.ul`
   list-style: none;
   display: grid;
@@ -768,30 +760,11 @@ const ItemText = styled.label`
   }
 `;
 
-const OverdueBadge = styled.span`
+// 줄 끝에 붙는 상태 칩이다. 줄 전체가 눌리는 체크 칸이라 칩은 눌림을 가로채지 않는다.
+const DetailChip = styled(Chip)`
   flex-shrink: 0;
-  border-radius: 9999px;
-  background: var(--block-pink);
-  color: var(--text);
-  padding: 2px 8px;
-  font-size: 12px;
-  font-weight: 600;
-  white-space: nowrap;
   pointer-events: none;
 `;
-
-const InListTag = styled.span`
-  flex-shrink: 0;
-  border-radius: 9999px;
-  background: var(--surface-soft);
-  color: var(--text-muted);
-  padding: 2px 8px;
-  font-size: 12px;
-  font-weight: 600;
-  white-space: nowrap;
-  pointer-events: none;
-`;
-
 const AddRow = styled.div`
   margin-top: 4px;
   display: flex;

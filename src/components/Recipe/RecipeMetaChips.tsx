@@ -1,9 +1,10 @@
 /*
- * 레시피의 조리 시간·난이도·인분(상세 화면에서는 칼로리까지)을 파스텔 칩 한 줄로 보여 준다.
+ * 레시피의 조리 시간·난이도·인분(상세 화면에서는 칼로리까지)을 테두리 칩 한 줄로 보여 준다.
  * 상세 화면 머리와 추천 레시피 카드가 같이 쓴다. AI가 주지 않아 null인 값의 칩은 뺀다.
  */
 import type { ReactNode } from "react";
 import styled from "@emotion/styled";
+import Chip from "../Common/Chip";
 import { ChefHat, Clock3, Flame, Users } from "lucide-react";
 import type { Recipe } from "../../api/recipe";
 import { formatCalories, formatCookTime, formatDifficulty, formatServings } from "./recipeFormat";
@@ -20,28 +21,28 @@ function RecipeMetaChips({ recipe, showCalories = false, children }: RecipeMetaC
     <MetaLine>
       {children}
       {recipe.cookTimeMinutes !== null && (
-        <MetaChip $tone="var(--block-mint)">
+        <Chip>
           <Clock3 size={15} aria-hidden="true" />
           {formatCookTime(recipe.cookTimeMinutes)}
-        </MetaChip>
+        </Chip>
       )}
       {recipe.difficulty !== null && (
-        <MetaChip $tone="var(--block-lilac)">
+        <Chip>
           <ChefHat size={15} aria-hidden="true" />
           난이도 {formatDifficulty(recipe.difficulty)}
-        </MetaChip>
+        </Chip>
       )}
       {recipe.servings !== null && (
-        <MetaChip $tone="var(--block-cream)">
+        <Chip>
           <Users size={15} aria-hidden="true" />
           {formatServings(recipe.servings)}
-        </MetaChip>
+        </Chip>
       )}
       {showCalories && recipe.caloriesKcal !== null && (
-        <MetaChip $tone="var(--block-coral)">
+        <Chip>
           <Flame size={15} aria-hidden="true" />
           1인분 {formatCalories(recipe.caloriesKcal)}
-        </MetaChip>
+        </Chip>
       )}
     </MetaLine>
   );
@@ -58,18 +59,4 @@ const MetaLine = styled.span`
   &:empty {
     display: none;
   }
-`;
-
-const MetaChip = styled.span<{ $tone: string }>`
-  height: 30px;
-  border-radius: 9999px;
-  background: ${(props) => props.$tone};
-  color: var(--text);
-  padding: 0 12px;
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  font-size: 14px;
-  font-weight: 600;
-  white-space: nowrap;
 `;

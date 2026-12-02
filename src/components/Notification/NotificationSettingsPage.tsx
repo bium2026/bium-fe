@@ -16,6 +16,7 @@ import {
   type NotificationSetting,
   type NotificationSettingRequest,
 } from "../../api/notification";
+import Chip from "../Common/Chip";
 import { Switch } from "../Common/Switch";
 
 type LoadState =
@@ -268,7 +269,9 @@ function SettingsForm({ saved, onSaved }: SettingsFormProps) {
               onClick={() => toggleKind("notifyDday")}
             >
               <SwitchText>
-                오늘까지인 재료 <Badge $tone="dday">D-day</Badge>
+                오늘까지인 재료 <Chip size="sm" tone="danger" variant="solid">
+                  D-day
+                </Chip>
               </SwitchText>
               <span aria-hidden="true" className="track" />
             </Switch>
@@ -282,7 +285,9 @@ function SettingsForm({ saved, onSaved }: SettingsFormProps) {
               onClick={() => toggleKind("notifyD3")}
             >
               <SwitchText>
-                3일 남은 재료 <Badge $tone="d3">D-3</Badge>
+                3일 남은 재료 <Chip size="sm" tone="danger" variant="status">
+                  D-3
+                </Chip>
               </SwitchText>
               <span aria-hidden="true" className="track" />
             </Switch>
@@ -567,18 +572,6 @@ const SelectBox = styled.div`
     pointer-events: none;
     color: var(--text-muted);
   }
-`;
-
-const Badge = styled.span<{ $tone: "dday" | "d3" }>`
-  height: 22px;
-  padding: 0 8px;
-  border-radius: 9999px;
-  background: ${(props) => (props.$tone === "dday" ? "var(--block-coral)" : "var(--block-cream)")};
-  color: var(--text);
-  font-size: 12px;
-  font-weight: 700;
-  display: inline-flex;
-  align-items: center;
 `;
 
 const EmailForm = styled.form`

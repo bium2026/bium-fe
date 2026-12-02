@@ -103,7 +103,7 @@ function IngredientItem({
       </IconWrap>
       <Name $variant={variant}>{ingredient.name}</Name>
       {daysLeft !== null && (
-        <Badge $variant={variant} $freshness={freshness} $motion={motion} $offset={offset}>
+        <Badge $variant={variant} $freshness={freshness} $today={daysLeft === 0} $motion={motion} $offset={offset}>
           <span aria-hidden="true">{getBadgeText(daysLeft)}</span>
           <ScreenReaderText>{getBadgeDescription(daysLeft)}</ScreenReaderText>
         </Badge>
@@ -119,13 +119,18 @@ function IngredientItem({
 
 export default IngredientItem;
 
-const badgeBackground: Record<Freshness, string> = {
-  expired: "var(--text)",
-  urgent: "var(--block-coral)",
-  soon: "var(--block-cream)",
-  safe: "var(--block-mint)",
+// 배지는 공용 칩(Common/Chip)의 상태 칩처럼 테두리 + 앞의 작은 색 점 + 본문 색 글자로 신선도를 보여 준다.
+// 오늘까지인 재료와 지난 재료만 빨강을 옅게 섞어 바탕을 채우고, 글자도 글자색과 섞은 빨강으로 4.5:1을 넘긴다.
+const badgeDot: Record<Freshness, string> = {
+  expired: "var(--danger)",
+  urgent: "var(--danger)",
+  soon: "var(--warning)",
+  safe: "var(--success)",
 };
 
+function isSolidBadge(props: StyleProps & { $today: boolean }) {
+  return props.$freshness === "expired" || props.$today;
+}
 type StyleProps = {
   $variant: IngredientItemProps["variant"];
   $freshness: Freshness;
@@ -343,7 +348,7 @@ const Name = styled.strong<{ $variant: IngredientItemProps["variant"] }>`
   }
 `;
 
-const Badge = styled.span<MotionProps>`
+const Badge = styled.span<MotionProps & { $today: boolean }>`
   ${(props) =>
     props.$variant === "shelf"
       ? `
@@ -352,18 +357,34 @@ const Badge = styled.span<MotionProps>`
         right: 5px;
       `
       : ""}
+  border: 1px solid
+    ${(props) => (isSolidBadge(props) ? "color-mix(in srgb, var(--danger) 35%, var(--surface))" : "var(--border)")};
   border-radius: 999px;
-  background: ${(props) => badgeBackground[props.$freshness]};
-  color: ${(props) => (props.$freshness === "expired" ? "var(--surface)" : "var(--text)")};
-  padding: 2px 6px;
+  background: ${(props) =>
+    isSolidBadge(props) ? "color-mix(in srgb, var(--danger) 14%, var(--surface))" : "var(--surface)"};
+  color: ${(props) => (isSolidBadge(props) ? "color-mix(in srgb, var(--danger) 70%, var(--text))" : "var(--text)")};
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  padding: 1px 6px;
   font-size: 11px;
   font-weight: 700;
   line-height: 1.2;
   white-space: nowrap;
   ${getBadgeAnimation}
 
+  &::before {
+    content: "";
+    display: ${(props) => (isSolidBadge(props) ? "none" : "block")};
+    flex-shrink: 0;
+    width: 5px;
+    height: 5px;
+    border-radius: 999px;
+    background: ${(props) => badgeDot[props.$freshness]};
+  }
+
   @media (max-width: 760px) {
-    padding: 1px 5px;
+    padding: 0 5px;
     font-size: 10px;
   }
 `;
@@ -372,7 +393,7 @@ const ScreenReaderText = styled.span`
   ${screenReaderOnly}
 `;
 
-// 막대는 얇아서 배지의 옅은 파스텔 대신 진한 색을 쓴다. 지난 재료는 막대를 그리지 않는다.
+// 막대는 얇아서 섞지 않은 상태 색을 그대로 쓴다. 지난 재료는 막대를 그리지 않는다.
 const barColor: Record<Freshness, string> = {
   expired: "var(--text)",
   urgent: "var(--accent-magenta)",
