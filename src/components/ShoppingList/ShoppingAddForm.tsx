@@ -142,7 +142,8 @@ const AddButton = styled.button`
   &:disabled,
   &[aria-disabled="true"] {
     cursor: not-allowed;
-    opacity: 0.45;
+    background: var(--disabled-bg);
+    color: var(--disabled-text);
   }
 `;
 

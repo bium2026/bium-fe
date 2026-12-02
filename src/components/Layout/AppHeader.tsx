@@ -29,13 +29,22 @@ function AppHeader() {
 
   // 좁은 화면에서는 메뉴가 한 줄을 넘쳐 가로로 밀리므로, 지금 화면의 메뉴가 가운데 보이도록 메뉴 줄을 옮긴다.
   // 메뉴가 다 들어가는 넓은 화면에서는 옮길 곳이 없어 그대로다.
+  // 처음 열 때는 글꼴이 늦게 들어와 메뉴 폭이 바뀌므로, 글꼴이 다 들어온 뒤에 한 번 더 맞춘다.
   useEffect(() => {
-    const menu = menuRef.current;
-    const active = menu?.querySelector<HTMLElement>('[aria-current="page"]');
-    if (!menu || !active) return;
-    const menuRect = menu.getBoundingClientRect();
-    const activeRect = active.getBoundingClientRect();
-    menu.scrollLeft += activeRect.left - menuRect.left - (menuRect.width - activeRect.width) / 2;
+    let ignore = false;
+    const centerActive = () => {
+      const menu = menuRef.current;
+      const active = menu?.querySelector<HTMLElement>('[aria-current="page"]');
+      if (ignore || !menu || !active) return;
+      const menuRect = menu.getBoundingClientRect();
+      const activeRect = active.getBoundingClientRect();
+      menu.scrollLeft += activeRect.left - menuRect.left - (menuRect.width - activeRect.width) / 2;
+    };
+    centerActive();
+    document.fonts.ready.then(centerActive);
+    return () => {
+      ignore = true;
+    };
   }, [pathname]);
 
   return (
@@ -152,6 +161,12 @@ const Menu = styled.nav`
     justify-content: flex-start;
     overflow-x: auto;
     gap: 16px;
+    /* 손가락·트랙패드로 밀면 되고 막대는 메뉴 밑줄과 겹쳐 보여서 숨긴다. 지금 메뉴는 위 효과가 가운데로 옮겨 준다. */
+    scrollbar-width: none;
+
+    &::-webkit-scrollbar {
+      display: none;
+    }
   }
 `;
 

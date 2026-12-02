@@ -123,10 +123,13 @@ const buttonBase = `
     outline-offset: 2px;
   }
 
+  /* 흐리게 하면 다크에서 글자가 바탕에 묻혀서, 누를 수 없는 버튼은 회색 칸과 읽히는 회색 글자로 둔다. */
   &:disabled,
   &[aria-disabled="true"] {
     cursor: not-allowed;
-    opacity: 0.45;
+    border-color: transparent;
+    background: var(--disabled-bg);
+    color: var(--disabled-text);
   }
 `;
 
@@ -135,13 +138,6 @@ export const PrimaryButton = styled.button`
   border: 0;
   background: var(--primary);
   color: var(--on-primary);
-
-  /* 바꿀 것이 없을 때는 흐린 검은 덩어리 대신 회색 칸으로 조용히 둔다. */
-  &:disabled {
-    opacity: 1;
-    background: var(--surface-soft);
-    color: var(--text-subtle);
-  }
 `;
 
 export const OutlineButton = styled.button`
