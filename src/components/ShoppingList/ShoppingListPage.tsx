@@ -26,7 +26,6 @@ import {
 import type { ShoppingListItem } from "../../api/shoppingList";
 import { useFridgeStore } from "../../store/fridgeStore";
 import PurchaseCalendar from "./PurchaseCalendar";
-import ShoppingDayCard from "./ShoppingDayCard";
 import ShoppingAddForm from "./ShoppingAddForm";
 import ShoppingSection from "./ShoppingSection";
 import { playSound } from "../../sound/soundEffects";
@@ -444,7 +443,6 @@ function ShoppingListPage() {
     <Wrapper>
       <TitleRow>
         <h1>장보기 목록</h1>
-        {page.status === "success" && <ShoppingDayCard />}
       </TitleRow>
 
       {notice && (
@@ -477,14 +475,8 @@ const Wrapper = styled.section`
   gap: 24px;
 `;
 
-// 제목은 색 상자 없이 흰 바탕 위 글자로 두고, 장보는 날은 같은 줄 오른쪽에 둔다.
+// 제목은 색 상자 없이 흰 바탕 위 글자로 둔다.
 const TitleRow = styled.header`
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px 16px;
-
   h1 {
     font-size: 28px;
     font-weight: 700;

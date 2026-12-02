@@ -13,11 +13,9 @@ import { keyframes } from "@emotion/react";
 import styled from "@emotion/styled";
 import { Check, ChevronLeft, ChevronRight, Flame, ListPlus } from "lucide-react";
 import { ApiError, NETWORK_ERROR } from "../../api/client";
-import type { DayOfWeek } from "../../api/fridge";
 import { getPurchaseSchedule } from "../../api/purchaseSchedule";
 import type { PurchaseScheduleItem } from "../../api/purchaseSchedule";
 import type { ShoppingListItem } from "../../api/shoppingList";
-import { pickFridge, useFridgeStore } from "../../store/fridgeStore";
 import { playSound } from "../../sound/soundEffects";
 import { getDaysLeft } from "../Fridge/fridgeLayout";
 import { formatDate, getDateAfter } from "../Library/libraryDate";
@@ -40,16 +38,6 @@ type ScheduleState =
 
 type Month = { year: number; month: number };
 
-// Date.getDay() 값(일요일 0)
-const shoppingDayIndex: Record<DayOfWeek, number> = {
-  SUNDAY: 0,
-  MONDAY: 1,
-  TUESDAY: 2,
-  WEDNESDAY: 3,
-  THURSDAY: 4,
-  FRIDAY: 5,
-  SATURDAY: 6,
-};
 const weekdayLabels = ["일", "월", "화", "수", "목", "금", "토"];
 // 주기의 최소공배수가 이보다 길면 1년 넘게 뒤라 장보기 계획에 쓸모가 없어 피버타임으로 치지 않는다.
 const MAX_FEVER_PERIOD_DAYS = 365;
@@ -136,10 +124,6 @@ function getListKey(names: string[]) {
 
 function PurchaseCalendar({ fridgeId, toBuyNames, onAddToList }: PurchaseCalendarProps) {
   const baseId = useId();
-  // 장보는 요일은 제목 줄의 장보는 날 버튼이 바꾸므로 그 버튼과 같이 스토어에서 읽어야 바로 따라 바뀐다.
-  const shoppingDay = useFridgeStore((state) =>
-    state.list.status === "success" ? (pickFridge(state.list.fridges, state.selectedFridgeId)?.shoppingDay ?? null) : null,
-  );
   const [schedule, setSchedule] = useState<ScheduleState>({ status: "loading" });
   const [loadAttempt, setLoadAttempt] = useState(0);
   const [viewMonth, setViewMonth] = useState<Month>(() => getMonthOf(getDateAfter(0)));
@@ -233,7 +217,6 @@ function PurchaseCalendar({ fridgeId, toBuyNames, onAddToList }: PurchaseCalenda
 
   const firstWeekday = new Date(viewMonth.year, viewMonth.month, 1).getDay();
   const dayCount = new Date(viewMonth.year, viewMonth.month + 1, 0).getDate();
-  const shoppingWeekday = shoppingDay ? shoppingDayIndex[shoppingDay] : null;
 
   const pickDate = (dateKey: string) => {
     setPickedDate(dateKey);
@@ -307,10 +290,8 @@ function PurchaseCalendar({ fridgeId, toBuyNames, onAddToList }: PurchaseCalenda
       </MonthBar>
 
       <Weekdays aria-hidden="true">
-        {weekdayLabels.map((label, index) => (
-          <span key={label} className={index === shoppingWeekday ? "shopping-day" : undefined}>
-            {label}
-          </span>
+        {weekdayLabels.map((label) => (
+          <span key={label}>{label}</span>
         ))}
       </Weekdays>
       <Days>
@@ -320,10 +301,7 @@ function PurchaseCalendar({ fridgeId, toBuyNames, onAddToList }: PurchaseCalenda
           const dayItems = itemsByDate.get(dateKey) ?? [];
           const isFever = feverItemsByDate.has(dateKey);
           const isToday = dateKey === todayKey;
-          const isShoppingDay = (firstWeekday + day - 1) % 7 === shoppingWeekday;
-          const label = `${viewMonth.month + 1}월 ${day}일${isToday ? ", 오늘" : ""}${
-            isShoppingDay ? ", 장보는 날" : ""
-          }${isFever ? ", 피버타임" : ""}${dayItems.length > 0 ? `, ${getNamesText(dayItems)} 구매 예상` : ""}`;
+          const label = `${viewMonth.month + 1}월 ${day}일${isToday ? ", 오늘" : ""}${isFever ? ", 피버타임" : ""}${dayItems.length > 0 ? `, ${getNamesText(dayItems)} 구매 예상` : ""}`;
           const moreCount = dayItems.length - CELL_LABEL_COUNT;
           return (
             <DayButton
@@ -335,7 +313,7 @@ function PurchaseCalendar({ fridgeId, toBuyNames, onAddToList }: PurchaseCalenda
               onClick={() => pickDate(dateKey)}
             >
               <DayTop aria-hidden="true">
-                <DayNumber $isToday={isToday} $isPast={dateKey < todayKey} $isBold={isToday || isShoppingDay}>
+                <DayNumber $isToday={isToday} $isPast={dateKey < todayKey}>
                   {day}
                 </DayNumber>
                 {isFever && <Flame size={14} />}
@@ -522,12 +500,6 @@ const Weekdays = styled.div`
     font-weight: 500;
     color: var(--text-muted);
   }
-
-  /* 장보는 요일은 요일 이름을 굵고 진하게 해 어느 줄인지 알 수 있게 한다. */
-  .shopping-day {
-    font-weight: 700;
-    color: var(--text);
-  }
 `;
 
 const Days = styled.div`
@@ -598,7 +570,7 @@ const DayTop = styled.span`
   }
 `;
 
-const DayNumber = styled.span<{ $isToday: boolean; $isPast: boolean; $isBold: boolean }>`
+const DayNumber = styled.span<{ $isToday: boolean; $isPast: boolean }>`
   width: 26px;
   height: 26px;
   border-radius: 9999px;
@@ -608,7 +580,7 @@ const DayNumber = styled.span<{ $isToday: boolean; $isPast: boolean; $isBold: bo
   display: grid;
   place-items: center;
   font-size: 14px;
-  font-weight: ${(props) => (props.$isBold ? 700 : 500)};
+  font-weight: ${(props) => (props.$isToday ? 700 : 500)};
 `;
 
 const CellLabels = styled.span`
