@@ -23,6 +23,7 @@ import {
   type CollisionDetection,
   type DragEndEvent,
   type DragOverEvent,
+  type ScreenReaderInstructions,
   type DragStartEvent,
   type UniqueIdentifier,
 } from "@dnd-kit/core";
@@ -113,6 +114,11 @@ const announcements: Announcements = {
   onDragOver: () => undefined,
   onDragEnd: ({ over }) => (over ? "재료를 놓았어요." : "냉장고 밖에 놓아서 옮기지 않았어요."),
   onDragCancel: () => "옮기기를 취소했어요.",
+};
+
+// 재료 카드에 붙는 안내 글이다. 기본 안내는 영어이고 키보드로 끄는 방법을 알려 주지만, 여기서는 키보드로 끌지 않는다.
+const screenReaderInstructions: ScreenReaderInstructions = {
+  draggable: "재료는 마우스로 끌거나 화면을 길게 눌러 옮길 수 있어요. 냉장고 재료를 누르면 수정 창이 열려요.",
 };
 
 function getLoadErrorMessage(error: unknown) {
@@ -651,7 +657,7 @@ function FridgePage() {
       <DndContext
         sensors={sensors}
         collisionDetection={detectCollision}
-        accessibility={{ announcements }}
+        accessibility={{ announcements, screenReaderInstructions }}
         onDragStart={handleDragStart}
         onDragOver={handleDragOver}
         onDragEnd={handleDragEnd}
