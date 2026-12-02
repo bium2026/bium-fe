@@ -1,6 +1,7 @@
 /*
  * 활동 기록을 화면에 보여 줄 줄로 묶는 규칙이다. 공유 화면의 최근 기록 미리 보기와 활동 기록 화면이 함께 쓴다.
  * 요리로 줄이거나 되돌린 기록은 재료마다 한 줄씩 오는데, 되돌리기는 요리 단위라서 같은 요리는 한 줄로 묶는다.
+ * 같은 사람이 같은 재료에 같은 일을 연달아 한 기록(오이를 여러 번 옮김 등)도 한 줄로 묶고, 펼치면 각 시각을 보여 준다.
  */
 import {
   ArrowRightLeft,
@@ -16,9 +17,11 @@ import {
 } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
 import type { Activity, ActivityAction } from "../../api/fridgeShare";
+import { getActivityDay } from "./shareFormat";
 
 // 활동 기록 한 줄. 요리 기록은 같은 요리의 재료 이름을 itemNames에 모은다.
-export type ActivityRow = Activity & { itemNames: string[] };
+// repeats는 이 줄로 묶은 연달은 기록이다(최근 순, 첫 기록이 이 줄 자신). 묶지 않은 줄은 자기 하나만 둔다.
+export type ActivityRow = Activity & { itemNames: string[]; repeats: Activity[] };
 
 export type ActivityFilter = "all" | "add" | "edit" | "out" | "cook" | "member";
 
@@ -46,25 +49,50 @@ export const actionMeta: Record<ActivityAction, { icon: LucideIcon; verb: string
   TRANSFER_OWNER: { icon: Crown, verb: "주인을 넘겼어요", filter: "member" },
 };
 
+// 바로 앞 기록과 같은 사람·같은 재료·같은 동작이고 같은 날이면 이어서 묶는다. 요리 기록은 요리 단위로 따로 묶는다.
+function isRepeatOf(activity: Activity, prev: Activity) {
+  return (
+    activity.cookingLogId === null &&
+    prev.cookingLogId === null &&
+    activity.itemName !== null &&
+    activity.itemName === prev.itemName &&
+    activity.nickname === prev.nickname &&
+    activity.action === prev.action &&
+    getActivityDay(activity.createdAt).title === getActivityDay(prev.createdAt).title
+  );
+}
+
 // 같은 요리의 같은 동작을 맨 처음(가장 최근) 줄에 모은다. 서버는 재료를 넣은 반대 순서로 주므로 이름 순서를 되돌린다.
-// 더 보기로 이어 붙인 기록까지 한꺼번에 묶어서, 같은 요리가 페이지 사이에서 나뉘어 와도 한 줄로 보인다.
+// 더 보기로 이어 붙인 기록까지 한꺼번에 묶어서, 같은 요리나 연달은 기록이 페이지 사이에서 나뉘어 와도 한 줄로 보인다.
 export function groupActivities(activities: Activity[]) {
   const rows: ActivityRow[] = [];
   const cookingRows = new Map<string, ActivityRow>();
+  let prev: { activity: Activity; row: ActivityRow } | null = null;
   for (const activity of activities) {
-    // 서버에 새 동작이 먼저 생기면 화면이 모르는 값이 온다. 보여 줄 문구가 없어 그 줄은 건너뛴다.
-    if (!(activity.action in actionMeta)) continue;
-    const itemNames = activity.itemName ? [activity.itemName] : [];
-    if (activity.cookingLogId === null) {
-      rows.push({ ...activity, itemNames });
+    // 서버에 새 동작이 먼저 생기면 화면이 모르는 값이 온다. 보여 줄 문구가 없어 그 줄은 건너뛰고, 연달은 묶음도 끊는다.
+    if (!(activity.action in actionMeta)) {
+      prev = null;
       continue;
     }
+    if (prev && isRepeatOf(activity, prev.activity)) {
+      prev.row.repeats.push(activity);
+      prev = { activity, row: prev.row };
+      continue;
+    }
+    const itemNames = activity.itemName ? [activity.itemName] : [];
+    if (activity.cookingLogId === null) {
+      const newRow = { ...activity, itemNames, repeats: [activity] };
+      rows.push(newRow);
+      prev = { activity, row: newRow };
+      continue;
+    }
+    prev = null;
     const key = `${activity.cookingLogId}-${activity.action}`;
     const row = cookingRows.get(key);
     if (row) {
       row.itemNames.unshift(...itemNames);
     } else {
-      const newRow = { ...activity, itemNames };
+      const newRow = { ...activity, itemNames, repeats: [activity] };
       cookingRows.set(key, newRow);
       rows.push(newRow);
     }

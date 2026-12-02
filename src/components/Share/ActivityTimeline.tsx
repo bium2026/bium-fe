@@ -1,12 +1,13 @@
 /*
  * 냉장고를 함께 쓰는 사람들이 재료를 어떻게 바꿨는지 최근 순으로 보여 주는 활동 기록이다.
  * 커밋 기록처럼 날짜마다 제목을 달고, 왼쪽 세로줄을 따라 기록을 한 줄씩 짧게 늘어놓는다.
+ * 같은 일을 연달아 한 기록은 한 줄로 묶고, 펼치기 버튼을 누르면 그 아래에 각 시각을 늘어놓는다.
  * 재료를 줄인 줄의 되돌리기 버튼으로 그 요리에서 뺀 재료를 모두 냉장고로 되돌린다.
  * 서버는 기록을 50개씩 나눠 주고, 더 보기를 누르면 더 오래된 기록을 이어 붙인다. 종류 고르기는 지금까지 받은 기록에서 한다.
  */
 import { useEffect, useId, useRef, useState } from "react";
 import styled from "@emotion/styled";
-import { History } from "lucide-react";
+import { ChevronDown, History } from "lucide-react";
 import type { Activity } from "../../api/fridgeShare";
 import EmptyState from "../Common/EmptyState";
 import ActivityText from "./ActivityText";
@@ -47,6 +48,12 @@ function ActivityTimeline({ activities, hasMore, onLoadMore, onUndoCooking }: Ac
   const focusAfterUndoRef = useRef<number | null>(null);
   const [isLoadingMore, setIsLoadingMore] = useState(false);
   const [moreError, setMoreError] = useState("");
+  // 펼친 묶음 줄. 묶음 줄의 id는 가장 최근 기록이라 더 보기로 묶음이 길어져도 그대로다.
+  const [expandedIds, setExpandedIds] = useState<number[]>([]);
+  const repeatsId = useId();
+
+  const toggleExpanded = (id: number) =>
+    setExpandedIds((prev) => (prev.includes(id) ? prev.filter((value) => value !== id) : [...prev, id]));
 
   useEffect(() => {
     const cookingLogId = focusAfterUndoRef.current;
@@ -159,6 +166,8 @@ function ActivityTimeline({ activities, hasMore, onLoadMore, onUndoCooking }: Ac
                   const canUndo = row.action === "DEDUCT" && cookingLogId !== null;
                   const isUndoing = cookingLogId !== null && undoingIds.includes(cookingLogId);
                   const undoError = cookingLogId !== null ? undoErrors[cookingLogId] : undefined;
+                  const isRepeated = row.repeats.length > 1;
+                  const isExpanded = expandedIds.includes(row.id);
                   return (
                     <li key={row.id}>
                       <SmallAvatar aria-hidden="true" $tone={getAvatarTone(row.nickname)}>
@@ -185,6 +194,20 @@ function ActivityTimeline({ activities, hasMore, onLoadMore, onUndoCooking }: Ac
                           )}
                         </UndoSlot>
                       )}
+                      {isRepeated && (
+                        <UndoSlot>
+                          <ToggleButton
+                            type="button"
+                            aria-expanded={isExpanded}
+                            aria-controls={`${repeatsId}-${row.id}`}
+                            aria-label={`${getItemNamesText(row.itemNames)} 기록 ${row.repeats.length}개 ${isExpanded ? "접기" : "펼치기"}`}
+                            onClick={() => toggleExpanded(row.id)}
+                          >
+                            {isExpanded ? "접기" : "펼치기"}
+                            <ChevronDown size={14} aria-hidden="true" />
+                          </ToggleButton>
+                        </UndoSlot>
+                      )}
                       <Meta>
                         <Icon size={14} aria-hidden="true" />
                         <time dateTime={row.createdAt}>
@@ -192,6 +215,15 @@ function ActivityTimeline({ activities, hasMore, onLoadMore, onUndoCooking }: Ac
                         </time>
                       </Meta>
                       {undoError && <UndoError role="alert">{undoError}</UndoError>}
+                      {isRepeated && isExpanded && (
+                        <RepeatList id={`${repeatsId}-${row.id}`} aria-label="각 기록 시각">
+                          {row.repeats.map((repeat) => (
+                            <li key={repeat.id}>
+                              <time dateTime={repeat.createdAt}>{formatClockTime(repeat.createdAt)}</time>
+                            </li>
+                          ))}
+                        </RepeatList>
+                      )}
                     </li>
                   );
                 })}
@@ -403,6 +435,45 @@ const UndoneLabel = styled.span`
   font-size: 13px;
   line-height: 18px;
   white-space: nowrap;
+`;
+
+const ToggleButton = styled(SmallButton)`
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+
+  svg {
+    transition: transform 0.15s ease;
+  }
+
+  &[aria-expanded="true"] svg {
+    transform: rotate(180deg);
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    svg {
+      transition: none;
+    }
+  }
+`;
+
+// 묶음을 펼치면 문장 아래에 각 기록의 시각을 최근 순으로 늘어놓는다.
+const RepeatList = styled.ol`
+  grid-column: 2 / -1;
+  list-style: none;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+  color: var(--text-muted);
+  font-size: 13px;
+  line-height: 18px;
+  font-variant-numeric: tabular-nums;
+
+  && li {
+    padding: 0;
+    display: block;
+    border-top: none;
+  }
 `;
 
 const UndoError = styled.p`
