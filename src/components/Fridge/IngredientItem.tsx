@@ -387,7 +387,7 @@ const Badge = styled.span<MotionProps & { $today: boolean }>`
     text-overflow: ellipsis;
   }
 
-  /* 모바일 문칸은 폭이 40px 남짓이라 앞의 점을 빼고 여백을 줄여 배지가 칸 안에 들어가게 한다. */
+  /* 모바일 문칸은 폭이 40px 남짓이라 앞의 점을 빼고 여백·자간을 줄여 "D-day"까지 칸 안에 들어가게 한다. */
   @media (max-width: 760px) {
     padding: 0 5px;
     font-size: 10px;
@@ -395,7 +395,8 @@ const Badge = styled.span<MotionProps & { $today: boolean }>`
     ${(props) =>
       props.$variant === "door"
         ? `
-          padding: 0 4px;
+          padding: 0 2px;
+          letter-spacing: -0.6px;
           &::before {
             display: none;
           }

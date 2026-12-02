@@ -202,7 +202,8 @@ const Stage = styled.div<{ $direction: ZoneDirection }>`
 const Shell = styled.div<{ $tone: string }>`
   --zone-tone: color-mix(in srgb, ${(props) => props.$tone} var(--fridge-tone-mix), var(--surface));
   --zone-frame: color-mix(in srgb, ${(props) => props.$tone} var(--fridge-frame-mix), var(--text));
-  --shelf-height: 300px;
+  /* 문칸 한 칸이 내 냉장고처럼 56px을 넘어야 좁은 문칸 카드(이름 아래 배지)가 유통기한 막대와 겹치지 않는다. */
+  --shelf-height: 360px;
 
   width: min(${BOARD_WIDTH}, 100%);
   display: grid;
