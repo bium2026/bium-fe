@@ -129,7 +129,7 @@ function MemberPanel({ members, myRole, onRemove, onTransfer, onLeave }: MemberP
                 <Name>
                   <span>{member.nickname}</span>
                   {member.isMe && <MeTag>나</MeTag>}
-                  <RoleTag $owner={member.role === "OWNER"}>{roleLabel[member.role]}</RoleTag>
+                  <RoleTag size="sm" $owner={member.role === "OWNER"}>{roleLabel[member.role]}</RoleTag>
                 </Name>
                 {actions.length > 0 && (
                   <Actions $stacked={actions.length > 1}>

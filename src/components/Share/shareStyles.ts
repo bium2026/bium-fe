@@ -2,6 +2,7 @@
  * 냉장고 공유 화면의 패널과 버튼이 함께 쓰는 스타일이다.
  */
 import styled from "@emotion/styled";
+import Chip from "../Common/Chip";
 
 export const Panel = styled.section`
   border: 1px solid var(--border);
@@ -123,20 +124,11 @@ export const Feedback = styled.p<{ $error?: boolean }>`
   line-height: 1.5;
 `;
 
-export const RoleTag = styled.span<{ $owner: boolean }>`
+// 주인·멤버 모두 테두리 칩으로 두고, 주인만 본문 색 글자로 조금 더 진하게 보인다.
+export const RoleTag = styled(Chip)<{ $owner: boolean }>`
   flex: none;
-  height: 22px;
-  border-radius: 9999px;
-  background: ${(props) => (props.$owner ? "var(--block-lime)" : "var(--surface-soft)")};
-  color: var(--text);
-  padding: 0 8px;
-  display: inline-flex;
-  align-items: center;
-  font-size: 12px;
-  font-weight: 600;
-  white-space: nowrap;
+  color: ${(props) => (props.$owner ? "var(--text)" : "var(--text-muted)")};
 `;
-
 const avatarTones = [
   "var(--block-lilac)",
   "var(--block-mint)",

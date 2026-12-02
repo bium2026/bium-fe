@@ -9,6 +9,7 @@ import { useMatch, useNavigate } from "react-router";
 import { ApiError } from "../../api/client";
 import type { Fridge } from "../../api/fridge";
 import { joinFridge } from "../../api/fridgeShare";
+import Chip from "../Common/Chip";
 import JoinFridgeModal from "../Share/JoinFridgeModal";
 import { useAuthStore } from "../../store/authStore";
 import { pickFridge, useFridgeStore } from "../../store/fridgeStore";
@@ -118,7 +119,7 @@ function FridgeSwitcher() {
                 <li key={fridge.id}>
                   <Option type="button" aria-current={isCurrent || undefined} onClick={() => handleSelect(fridge)}>
                     <OptionName>{fridge.name}</OptionName>
-                    <RoleBadge $owner={fridge.role === "OWNER"}>{fridge.role === "OWNER" ? "주인" : "멤버"}</RoleBadge>
+                    <RoleBadge size="sm" $owner={fridge.role === "OWNER"}>{fridge.role === "OWNER" ? "주인" : "멤버"}</RoleBadge>
                     <CheckMark aria-hidden="true">{isCurrent && <Check size={16} />}</CheckMark>
                   </Option>
                 </li>
@@ -250,15 +251,11 @@ const OptionName = styled.span`
   font-weight: 480;
 `;
 
-const RoleBadge = styled.span<{ $owner: boolean }>`
-  border-radius: 999px;
-  background: ${(props) => (props.$owner ? "var(--text)" : "var(--block-cream)")};
-  color: ${(props) => (props.$owner ? "var(--surface)" : "var(--text)")};
-  padding: 2px 8px;
-  font-size: 12px;
-  font-weight: 540;
+// 주인·멤버 모두 테두리 칩으로 두고, 주인만 본문 색 글자로 조금 더 진하게 보인다.
+const RoleBadge = styled(Chip)<{ $owner: boolean }>`
+  flex: none;
+  color: ${(props) => (props.$owner ? "var(--text)" : "var(--text-muted)")};
 `;
-
 const CheckMark = styled.span`
   display: grid;
   place-items: center;

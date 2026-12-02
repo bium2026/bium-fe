@@ -83,7 +83,7 @@ function SharePage() {
           <TitleRow>
             <FridgeLine>
               <strong>{currentFridge.name}</strong>
-              <RoleTag $owner={isOwner}>{isOwner ? "주인" : "멤버"}</RoleTag>
+              <RoleTag size="sm" $owner={isOwner}>{isOwner ? "주인" : "멤버"}</RoleTag>
               {isOwner && (
                 <RenameButton
                   type="button"
