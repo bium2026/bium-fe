@@ -5,6 +5,7 @@
  * 재료를 끌어서 다른 칸이나 같은 칸의 다른 자리로 옮기고, 장본 음식 패널의 음식을 끌어다 냉장고에 넣는다.
  * 끄는 동안 좌우 화살표 위에 잠시 머무르면 옆 구역으로 넘어가서, 냉장실·냉동실·실온 어디로든 옮길 수 있다.
  * 옮긴 재료는 화면에 먼저 보여 주고 저장에 실패하면 원래 자리로 되돌린다. 저장을 기다리는 동안에는 다시 끌지 못하게 막는다.
+ * 다른 칸·구역으로 옮기면 어디로 갔는지와 함께 되돌리기 버튼을 잠시 보여 준다. 재료 수정 창에서도 보관 위치를 골라 옮길 수 있다.
  * 영수증 사진을 고르면 AI가 읽은 재료를 모달로 보여 주고, 확인한 재료를 냉장고에 한꺼번에 넣는다.
  * 유통기한 지난 재료는 모든 구역에서 모아 확인 모달을 거쳐 한 번에 지운다.
  * 속한 냉장고가 하나도 없으면 새 냉장고를 만들 수 있다.
@@ -56,7 +57,7 @@ import { useFridgeStore } from "../../store/fridgeStore";
 import ExpiredDeleteModal, { STALE_NOT_RELOADED } from "./ExpiredDeleteModal";
 import FridgeBoard, { DOOR_SLOT_COUNT } from "./FridgeBoard";
 import FridgeNutritionModal from "./FridgeNutritionModal";
-import IngredientEditModal, { type IngredientEditValues } from "./IngredientEditModal";
+import IngredientEditModal, { type IngredientEditValues, type IngredientPlace } from "./IngredientEditModal";
 import IngredientItem from "./IngredientItem";
 import PurchasedItemPanel, { type PurchasedListState } from "./PurchasedItemPanel";
 import ReceiptScanModal, { ReceiptFileInput } from "./ReceiptScanModal";
@@ -91,13 +92,29 @@ type LoadState =
 type SlideDirection = ZoneDirection;
 // 끌고 있는 것. DragOverlay가 손가락·마우스를 따라다니는 카드로 그린다.
 type ActiveDrag = { kind: "fridge-item"; ingredient: FridgeIngredient } | { kind: "purchased"; item: PurchasedItem };
+// 되돌리기를 누르면 이 재료를 옮기기 전 자리(from)로 다시 옮긴다.
+type UndoMove = { ingredientId: number; from: ZoneLocation };
 
 const DOOR_FULL_MESSAGE = `문칸에는 ${DOOR_SLOT_COUNT}개까지 넣을 수 있어요. 다른 재료를 먼저 옮겨 주세요.`;
 // 재료를 끈 채로 화살표 위에 이만큼 머무르면 옆 구역으로 넘어간다.
 const ZONE_SWITCH_DELAY_MS = 700;
 // 안내는 다음 동작까지 남지 않도록 이만큼 지나면 지운다.
 const NOTICE_VISIBLE_MS = 5000;
+// 되돌리기 버튼은 키보드로 찾아가 누를 시간을 주려고 조금 더 오래 둔다.
+const UNDO_VISIBLE_MS = 8000;
 const zoneWithParticle: Record<ZoneId, string> = { fridge: "냉장실로", freezer: "냉동실로", pantry: "실온으로" };
+const sectionWithParticle: Record<SectionId, string> = {
+  shelf: "선반으로",
+  leftDoor: "왼쪽 문칸으로",
+  rightDoor: "오른쪽 문칸으로",
+};
+
+// 다른 구역 선반이면 구역 이름만, 다른 구역 문칸이면 구역과 칸 이름을, 같은 구역이면 칸 이름만 쓴다.
+function describeDestination(from: ZoneLocation, to: ZoneLocation) {
+  if (from.zoneId === to.zoneId) return sectionWithParticle[to.location.sectionId];
+  if (to.location.sectionId === "shelf") return zoneWithParticle[to.zoneId];
+  return `${zoneMeta[to.zoneId].title} ${sectionWithParticle[to.location.sectionId]}`;
+}
 // 구역 바로 가기 줄은 좁은 화면에서도 한 줄에 들어가도록 짧은 이름을 쓴다.
 const zoneShortTitle: Record<ZoneId, string> = { fridge: "냉장", freezer: "냉동", pantry: "실온" };
 
@@ -123,7 +140,8 @@ const announcements: Announcements = {
 
 // 재료 카드에 붙는 안내 글이다. 기본 안내는 영어이고 키보드로 끄는 방법을 알려 주지만, 여기서는 키보드로 끌지 않는다.
 const screenReaderInstructions: ScreenReaderInstructions = {
-  draggable: "재료는 마우스로 끌거나 화면을 길게 눌러 옮길 수 있어요. 냉장고 재료를 누르면 수정 창이 열려요.",
+  draggable:
+    "재료는 마우스로 끌거나 화면을 길게 눌러 옮길 수 있어요. 냉장고 재료를 누르면 수정 창이 열리고, 수정 창의 보관 위치에서도 옮길 수 있어요.",
 };
 
 function getLoadErrorMessage(error: unknown) {
@@ -208,6 +226,8 @@ function FridgePage() {
   const [receiptScan, setReceiptScan] = useState<ReceiptScan | null>(null);
   // 영수증으로 넣기와 옮기기·넣기 결과를 알려 준다.
   const [notice, setNotice] = useState("");
+  // 안내와 함께 보여 줄 되돌리기. 안내가 바뀌거나 사라지면 함께 없어진다.
+  const [undoMove, setUndoMove] = useState<UndoMove | null>(null);
   const noticeTimerRef = useRef<number | undefined>(undefined);
   const zoneTitleRef = useRef<HTMLHeadingElement>(null);
   const removedWhileOpenRef = useRef(false);
@@ -266,10 +286,19 @@ function FridgePage() {
   useEffect(() => () => window.clearTimeout(noticeTimerRef.current), []);
 
   // 새 안내는 이전 안내를 바꾸고, 같은 문구가 다시 와도 사라지는 시간을 처음부터 다시 센다.
-  const showNotice = (message: string) => {
+  const showNotice = (message: string, undo: UndoMove | null = null) => {
     window.clearTimeout(noticeTimerRef.current);
     setNotice(message);
-    if (message) noticeTimerRef.current = window.setTimeout(() => setNotice(""), NOTICE_VISIBLE_MS);
+    setUndoMove(undo);
+    if (message) {
+      noticeTimerRef.current = window.setTimeout(
+        () => {
+          setNotice("");
+          setUndoMove(null);
+        },
+        undo ? UNDO_VISIBLE_MS : NOTICE_VISIBLE_MS,
+      );
+    }
   };
 
   // 모달을 연 재료 카드가 지워졌으면 모달이 닫힐 때 포커스를 돌려줄 곳이 없어 구역 제목으로 옮긴다.
@@ -459,7 +488,8 @@ function FridgePage() {
     }
   };
 
-  const moveIngredient = async (targetFridgeId: number, from: ZoneLocation, to: ZoneLocation) => {
+  // isUndo는 되돌리기로 부른 옮기기다. 성공하면 되돌리기를 다시 띄우지 않고, 실패하면 서버 기준으로 다시 불러온다.
+  const moveIngredient = async (targetFridgeId: number, from: ZoneLocation, to: ZoneLocation, isUndo = false) => {
     const sameSection = from.zoneId === to.zoneId && from.location.sectionId === to.location.sectionId;
     const targetSection = fridgeContents[to.zoneId][to.location.sectionId];
     // 같은 칸의 빈 곳에 놓으면 맨 뒤로 옮기는 것이라 마지막 자리로 맞춘다.
@@ -489,22 +519,31 @@ function FridgePage() {
         version: ingredient.version,
       });
       setFridgeContents((prev) => replaceIngredient(prev, ingredient.id, toIngredient(updated)));
-      // 다른 구역으로 옮기면 지금 화면에서 사라지므로 어디로 갔는지 알려 준다.
-      if (from.zoneId !== target.zoneId) {
-        showNotice(`${ingredient.name}을(를) ${zoneWithParticle[target.zoneId]} 옮겼어요.`);
+      // 다른 칸·구역으로 옮기면 어디로 갔는지 알리고 되돌릴 수 있게 한다.
+      // 같은 칸 안에서 순서만 바꾼 것은 바로 눈앞에서 보이고 다시 끌면 되돌아가므로 알리지 않는다.
+      if (isUndo) {
+        showNotice(`${ingredient.name}을(를) 원래 자리로 되돌렸어요.`);
+      } else if (!sameSection) {
+        showNotice(`${ingredient.name}을(를) ${describeDestination(from, target)} 옮겼어요.`, {
+          ingredientId: ingredient.id,
+          from,
+        });
       }
     } catch (error) {
       playSound("error");
       // 화면에서는 자리가 있었는데 그사이 다른 멤버가 문칸을 채웠다면, 서버 기준으로 다시 받아야 화면이 맞는다.
       const doorFull = error instanceof ApiError && error.code === "FRIDGE_DOOR_FULL";
       // 다시 받은 냉장고가 화면을 덮으므로, 다시 받지 못했을 때만 옮겨 둔 재료를 제자리로 돌린다.
+      // 되돌리기는 그사이 화면과 서버가 어긋났을 수 있어 오류 종류와 상관없이 다시 받는다.
       const reloaded =
-        (doorFull || isStaleItemError(error)) && (await refreshContents(targetFridgeId)) !== null;
+        (isUndo || doorFull || isStaleItemError(error)) && (await refreshContents(targetFridgeId)) !== null;
       if (reloaded) {
         showNotice(
-          doorFull
-            ? "문칸이 가득 차서 옮기지 못했어요. 냉장고를 다시 불러왔어요."
-            : "다른 멤버가 먼저 바꾼 재료라 냉장고를 다시 불러왔어요.",
+          isUndo
+            ? "되돌리지 못했어요. 냉장고를 다시 불러왔어요."
+            : doorFull
+              ? "문칸이 가득 차서 옮기지 못했어요. 냉장고를 다시 불러왔어요."
+              : "다른 멤버가 먼저 바꾼 재료라 냉장고를 다시 불러왔어요.",
         );
       } else {
         setFridgeContents((prev) => {
@@ -512,11 +551,13 @@ function FridgePage() {
           return current ? moveIngredientTo(prev, current, from) : prev;
         });
         showNotice(
-          doorFull
-            ? "문칸이 가득 차서 옮기지 못했어요. 새로고침해서 확인해 주세요."
-            : isStaleItemError(error)
-              ? "다른 멤버가 먼저 바꾼 재료라 옮기지 못했어요. 새로고침해서 확인해 주세요."
-              : getSaveErrorMessage(error, "재료를 옮기지 못했어요. 다시 시도해 주세요."),
+          isUndo
+            ? "되돌리지 못했어요. 새로고침해서 확인해 주세요."
+            : doorFull
+              ? "문칸이 가득 차서 옮기지 못했어요. 새로고침해서 확인해 주세요."
+              : isStaleItemError(error)
+                ? "다른 멤버가 먼저 바꾼 재료라 옮기지 못했어요. 새로고침해서 확인해 주세요."
+                : getSaveErrorMessage(error, "재료를 옮기지 못했어요. 다시 시도해 주세요."),
         );
       }
     } finally {
@@ -567,6 +608,31 @@ function FridgePage() {
       setIsMoving(false);
       setMovingPurchasedId(null);
     }
+  };
+
+  // 되돌리기 버튼은 누르면 사라지므로 포커스를 구역 제목으로 옮긴다. 그사이 빠진 재료면 되돌릴 수 없다고 알린다.
+  const handleUndoMove = () => {
+    if (!undoMove || fridgeId === null || movingRef.current) return;
+    zoneTitleRef.current?.focus();
+    const current = findInContents(fridgeContents, undoMove.ingredientId);
+    if (!current) {
+      showNotice("냉장고에서 빠진 재료라 되돌리지 못했어요.");
+      return;
+    }
+    moveIngredient(fridgeId, current, undoMove.from, true);
+  };
+
+  // 수정 창에서 고른 칸의 맨 뒤로 옮긴다. 모달을 연 카드는 다른 칸으로 가면 다시 그려져서 포커스를 구역 제목으로 옮긴다.
+  const handleMoveFromModal = (ingredient: FridgeIngredient, to: IngredientPlace) => {
+    if (fridgeId === null || movingRef.current) return;
+    const from = findInContents(fridgeContents, ingredient.id);
+    if (!from) return;
+    removedWhileOpenRef.current = true;
+    setSelectedIngredient(null);
+    moveIngredient(fridgeId, from, {
+      zoneId: to.zoneId,
+      location: { sectionId: to.sectionId, index: fridgeContents[to.zoneId][to.sectionId].length },
+    });
   };
 
   const handlePutToShelf = (item: PurchasedItem) => {
@@ -776,7 +842,15 @@ function FridgePage() {
               </ToolbarButton>
             </ToolbarGroup>
           )}
-          <Notice role="status">{notice}</Notice>
+          {/* 되돌리기 버튼도 안내 줄 안에 두어, 화면 읽기 프로그램이 안내와 함께 읽고 바로 다음 Tab으로 갈 수 있게 한다. */}
+          <Notice role="status">
+            {notice}
+            {notice && undoMove && (
+              <UndoButton type="button" onClick={handleUndoMove} disabled={isMoving}>
+                되돌리기
+              </UndoButton>
+            )}
+          </Notice>
           <ReceiptFileInput ref={receiptInputRef} onSelect={handleReceiptSelect} />
         </Toolbar>
 
@@ -852,6 +926,9 @@ function FridgePage() {
         onClose={() => setSelectedIngredient(null)}
         onSave={handleSave}
         onDelete={handleDelete}
+        contents={fridgeContents}
+        moveDisabled={isMoving}
+        onMove={handleMoveFromModal}
       />
 
       <FridgeNameModal
@@ -969,6 +1046,30 @@ const Notice = styled.p`
 
   &:empty {
     display: none;
+  }
+`;
+
+// 안내 문장 뒤에 붙는 작은 글자 버튼. 주요 버튼(재료 추가)과 겹치지 않게 밑줄 글자로만 둔다.
+const UndoButton = styled.button`
+  margin-left: 4px;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  padding: 4px 8px;
+  color: var(--text);
+  font-size: 14px;
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+
+  &:hover:not(:disabled) {
+    background: var(--surface-soft);
+  }
+
+  &:disabled {
+    cursor: not-allowed;
+    opacity: 0.4;
   }
 `;
 
