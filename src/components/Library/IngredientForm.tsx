@@ -1,8 +1,8 @@
 /*
- * 내가 추가하는 재료의 입력 폼이다. 새 재료 추가 모달과 재료 정보 모달의 수정 화면이 함께 쓴다.
+ * 내가 추가하는 재료의 입력 폼이다. 새 재료 추가 모달과 재료 모달(IngredientDetailModal)이 함께 쓴다.
  * 이름, 아이콘, 카테고리, 기본 유통기한, 구매 주기를 받고, 칸을 벗어나거나 추가·저장을 누르면 형식을 검사해 알려 준다.
  * 구매 주기는 비워 둘 수 있고, 비우면 서버가 카테고리 기본값으로 장보기 달력을 계산한다.
- * 고칠 때는 그 재료의 값으로 채워 두고 시작한다.
+ * 고칠 때는 그 재료의 값으로 채워 두고 시작하고, 바꾼 값이 없으면 저장할 수 없다.
  * 요청이 끝날 때까지 버튼을 막고, 실패하면 폼을 연 채로 오류를 보여 준다.
  */
 import { useId, useState } from "react";
@@ -55,7 +55,7 @@ type IngredientFormProps = {
   existingNames: string[];
   isBusy: boolean;
   onBusyChange: (isBusy: boolean) => void;
-  // 닫기 버튼과 저장에 성공한 뒤에 부른다. 수정 화면에서는 정보 화면으로 돌아간다.
+  // 닫기(취소) 버튼과 추가·저장에 성공한 뒤에 부른다.
   onClose: () => void;
   closeLabel?: string;
   onSubmit: (values: CatalogIngredientCreateRequest) => Promise<void>;
@@ -102,7 +102,14 @@ function IngredientForm({
         ? ""
         : `비워 두거나 1~${PURCHASE_CYCLE_MAX_DAYS}일 사이의 숫자로 입력해 주세요.`,
   };
-  const canSubmit = trimmedName !== "" && trimmedIcon !== "" && shelfLifeDays !== "" && !isBusy;
+  const isDirty =
+    ingredient === null ||
+    trimmedName !== ingredient.name ||
+    trimmedIcon !== ingredient.emoji ||
+    category !== ingredient.category ||
+    days !== ingredient.shelfLifeDays ||
+    cycleDays !== ingredient.purchaseCycleDays;
+  const canSubmit = trimmedName !== "" && trimmedIcon !== "" && shelfLifeDays !== "" && isDirty && !isBusy;
 
   const visibleError = (field: AddField) => (submitted || touched[field] ? errors[field] : "");
 
