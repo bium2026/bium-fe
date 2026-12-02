@@ -1,7 +1,7 @@
 /*
  * 장보기 목록 화면이다.
  * 헤더에서 고른 냉장고의 장보기 목록을 불러와 살 것과 산 것으로 나눠 보여 준다.
- * 왼쪽 패널에 살 것(담기 입력칸 포함)과 접을 수 있는 산 것을, 오른쪽 패널에 다가오는 장보기 목록을 둔다.
+ * 왼쪽 패널에 살 것(담기 입력칸 포함)과 접을 수 있는 산 것을, 오른쪽 패널에 구매 예상 달력을 둔다.
  * 장보기 목록은 냉장고에 묶여 있어, 냉장고 멤버 누구나 같은 목록을 보고 담기·체크·빼기를 할 수 있다.
  * 체크와 빼기는 화면에 먼저 반영하고 서버 요청이 실패하면 되돌린다. 이미 빠졌거나 그사이 바뀐 재료면 목록을 새로 불러온다.
  * 담기와 이름 고치기는 서버에 저장된 뒤 응답으로 받은 재료로 바꾼다.
@@ -26,7 +26,7 @@ import {
 import type { ShoppingListItem } from "../../api/shoppingList";
 import { useFridgeStore } from "../../store/fridgeStore";
 import EmptyState from "../Common/EmptyState";
-import UpcomingPurchases from "./UpcomingPurchases";
+import PurchaseCalendar from "./PurchaseCalendar";
 import ShoppingAddForm from "./ShoppingAddForm";
 import ShoppingSection from "./ShoppingSection";
 
@@ -207,8 +207,8 @@ function ShoppingListPage() {
     }
   };
 
-  // 다가오는 장보기에서 고른 재료를 담는다. 서버가 이미 안 산 상태로 있는 재료를 건너뛰고 새로 담은 것만 주므로 그것만 넣는다.
-  // 실패하면 다가오는 장보기가 오류를 보여 주도록 그대로 던진다.
+  // 달력에서 고른 날의 재료를 담는다. 서버가 이미 안 산 상태로 있는 재료를 건너뛰고 새로 담은 것만 주므로 그것만 넣는다.
+  // 실패하면 달력이 오류를 보여 주도록 그대로 던진다.
   const handleAddMany = async (names: string[]) => {
     if (page.status !== "success") throw new Error("냉장고 정보를 불러오지 못했어요.");
     try {
@@ -326,7 +326,7 @@ function ShoppingListPage() {
       );
     }
 
-    // 살 것 목록이 이 화면의 본업이라 먼저 두고, 다가오는 장보기는 옆에 넓게 둔다. 좁은 화면에서는 한 줄로 쌓는다.
+    // 살 것 목록이 이 화면의 본업이라 먼저 두고, 달력은 옆에 넓게 둔다. 좁은 화면에서는 한 줄로 쌓는다.
     return (
       <Board>
         <ListPanel aria-labelledby={toBuyTitleId}>
@@ -425,7 +425,7 @@ function ShoppingListPage() {
         </ListPanel>
 
         {/* 냉장고가 바뀌면 key로 새로 그려, 이전 냉장고의 일정과 늦게 온 응답이 남지 않게 한다. */}
-        <UpcomingPurchases
+        <PurchaseCalendar
           key={page.fridge.id}
           fridgeId={page.fridge.id}
           toBuyNames={toBuy.map((item) => item.name)}
@@ -515,8 +515,8 @@ const NoticeClose = styled.button`
   }
 `;
 
-// 살 것 패널은 목록이 읽히는 폭만 쓰고, 나머지를 다가오는 장보기 칸이 쓴다.
-// 중간 폭에서는 다가오는 장보기가 좁아지지 않게 위아래로 쌓는다.
+// 살 것 패널은 목록이 읽히는 폭만 쓰고, 나머지를 달력 칸이 써서 날짜 칸에 재료 이름이 들어가게 한다.
+// 중간 폭에서는 달력이 좁아지지 않게 위아래로 쌓는다.
 const Board = styled.div`
   display: grid;
   grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
