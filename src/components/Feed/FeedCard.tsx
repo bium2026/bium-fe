@@ -54,7 +54,6 @@ function FeedCard({ fridge, onReactionChange, onSaveSettled }: FeedCardProps) {
             <strong>{fridge.storages[key].count}</strong>
           </ZoneChip>
         ))}
-        {fridge.expiringCount > 0 && <ExpiringChip>임박 {fridge.expiringCount}</ExpiringChip>}
       </Zones>
 
       <Footer>
@@ -189,21 +188,6 @@ const ZoneChip = styled.li<{ $tone: string; $empty: boolean }>`
     font-weight: 700;
     font-variant-numeric: tabular-nums;
   }
-`;
-
-// 3일 안에 유통기한이 끝나는 재료가 있을 때만 붙인다. 다른 화면의 오류 표시처럼 위험 색을 옅게 섞는다.
-const ExpiringChip = styled.li`
-  min-height: 28px;
-  border-radius: 9999px;
-  background: color-mix(in srgb, var(--danger) 12%, transparent);
-  color: var(--danger);
-  padding: 0 10px;
-  display: inline-flex;
-  align-items: center;
-  font-size: 13px;
-  font-weight: 700;
-  white-space: nowrap;
-  font-variant-numeric: tabular-nums;
 `;
 
 // 좋아요·저장 오류 문구가 버튼 아래에 붙어 높이가 달라져도 버튼 줄은 위쪽에 맞춘다.
