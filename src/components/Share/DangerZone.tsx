@@ -8,7 +8,6 @@ import type { KeyboardEvent } from "react";
 import styled from "@emotion/styled";
 import type { MemberRole } from "../../api/fridge";
 import type { FridgeMember } from "../../api/fridgeShare";
-import { playSound } from "../../sound/soundEffects";
 import { getShareErrorMessage } from "./shareFormat";
 import { Avatar, Feedback, OutlineButton, PanelTitle, PrimaryButton, getAvatarTone } from "./shareStyles";
 
@@ -114,17 +113,14 @@ function DangerZone({ members, myRole, onRemove, onTransfer, onLeave }: DangerZo
       else if (action === "transfer" && target) {
         // 넘기면 내 역할이 바뀌어 공유 화면을 새로 그리므로 이 패널의 상태는 더 바꾸지 않는다.
         await onTransfer(target);
-        playSound("success");
         return;
       } else if (target) {
         await onRemove(target);
         setRemovedNickname(target.nickname);
         focusTrigger(action);
       }
-      playSound("delete");
       setConfirming(null);
     } catch (error) {
-      playSound("error");
       setErrorMessage(getShareErrorMessage(error, failureMessage[action]));
     } finally {
       setIsBusy(false);

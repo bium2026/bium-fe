@@ -11,7 +11,6 @@ import { X } from "lucide-react";
 import type { Fridge } from "../../api/fridge";
 import { getInviteCodeError, getJoinErrorMessage, normalizeInviteCode } from "./shareFormat";
 import { Feedback, OutlineButton, PrimaryButton } from "./shareStyles";
-import { playSound } from "../../sound/soundEffects";
 
 type JoinFridgeModalProps = {
   isOpen: boolean;
@@ -33,13 +32,11 @@ function JoinFridgeModal({ isOpen, onClose, onJoin, onOpenFridge, returnFocusRef
     if (!dialog) return;
     if (isOpen && !dialog.open) {
       dialog.showModal();
-      playSound("open");
       // showModal()은 첫 번째 버튼(닫기)에 포커스를 주므로, 바로 입력할 수 있게 코드 칸으로 옮긴다.
       dialog.querySelector("input")?.focus();
     }
     if (!isOpen && dialog.open) {
       dialog.close();
-      playSound("close");
       returnFocusRef.current?.focus();
     }
   }, [isOpen, returnFocusRef]);
@@ -109,9 +106,7 @@ function JoinForm({ titleId, isJoining, onJoiningChange, onClose, onJoin, onOpen
     setErrorMessage("");
     try {
       setJoinedFridge(await onJoin(code));
-      playSound("success");
     } catch (error) {
-      playSound("error");
       setErrorMessage(getJoinErrorMessage(error));
       // 코드를 고쳐 다시 넣을 수 있게 입력칸으로 돌아간다.
       requestAnimationFrame(() => inputRef.current?.focus());

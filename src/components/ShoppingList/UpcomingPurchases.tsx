@@ -16,7 +16,6 @@ import { ApiError, NETWORK_ERROR } from "../../api/client";
 import { getPurchaseSchedule } from "../../api/purchaseSchedule";
 import type { PurchaseScheduleItem } from "../../api/purchaseSchedule";
 import type { ShoppingListItem } from "../../api/shoppingList";
-import { playSound } from "../../sound/soundEffects";
 import Chip from "../Common/Chip";
 import EmptyState from "../Common/EmptyState";
 import useDelayedFlag, { SKELETON_DELAY_MS } from "../Common/useDelayedFlag";
@@ -232,12 +231,10 @@ function UpcomingPurchases({ fridgeId, toBuyNames, onAddToList }: UpcomingPurcha
         for (let start = 0; start < names.length; start += MAX_NAMES_PER_REQUEST) {
           added.push(...(await onAddToList(names.slice(start, start + MAX_NAMES_PER_REQUEST))));
         }
-        playSound(added.length > 0 ? "success" : "toggleOff");
         // 새로 담은 재료가 살 것에 더해진 목록일 때 결과를 보여 준다.
         const nextKey = getListKey([...toBuyNames, ...added.map((item) => item.name)]);
         setAddResult({ listKey: nextKey, text: getAddResultText(added.length, names.length), error: false });
       } catch (error) {
-        playSound("error");
         const nextKey = getListKey([...toBuyNames, ...added.map((item) => item.name)]);
         const prefix = added.length > 0 ? `${added.length}개는 담았어요. ` : "";
         setAddResult({ listKey: nextKey, text: `${prefix}${getAddErrorMessage(error)}`, error: true });

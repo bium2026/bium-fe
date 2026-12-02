@@ -7,7 +7,6 @@ import type { FormEvent } from "react";
 import { ApiError, NETWORK_ERROR } from "../../api/client";
 import LibraryModal, { ModalError, ModalField } from "../Library/LibraryModal";
 import { ModalActions, ModalButton, ModalForm } from "../Library/libraryModalStyles";
-import { playSound } from "../../sound/soundEffects";
 
 const NAME_MAX_LENGTH = 50;
 
@@ -77,11 +76,9 @@ function FridgeNameForm({
     setErrorMessage("");
     try {
       await onSubmit(trimmedName);
-      playSound("success");
       onBusyChange(false);
       onClose();
     } catch (error) {
-      playSound("error");
       onBusyChange(false);
       setErrorMessage(error instanceof ApiError && serverMessageCodes.includes(error.code) ? error.message : fallbackError);
     }

@@ -11,7 +11,6 @@ import type { Fridge } from "../../api/fridge";
 import { joinFridge } from "../../api/fridgeShare";
 import { useAuthStore } from "../../store/authStore";
 import { useFridgeStore } from "../../store/fridgeStore";
-import { playSound } from "../../sound/soundEffects";
 import { getInviteCodeError, getJoinErrorMessage, normalizeInviteCode } from "./shareFormat";
 import { Feedback, OutlineButton, PanelBody, PanelTitle, SidePanel, SmallButton } from "./shareStyles";
 
@@ -50,12 +49,10 @@ function JoinCodePanel() {
       if (useAuthStore.getState().accessToken !== requestToken) throw new Error("로그인한 계정이 바뀌었어요.");
       // 응답으로 받은 냉장고를 목록에 바로 넣어, 목록을 다시 받지 않고도 '보러 가기'로 고를 수 있게 한다.
       addFridge(fridge);
-      playSound("success");
       setJoinedFridge(fridge);
       setValue("");
       setIsTouched(false);
     } catch (error) {
-      playSound("error");
       // 다른 기기에서 이미 참여한 냉장고면 헤더 목록에 없을 수 있어 서버 목록을 다시 받는다.
       if (error instanceof ApiError && error.code === "ALREADY_FRIDGE_MEMBER") loadFridges();
       setErrorMessage(getJoinErrorMessage(error));

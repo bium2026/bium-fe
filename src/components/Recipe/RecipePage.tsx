@@ -158,11 +158,9 @@ function RecipePage() {
       if (isStale()) return;
       // 추천받은 레시피는 서버 목록에 저장되므로 목록을 다시 받는다. 그사이 화면을 떠났어도 돌아오면 새 목록을 받는다.
       refreshList();
-      playSound("success");
       setRecommend({ status: "idle" });
     } catch (error) {
       if (isStale()) return;
-      playSound("error");
       setRecommend({ status: "error", fridgeId, ...getErrorInfo(error) });
     }
   };
@@ -238,7 +236,10 @@ function RecipePage() {
               type="checkbox"
               role="switch"
               checked={prioritizeUrgent}
-              onChange={(event) => setPrioritizeUrgent(event.target.checked)}
+              onChange={(event) => {
+                setPrioritizeUrgent(event.target.checked);
+                playSound(event.target.checked ? "toggleOn" : "toggleOff");
+              }}
             />
             <ToggleTrack aria-hidden="true" $on={prioritizeUrgent} />
             곧 먹어야 할 재료 먼저

@@ -14,7 +14,6 @@ import type { ActivityFilter, ActivityRow } from "./activityRows";
 import { actionMeta, activityFilters, getItemNamesText, groupActivities } from "./activityRows";
 import { formatActivityTime, formatClockTime, getActivityDay, getShareErrorMessage } from "./shareFormat";
 import { Avatar, Feedback, OutlineButton, SmallButton, getAvatarTone } from "./shareStyles";
-import { playSound } from "../../sound/soundEffects";
 
 type ActivityTimelineProps = {
   activities: Activity[];
@@ -66,9 +65,7 @@ function ActivityTimeline({ activities, hasMore, onLoadMore, onUndoCooking }: Ac
     focusAfterUndoRef.current = cookingLogId;
     try {
       await onUndoCooking(cookingLogId);
-      playSound("delete");
     } catch (error) {
-      playSound("error");
       focusAfterUndoRef.current = null;
       setUndoErrors((prev) => ({
         ...prev,

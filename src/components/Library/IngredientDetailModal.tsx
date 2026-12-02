@@ -113,11 +113,9 @@ function DetailBody({
     setAddStatus("adding");
     try {
       await onAddToGroceries(ingredient);
-      playSound("success");
       setAddStatus("added");
       timerRef.current = window.setTimeout(() => setAddStatus("idle"), ADDED_FEEDBACK_MS);
     } catch {
-      playSound("error");
       setAddStatus("error");
     }
   };
@@ -144,9 +142,7 @@ function DetailBody({
     try {
       // 성공하면 목록에서 빠져 모달이 닫히므로 상태를 되돌리지 않는다.
       await onDelete(ingredient);
-      playSound("delete");
     } catch {
-      playSound("error");
       setDeleteStatus("error");
     } finally {
       onBusyChange(false);
@@ -330,11 +326,9 @@ function BasicSettingsForm({ ingredient, isBusy, onBusyChange, onDone, onSubmit 
     setErrorMessage("");
     try {
       await onSubmit(values);
-      playSound("success");
       onBusyChange(false);
       onDone();
     } catch (error) {
-      playSound("error");
       onBusyChange(false);
       setErrorMessage(getSettingsErrorMessage(error, fallback));
     }
