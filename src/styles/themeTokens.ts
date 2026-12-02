@@ -27,6 +27,9 @@ export const lightTokens = css`
   --accent-strong: #000000;
   --accent-soft: #dceeb1;
   --danger: #f04452;
+  /* 달력 칸의 살 재료 개수 배지. --danger보다 한 단계 짙게 해 흰 숫자가 4.5:1을 넘긴다 */
+  --badge: #d92d3c;
+  --on-badge: #ffffff;
   --warning: #e8760b;
   --success: #12b886;
   /* 작은 표시용 파스텔. 큰 면에는 쓰지 않는다(냉장고 구역은 아래 --zone-* 색을 쓴다) */
@@ -96,6 +99,9 @@ export const darkTokens = css`
   --accent-strong: #ffffff;
   --accent-soft: #3e4c27;
   --danger: #ff6b6b;
+  /* 다크에서도 흰 숫자가 4.5:1을 넘도록 --danger 대신 짙은 빨강을 쓴다 */
+  --badge: #d92d3c;
+  --on-badge: #ffffff;
   --warning: #ffa24d;
   --success: #3ccf91;
   --block-lime: #3e4c27;
