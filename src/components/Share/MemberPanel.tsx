@@ -8,7 +8,7 @@ import type { KeyboardEvent } from "react";
 import styled from "@emotion/styled";
 import type { MemberRole } from "../../api/fridge";
 import type { FridgeMember } from "../../api/fridgeShare";
-import { formatJoinedDate, getShareErrorMessage } from "./shareFormat";
+import { getShareErrorMessage } from "./shareFormat";
 import {
   Avatar,
   Feedback,
@@ -126,14 +126,11 @@ function MemberPanel({ members, myRole, onRemove, onTransfer, onLeave }: MemberP
                 <Avatar aria-hidden="true" $tone={getAvatarTone(member.nickname)}>
                   {member.nickname.slice(0, 1)}
                 </Avatar>
-                <Info>
-                  <Name>
-                    <span>{member.nickname}</span>
-                    {member.isMe && <MeTag>나</MeTag>}
-                    <RoleTag $owner={member.role === "OWNER"}>{roleLabel[member.role]}</RoleTag>
-                  </Name>
-                  <Joined>{formatJoinedDate(member.joinedAt)}</Joined>
-                </Info>
+                <Name>
+                  <span>{member.nickname}</span>
+                  {member.isMe && <MeTag>나</MeTag>}
+                  <RoleTag $owner={member.role === "OWNER"}>{roleLabel[member.role]}</RoleTag>
+                </Name>
                 {actions.length > 0 && (
                   <Actions $stacked={actions.length > 1}>
                     {actions.map((action) => (
@@ -194,7 +191,6 @@ function MemberPanel({ members, myRole, onRemove, onTransfer, onLeave }: MemberP
           );
         })}
       </List>
-      {members.length === 1 && <Hint>아직 함께 쓰는 사람이 없어요. 초대 코드를 보내 보세요.</Hint>}
     </SidePanel>
   );
 }
@@ -230,12 +226,6 @@ const Actions = styled.div<{ $stacked: boolean }>`
   ${(props) => (props.$stacked ? "grid-column: 2 / -1; justify-content: flex-start;" : "")}
 `;
 
-const Info = styled.div`
-  min-width: 0;
-  display: grid;
-  gap: 2px;
-`;
-
 const Name = styled.p`
   min-width: 0;
   display: flex;
@@ -258,12 +248,6 @@ const MeTag = styled.span`
   color: var(--text-subtle);
   font-size: 13px;
   font-weight: 500;
-`;
-
-const Joined = styled.span`
-  color: var(--text-subtle);
-  font-size: 13px;
-  line-height: 18px;
 `;
 
 const ActionButton = styled(SmallButton)`
@@ -300,11 +284,4 @@ const ConfirmPrimary = styled(PrimaryButton)`
   min-height: 36px;
   padding: 0 16px;
   font-size: 14px;
-`;
-
-const Hint = styled.p`
-  padding: 0 20px 20px;
-  color: var(--text-muted);
-  font-size: 14px;
-  line-height: 21px;
 `;

@@ -107,7 +107,7 @@ function InvitePanel({ invite, isRevoked, canInvite, onCreate }: InvitePanelProp
       <SidePanel aria-labelledby="share-invite-title">
         <PanelTitle id="share-invite-title">초대하기</PanelTitle>
         <PanelBody>
-          <Hint>초대 코드는 냉장고 주인만 만들 수 있어요. 주인에게 코드를 받아 전해 주세요.</Hint>
+          <Hint>초대 코드는 냉장고 주인만 만들 수 있어요.</Hint>
         </PanelBody>
       </SidePanel>
     );
@@ -120,7 +120,6 @@ function InvitePanel({ invite, isRevoked, canInvite, onCreate }: InvitePanelProp
         {activeInvite ? (
           <>
             <CodeBox>
-              <CodeLabel>초대 코드</CodeLabel>
               <Code aria-hidden="true">{formatInviteCode(activeInvite.code)}</Code>
               {/* 화면 읽기 프로그램이 코드를 한 글자씩 읽도록 띄어 쓴 값을 따로 둔다. */}
               <ScreenReaderText>초대 코드 {activeInvite.code.split("").join(" ")}</ScreenReaderText>
@@ -145,13 +144,11 @@ function InvitePanel({ invite, isRevoked, canInvite, onCreate }: InvitePanelProp
               <RefreshCw size={16} aria-hidden="true" />
               {isCreating ? "만드는 중..." : "새 코드 만들기"}
             </OutlineButton>
-            <Note>새 코드를 만들면 지금 코드는 바로 쓸 수 없어요.</Note>
           </>
         ) : (
           <>
             {isRevoked && <Notice role="status">멤버를 내보내서 이전 초대 코드는 더 이상 쓸 수 없어요.</Notice>}
             {isInviteExpired && <Notice role="status">초대 코드가 만료돼서 더 이상 쓸 수 없어요.</Notice>}
-            {!isRevoked && !isInviteExpired && <Hint>코드나 링크를 보내면 받은 사람이 바로 참여할 수 있어요.</Hint>}
             <PrimaryButton type="button" onClick={handleCreate} aria-disabled={isCreating || undefined}>
               {isCreating ? "만드는 중..." : isRevoked || isInviteExpired ? "새 코드 만들기" : "초대 코드 만들기"}
             </PrimaryButton>
@@ -201,12 +198,6 @@ const CodeBox = styled.div`
   gap: 4px;
 `;
 
-const CodeLabel = styled.span`
-  color: var(--text-muted);
-  font-size: 13px;
-  line-height: 18px;
-`;
-
 const Code = styled.strong`
   font-variant-numeric: tabular-nums;
   font-size: 32px;
@@ -235,12 +226,6 @@ const CopyButtons = styled.div`
   button {
     padding: 0 12px;
   }
-`;
-
-const Note = styled.p`
-  color: var(--text-muted);
-  font-size: 13px;
-  line-height: 19px;
 `;
 
 const Notice = styled.p`
