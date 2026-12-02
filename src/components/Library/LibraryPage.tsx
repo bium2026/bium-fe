@@ -14,6 +14,7 @@ import { Plus, Search } from "lucide-react";
 import { useSearchParams } from "react-router";
 import { ApiError, NETWORK_ERROR } from "../../api/client";
 import { addFridgeItem, getMyFridge } from "../../api/fridge";
+import type { StorageType } from "../../api/fridge";
 import {
   addCatalogFavorite,
   createCatalogIngredient,
@@ -83,8 +84,8 @@ function LibraryPage() {
   const [imageTarget, setImageTarget] = useState<CatalogIngredient | null>(null);
   // 수정 모달로 연 내 재료. null이면 모달이 닫힌다.
   const [editTarget, setEditTarget] = useState<CatalogIngredient | null>(null);
-  // 방금 냉장고에 넣은 도감 재료. 카드가 잠깐 "넣었어요"를 보여 준다.
-  const [fridgeAddedId, setFridgeAddedId] = useState<number | null>(null);
+  // 방금 냉장고에 넣은 도감 재료와 넣은 곳. 카드가 잠깐 "냉장실에 넣었어요"를 보여 준다.
+  const [fridgeAdded, setFridgeAdded] = useState<{ id: number; storage: StorageType } | null>(null);
   const fridgeAddedTimerRef = useRef<number | undefined>(undefined);
   // 즐겨찾기를 바꾼 뒤 다시 받는 목록 요청의 순번. 마지막 요청의 응답만 반영한다.
   const favoriteRefreshRef = useRef(0);
@@ -203,9 +204,9 @@ function LibraryPage() {
   const handleAddToFridge = async (ingredient: CatalogIngredient, values: FridgeAddValues) => {
     if (fridgeId === null) return;
     await addFridgeItem(fridgeId, { catalogId: ingredient.id, ...values });
-    setFridgeAddedId(ingredient.id);
+    setFridgeAdded({ id: ingredient.id, storage: values.storage });
     window.clearTimeout(fridgeAddedTimerRef.current);
-    fridgeAddedTimerRef.current = window.setTimeout(() => setFridgeAddedId(null), FRIDGE_ADDED_FEEDBACK_MS);
+    fridgeAddedTimerRef.current = window.setTimeout(() => setFridgeAdded(null), FRIDGE_ADDED_FEEDBACK_MS);
     setAnnouncement(`${values.name}을(를) ${storageLabel[values.storage]}에 넣었어요.`);
   };
 
@@ -329,7 +330,7 @@ function LibraryPage() {
               key={ingredient.id}
               ingredient={ingredient}
               canUseFridge={fridgeId !== null}
-              isFridgeAdded={fridgeAddedId === ingredient.id}
+              fridgeAddedTo={fridgeAdded?.id === ingredient.id ? fridgeAdded.storage : null}
               onAddToGroceries={handleAddToGroceries}
               onOpenFridgeAdd={setFridgeTarget}
               onOpenImage={setImageTarget}
