@@ -1,7 +1,7 @@
 /*
  * 크리스마스 테마에서 헤더 아랫변에 소복이 쌓여 흘러내린 눈과, 그 아래 늘어진 반짝이 전구 줄이다.
  * 헤더 폭에 맞춰 전구 개수를 정하고, 전선은 전구 사이마다 아래로 늘어진다.
- * 전구 빛은 opacity만 움직여 가볍고, 움직임 줄이기를 켜면 켜진 채로 멈춘다.
+ * 전구 빛은 opacity만 움직여 가볍고(760px 이하는 세 개 중 하나만 깜빡인다), 움직임 줄이기를 켜면 켜진 채로 멈춘다.
  */
 import { useEffect, useRef, useState } from "react";
 import { keyframes } from "@emotion/react";
@@ -50,6 +50,7 @@ function HeaderGarland() {
             return (
               <g key={index} transform={`translate(${x} 9) rotate(${tilt})`}>
                 <Glow
+                  $mobileStill={index % 3 !== 0}
                   cy="9"
                   r="9"
                   fill={bulb.glow}
@@ -130,8 +131,13 @@ const Lights = styled.svg`
   overflow: visible;
 `;
 
-const Glow = styled.circle`
+// 760px 이하에서는 휴대폰 부담을 줄이려고 전구 세 개 중 하나만 깜빡이고 나머지는 켜 둔 채로 둔다.
+const Glow = styled.circle<{ $mobileStill: boolean }>`
   animation: ${twinkle} 1.6s ease-in-out infinite;
+
+  @media (max-width: 760px) {
+    ${({ $mobileStill }) => ($mobileStill ? "animation: none; opacity: 0.6;" : "")}
+  }
 
   @media (prefers-reduced-motion: reduce) {
     animation: none;
