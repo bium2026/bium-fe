@@ -156,32 +156,32 @@ export const darkTokens = css`
 `;
 
 // 크리스마스 테마. 라이트·다크와 따로 <html data-christmas>로 겹쳐 걸고, 꺼져 있으면 아무것도 바꾸지 않는다.
-// 라이트는 눈 덮인 노르딕 톤: 눈빛 도는 옅은 바탕, 흰 패널, 짙은 상록 초록 버튼, 베리 빨강·금색은 장식에만 쓴다.
+// 라이트는 맑은 눈빛 톤: 거의 흰색에 아주 옅은 차가운 기운이 도는 바탕, 흰 패널, 짙은 상록 초록 버튼, 베리 빨강·금색은 장식에만 쓴다.
 // 냉장고 구역·유통기한 상태색·차트처럼 뜻이 있는 색(--zone-*, --danger, --warning, --success, --badge, --chart-*, --fridge-*)은 덮지 않는다.
 // 아래 --xmas-*, --snow*, 캐릭터 색은 크리스마스 장식(src/components/Christmas)만 쓴다. 다크는 다른 값만 christmasDarkTokens에서 다시 건다.
 export const christmasLightTokens = css`
-  --bg: #f6f9f7;
-  --bg-ivory: #f6f9f7;
+  --bg: #f7f9fc;
+  --bg-ivory: #f7f9fc;
   --surface: #ffffff;
-  --surface-soft: #eef4f0;
-  /* 글자는 패널 위 16:1, 보조 글자 7:1, 부가 정보는 바탕 위에서도 4.9:1을 넘긴다 */
-  --text: #14221b;
-  --text-muted: #4b5c54;
-  --text-subtle: #5f7068;
-  --border: #d3dfd8;
-  --border-soft: #e3ece7;
+  --surface-soft: #eff3f8;
+  /* 글자는 패널 위 16:1, 보조 글자 7:1, 부가 정보는 바탕 위에서도 5:1을 넘긴다 */
+  --text: #16202a;
+  --text-muted: #4a5765;
+  --text-subtle: #5a6775;
+  --border: #d9e2ec;
+  --border-soft: #e7edf4;
   /* 주요 버튼은 짙은 상록 초록 + 흰 글자(8:1) */
   --primary: #1e5a43;
   --on-primary: #ffffff;
-  --disabled-bg: #eef4f0;
-  --disabled-text: #5f7068;
+  --disabled-bg: #eff3f8;
+  --disabled-text: #5a6775;
   --accent: #b3202b;
   --accent-strong: #8e1821;
   --accent-soft: #f6dadc;
-  --shadow-sm: 0 4px 16px rgba(20, 34, 27, 0.07);
-  --shadow-md: 0 18px 38px rgba(20, 34, 27, 0.11);
+  --shadow-sm: 0 4px 16px rgba(22, 32, 42, 0.06);
+  --shadow-md: 0 18px 38px rgba(22, 32, 42, 0.1);
   --selection: rgba(30, 90, 67, 0.16);
-  --scrim: rgba(20, 34, 27, 0.55);
+  --scrim: rgba(16, 24, 34, 0.55);
 
   /* 장식 포인트 색 */
   --xmas-red: #d23a40;
@@ -194,18 +194,17 @@ export const christmasLightTokens = css`
   --xmas-glow-red: rgba(255, 92, 92, 0.55);
   --xmas-glow-green: rgba(86, 214, 140, 0.5);
   --xmas-glow-gold: rgba(255, 210, 90, 0.6);
-  /* 내리는 눈. 흰 바탕에서 흰 눈은 안 보여서 라이트는 옅은 하늘빛 회청으로 칠한다 */
-  --snow: #9dbcd5;
-  /* 쌓인 눈 면과 그 아래 그늘. 라이트에서 흰 패널 위 흰 눈이 보이도록 그늘을 하늘빛으로 둔다 */
+  /* 내리는 눈. 흰 눈송이에 옅은 푸른 테두리를 둘러 흰 바탕·흰 패널 위에서도 부드럽게 보이게 한다 */
+  --snow: #ffffff;
+  --snow-edge: rgba(118, 150, 186, 0.55);
+  /* 쌓인 눈(헤더 처마·패널 덮개) 면, 아랫입술처럼 비치는 테두리, 아래로 번지는 옅은 그림자 */
   --snow-cap: #ffffff;
-  --snow-cap-shade: #a6c2d8;
-  /* 쌓인 눈 아래쪽 면. 흰 패널 위에서도 눈 덩어리로 보이게 하늘빛으로 물든다 */
-  --snow-cap-under: #d3e3ef;
-  /* 화면 아래 눈 언덕. 뒤로 갈수록 그늘진 눈이고, 겹 윗선 아래 그림자로 언덕 경계를 읽히게 한다 */
-  --snow-hill-back: #c9dceb;
-  --snow-hill-mid: #e3edf5;
+  --snow-cap-shade: #b6c9dc;
+  --snow-cap-shadow: rgba(70, 108, 150, 0.2);
+  /* 화면 아래 눈 언덕. 뒤 언덕은 옅은 그늘 눈, 앞 언덕은 흰 눈이고 앞 언덕 윗선 위로 옅은 푸른 그림자가 진다 */
+  --snow-hill-back: #e1eaf4;
   --snow-hill-front: #ffffff;
-  --snow-hill-shadow: rgba(110, 150, 182, 0.3);
+  --snow-hill-shadow: rgba(92, 130, 172, 0.18);
   /* 캐릭터 */
   --xmas-ink: #3a2b26;
   --xmas-skin: #fcd9bd;
@@ -259,14 +258,15 @@ export const christmasDarkTokens = css`
   --xmas-green-deep: #2a7653;
   --xmas-gold: #f5cf6b;
   --xmas-gold-deep: #c9952a;
+  /* 어두운 하늘에서는 흰 눈이 잘 보여 눈송이 테두리를 두지 않는다 */
   --snow: #f4f8fb;
+  --snow-edge: rgba(244, 248, 251, 0);
   --snow-cap: #e9f1f6;
-  --snow-cap-shade: #7f9bb0;
-  --snow-cap-under: #b8cddc;
-  --snow-hill-back: #2c4659;
-  --snow-hill-mid: #8ea8ba;
+  --snow-cap-shade: #a9bfcf;
+  --snow-cap-shadow: rgba(0, 6, 12, 0.45);
+  --snow-hill-back: #22394a;
   --snow-hill-front: #dfe9f0;
-  --snow-hill-shadow: rgba(4, 12, 20, 0.35);
+  --snow-hill-shadow: rgba(2, 8, 14, 0.4);
   --xmas-fur: #f4f8fb;
   --xmas-fur-shade: #c9d7e1;
 `;

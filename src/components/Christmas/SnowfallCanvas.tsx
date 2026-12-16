@@ -3,6 +3,7 @@
  * 눈송이마다 깊이(먼·중간·가까운 3겹)가 있어 가까울수록 크고 빠르고 진하다.
  * 바람은 눈송이마다 몇 초에 한 번 새 목표값을 뽑고 천천히 따라가며, 좌우로 살랑이는 흔들림을 더한다.
  * 클릭을 막지 않고(pointer-events: none) 화면 읽기에서 빠진다(aria-hidden).
+ * 라이트에서는 흰 눈송이에 옅은 푸른 테두리(--snow-edge)를 둘러 흰 바탕 위에서도 부드럽게 보이게 한다.
  * 움직임 줄이기를 켠 사용자에게는 멈춘 눈송이만 한 번 그린다.
  */
 import { useEffect, useRef } from "react";
@@ -91,16 +92,19 @@ function SnowfallCanvas() {
     let width = 0;
     let height = 0;
     let color = "";
+    let edge = "";
     let frame = 0;
     let lastTime = 0;
     let elapsed = 0;
 
-    // 눈 색은 테마 토큰(--snow)에서 읽는다. 라이트·다크나 크리스마스 색이 바뀌면 다시 읽는다.
+    // 눈 색과 테두리 색은 테마 토큰(--snow, --snow-edge)에서 읽는다. 라이트·다크나 크리스마스 색이 바뀌면 다시 읽는다.
     const readColor = () => {
-      color = getComputedStyle(document.documentElement).getPropertyValue("--snow").trim() || "#ffffff";
+      const style = getComputedStyle(document.documentElement);
+      color = style.getPropertyValue("--snow").trim() || "#ffffff";
+      edge = style.getPropertyValue("--snow-edge").trim() || "transparent";
     };
 
-    const targetCount = () => (mobileQuery.matches ? 50 : 110);
+    const targetCount = () => (mobileQuery.matches ? 40 : 90);
 
     const resize = () => {
       // 캔버스 요소가 실제로 차지한 크기(고정 캔버스라 세로 스크롤 막대를 뺀 화면 크기)를 쓴다.
@@ -111,7 +115,7 @@ function SnowfallCanvas() {
       canvas.height = Math.round(height * dpr);
       // 캔버스 크기를 바꾸면 변환이 초기화되므로 매번 다시 건다.
       context.setTransform(dpr, 0, 0, dpr, 0, 0);
-      const count = reducedQuery.matches ? 36 : targetCount();
+      const count = reducedQuery.matches ? 30 : targetCount();
       while (flakes.length < count) flakes.push(createFlake(width, height));
       flakes.length = count;
     };
@@ -119,7 +123,9 @@ function SnowfallCanvas() {
     const draw = () => {
       context.clearRect(0, 0, width, height);
       context.fillStyle = color;
-      // 같은 투명도끼리 한 path로 모아 겹마다 fill을 한 번만 한다.
+      context.strokeStyle = edge;
+      context.lineWidth = 0.8;
+      // 같은 투명도끼리 한 path로 모아 겹마다 fill과 테두리를 한 번씩만 한다.
       for (let layer = 0; layer < LAYERS.length; layer += 1) {
         context.globalAlpha = LAYERS[layer].alpha;
         context.beginPath();
@@ -130,6 +136,7 @@ function SnowfallCanvas() {
           context.arc(x, flake.y, flake.radius, 0, Math.PI * 2);
         }
         context.fill();
+        context.stroke();
       }
       context.globalAlpha = 1;
     };
