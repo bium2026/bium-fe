@@ -8,20 +8,20 @@ import { persist } from "zustand/middleware";
 import { useAuthStore } from "./authStore";
 
 // 기다리는 사이 헤더에서 냉장고를 바꿀 수 있어, 요청한 냉장고를 함께 남겨 그 냉장고 화면에서만 기다림·오류를 보여 준다.
-export type RecommendState =
+type RecommendState =
   | { status: "idle" }
   | { status: "loading"; fridgeId: number }
   | { status: "error"; fridgeId: number; code: string; message: string };
 
 // 만들고 싶은 음식도 추천과 같은 이유로 요청한 냉장고를 함께 남긴다.
-export type TargetState =
+type TargetState =
   | { status: "idle" }
   | { status: "loading"; fridgeId: number; dishName: string }
   | { status: "error"; fridgeId: number; dishName: string; httpStatus: number; code: string; message: string };
 
 // 기다리는 사이 다른 화면으로 가서 상세 화면으로 바로 보내지 못한 결과다. 레시피 화면에 돌아오면 보여 준다.
 // 그사이 헤더에서 냉장고를 바꿨으면 다른 냉장고의 레시피라서, 요청한 냉장고를 함께 남겨 그 냉장고에서만 보여 준다.
-export type TargetDone = { fridgeId: number; recipeId: number; recipeName: string };
+type TargetDone = { fridgeId: number; recipeId: number; recipeName: string };
 
 type RecipeState = {
   // AI 추천은 몇 초 걸려서, 그사이 다른 화면에 다녀와도 같은 요청을 다시 보내지 않도록 화면 밖에 둔다.

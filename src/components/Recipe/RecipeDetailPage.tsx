@@ -26,6 +26,7 @@ import RecipeSteps from "./RecipeSteps";
 import { getHoldings, type Holdings } from "./recipeHoldings";
 import { getRecipeTone } from "./recipeTone";
 import { formatDday, getDaysLeft, getExpiryChip } from "../Common/expiry";
+import { formatGram } from "../Common/nutritionFormat";
 
 type DetailView =
   | { status: "loading" }
@@ -62,11 +63,6 @@ function getMissingIngredients(ingredients: RecipeIngredient[]) {
       ...item,
       required: missing.some((other) => other.name === item.name && other.required),
     }));
-}
-
-// 서버 값은 소수 둘째 자리까지 와서 소수 한 자리로 보여 준다.
-function formatGram(value: number | null) {
-  return value === null ? "-" : `${Math.round(value * 10) / 10}g`;
 }
 
 // "12abc"나 "1e3"처럼 Number()가 받아 주는 값까지 서버로 보내지 않게 숫자만 받는다.

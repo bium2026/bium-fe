@@ -9,8 +9,8 @@ import { keyframes } from "@emotion/react";
 import styled from "@emotion/styled";
 import type { FridgeContentsResponse } from "../../api/fridge";
 import ZoneAmbience from "../Fridge/ZoneAmbience";
-import { toFridgeContents } from "../Fridge/fridgeLayout";
-import type { FridgeIngredient, ZoneId, ZoneIngredients } from "../Fridge/fridgeTypes";
+import { countZoneItems, DOOR_SLOT_COUNT, toFridgeContents } from "../Fridge/fridgeLayout";
+import type { FridgeIngredient, ZoneId } from "../Fridge/fridgeTypes";
 import { zoneMeta, zoneOrder, type ZoneDirection } from "../Fridge/fridgeZones";
 import IngredientItem from "../Fridge/IngredientItem";
 
@@ -18,24 +18,17 @@ type FeedFridgeBoardProps = {
   contents: FridgeContentsResponse;
 };
 
-// 내 냉장고 화면(FridgeBoard)과 같이 문칸은 이 칸 수만큼 그리고 남는 자리는 빈 칸으로 둔다.
-const DOOR_SLOT_COUNT = 5;
-
-function countItems(zone: ZoneIngredients) {
-  return zone.shelf.length + zone.leftDoor.length + zone.rightDoor.length;
-}
-
 function FeedFridgeBoard({ contents }: FeedFridgeBoardProps) {
   const titleId = useId();
   const fridge = toFridgeContents(contents);
   const [zoneId, setZoneId] = useState<ZoneId>(
-    () => zoneOrder.find((id) => countItems(fridge[id]) > 0) ?? "fridge",
+    () => zoneOrder.find((id) => countZoneItems(fridge[id]) > 0) ?? "fridge",
   );
   const [direction, setDirection] = useState<ZoneDirection>("next");
 
   const zone = zoneMeta[zoneId];
   const zoneContents = fridge[zoneId];
-  const count = countItems(zoneContents);
+  const count = countZoneItems(zoneContents);
 
   // 고른 구역이 지금 구역보다 앞이면 왼쪽에서, 뒤면 오른쪽에서 밀려 들어온다.
   const pickZone = (next: ZoneId) => {
@@ -53,7 +46,7 @@ function FeedFridgeBoard({ contents }: FeedFridgeBoardProps) {
         <ZoneTabs role="group" aria-label="보관 위치">
           {zoneOrder.map((id) => (
             <ZoneTab key={id} type="button" aria-pressed={id === zoneId} $active={id === zoneId} onClick={() => pickZone(id)}>
-              {zoneMeta[id].title} {countItems(fridge[id])}
+              {zoneMeta[id].title} {countZoneItems(fridge[id])}
             </ZoneTab>
           ))}
         </ZoneTabs>

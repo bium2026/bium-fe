@@ -9,7 +9,7 @@ import { persist } from "zustand/middleware";
 import { getMyFridges, type Fridge } from "../api/fridge";
 import { useAuthStore } from "./authStore";
 
-export type FridgeListState = { status: "idle" | "loading" | "error" } | { status: "success"; fridges: Fridge[] };
+type FridgeListState = { status: "idle" | "loading" | "error" } | { status: "success"; fridges: Fridge[] };
 
 type FridgeState = {
   // null이면 따로 고르지 않은 상태라, 내가 주인인 냉장고를 보여 준다.

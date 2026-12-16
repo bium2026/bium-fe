@@ -9,7 +9,7 @@ import { getDaysLeft } from "../Common/expiry";
 
 export const URGENT_DAYS = 5;
 
-export type UrgentItem = FridgeItemResponse & { daysLeft: number };
+type UrgentItem = FridgeItemResponse & { daysLeft: number };
 
 export type FridgeItemsView =
   | { status: "loading" }

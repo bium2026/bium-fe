@@ -6,7 +6,7 @@ import { create } from "zustand";
 import { getMyProfile, type MyProfile } from "../api/user";
 import { useAuthStore } from "./authStore";
 
-export type ProfileState = { status: "idle" | "loading" | "error" } | { status: "success"; profile: MyProfile };
+type ProfileState = { status: "idle" | "loading" | "error" } | { status: "success"; profile: MyProfile };
 
 type ProfileStore = {
   me: ProfileState;
