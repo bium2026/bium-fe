@@ -168,7 +168,7 @@ const Track = styled.div`
   will-change: transform;
   animation: ${fly} 16s linear both;
 
-  @media (max-width: 1168px) {
+  @media (max-width: 1210px) {
     top: 92px;
     width: 130px;
     height: 48px;

@@ -257,7 +257,7 @@ const ListRegion = styled.div`
   }
 `;
 
-// 헤더가 두 줄이 되는 폭(1168px 이하)부터는 붙어 따라오는 패널이 헤더 밑으로 들어가지 않게 피드 아래로 내린다.
+// 헤더가 두 줄이 되는 폭(1210px 이하)부터는 붙어 따라오는 패널이 헤더 밑으로 들어가지 않게 피드 아래로 내린다.
 // 넓은 화면에서 내 냉장고는 좁은 옆 칸으로 두고, 남는 폭은 피드 카드가 모두 쓴다.
 const Layout = styled.div`
   display: grid;
@@ -266,7 +266,7 @@ const Layout = styled.div`
   align-items: start;
   gap: 32px;
 
-  @media (max-width: 1168px) {
+  @media (max-width: 1210px) {
     grid-template-columns: minmax(0, 1fr);
     grid-template-areas:
       "feed"
@@ -280,7 +280,7 @@ const MineArea = styled.aside`
   position: sticky;
   top: 80px;
 
-  @media (max-width: 1168px) {
+  @media (max-width: 1210px) {
     position: static;
   }
 `;
@@ -325,7 +325,7 @@ const CardGrid = styled.div`
   align-items: start;
   gap: 16px;
 
-  @media (max-width: 1168px) {
+  @media (max-width: 1210px) {
     grid-template-columns: repeat(auto-fill, minmax(min(320px, 100%), 1fr));
   }
 `;

@@ -179,6 +179,16 @@ const Trigger = styled.button`
     outline: 2px solid var(--text);
     outline-offset: 2px;
   }
+
+  /* 320px 폰에서도 헤더 첫 줄 버튼 다섯 개 옆에 이름이 몇 글자 보이게, 여백을 줄이고 펼침 화살표(마지막 아이콘)를 숨긴다. */
+  @media (max-width: 400px) {
+    padding: 0 8px 0 10px;
+    gap: 4px;
+
+    & > svg:last-child {
+      display: none;
+    }
+  }
 `;
 
 const TriggerName = styled.span`
