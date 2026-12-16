@@ -62,6 +62,8 @@ import IngredientItem from "./IngredientItem";
 import PurchasedItemPanel, { type PurchasedListState } from "./PurchasedItemPanel";
 import ReceiptScanModal, { ReceiptFileInput } from "./ReceiptScanModal";
 import {
+  appendToShelf,
+  countZoneItems,
   emptyFridgeContents,
   findExpiredIngredients,
   findInContents,
@@ -69,6 +71,8 @@ import {
   insertIntoZone,
   moveIngredientTo,
   parseDragId,
+  replaceIngredient,
+  resolveDropLocation,
   sectionType,
   storageZone,
   toFridgeContents,
@@ -105,10 +109,6 @@ const NOTICE_VISIBLE_MS = 5000;
 // 구역 바로 가기 줄은 좁은 화면에서도 한 줄에 들어가도록 짧은 이름을 쓴다.
 const zoneShortTitle: Record<ZoneId, string> = { fridge: "냉장", freezer: "냉동", pantry: "실온" };
 
-function countZoneItems(zone: ZoneIngredients) {
-  return zone.shelf.length + zone.leftDoor.length + zone.rightDoor.length;
-}
-
 // 카드는 칸 안에 들어 있어 포인터 아래에 칸과 재료가 함께 잡힌다.
 // 재료가 잡히면 그 재료 자리에 놓고, 빈 곳이면 그 칸 맨 뒤에 놓는다. 냉장고 밖에서 놓으면 아무것도 하지 않는다.
 const detectCollision: CollisionDetection = (args) => {
@@ -134,39 +134,6 @@ const screenReaderInstructions: ScreenReaderInstructions = {
 function getSaveErrorMessage(error: unknown, fallback: string) {
   if (error instanceof ApiError && error.code === NETWORK_ERROR) return error.message;
   return fallback;
-}
-
-// 재료가 어느 구역·칸에 있든 id로 찾아 next로 바꾸고, next가 null이면 뺀다.
-function replaceIngredient(contents: FridgeContents, id: number, next: FridgeIngredient | null): FridgeContents {
-  const update = (items: FridgeIngredient[]) =>
-    items.flatMap((item) => (item.id !== id ? [item] : next ? [next] : []));
-  const updateZone = (zone: ZoneIngredients): ZoneIngredients => ({
-    shelf: update(zone.shelf),
-    leftDoor: update(zone.leftDoor),
-    rightDoor: update(zone.rightDoor),
-  });
-  return {
-    fridge: updateZone(contents.fridge),
-    freezer: updateZone(contents.freezer),
-    pantry: updateZone(contents.pantry),
-  };
-}
-
-// 서버가 새 재료를 보관 위치의 중앙 칸 맨 뒤에 놓으므로 화면에서도 선반 맨 뒤에 붙인다.
-function appendToShelf(contents: FridgeContents, added: { zoneId: ZoneId; ingredient: FridgeIngredient }[]) {
-  const next = { ...contents };
-  for (const { zoneId, ingredient } of added) {
-    next[zoneId] = { ...next[zoneId], shelf: [...next[zoneId].shelf, ingredient] };
-  }
-  return next;
-}
-
-// 놓은 곳이 재료면 그 재료 자리, 칸의 빈 곳이면 그 칸 맨 뒤다.
-function resolveDropLocation(zone: ZoneIngredients, overId: UniqueIdentifier): ItemLocation | null {
-  const target = parseDragId(overId);
-  if (target?.kind === "section") return { sectionId: target.sectionId, index: zone[target.sectionId].length };
-  if (target?.kind === "fridge-item") return findIngredient(zone, target.id);
-  return null;
 }
 
 function isDoorFull(zone: ZoneIngredients, to: ItemLocation, fromSectionId: SectionId | null) {
