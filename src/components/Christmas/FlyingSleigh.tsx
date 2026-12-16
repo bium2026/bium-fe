@@ -1,5 +1,5 @@
 /*
- * 루돌프가 끄는 산타 썰매가 헤더 아래 전구 줄 뒤 하늘을 왼쪽에서 오른쪽으로 가로질러 날아간다.
+ * 루돌프가 끄는 산타 썰매가 헤더 아래 전구 줄 밑의 하늘 띠를 왼쪽에서 오른쪽으로 가로질러 날아가며, 뒤로 옅은 금빛 꼬리를 남긴다.
  * 테마를 켜면 곧 한 번 날고, 그 뒤로는 40~70초마다 한 번씩 다시 난다.
  * 움직임 줄이기를 켠 사용자에게는 날리지 않는다.
  */
@@ -50,6 +50,7 @@ function FlyingSleigh() {
       }}
     >
       <Bob>
+        <Trail />
         <SleighArt />
       </Bob>
     </Track>
@@ -164,26 +165,30 @@ const noseGlow = keyframes`
   50% { opacity: 1; }
 `;
 
-// 헤더 아래 전구 줄과 페이지 제목 사이의 좁은 하늘 띠를 난다(데스크톱 헤더 56px·제목 120px, 좁은 화면 헤더 91px·제목 143px).
-// 헤더(z-index 30)보다 한 칸 아래에 두어 눈 처마와 전구 줄 뒤로 지나가고, 헤더 팝오버를 덮지 않으며, 제목 글자와도 겹치지 않는다.
+// 헤더 아래 전구 줄과 페이지 제목 사이에 비워 둔 하늘 띠를 난다. 위아래로 흔들려도(최대 6px) 전구와 제목에 닿지 않게
+// 데스크톱(헤더 56px)·두 줄 헤더(91px)·휴대폰마다 전구 줄 아래에서 시작하고, AppLayout의 크리스마스 위 여백이 그 아래를 비운다.
+// 헤더(z-index 30)보다 한 칸 아래에 두어 헤더 팝오버를 덮지 않는다.
 const Track = styled.div`
   position: fixed;
   z-index: 29;
-  top: 58px;
+  top: 96px;
   left: 0;
-  width: 162px;
-  height: 60px;
+  width: 104px;
+  height: 38px;
   pointer-events: none;
   will-change: transform;
   animation: ${fly} 16s linear both;
 
   @media (max-width: 1210px) {
-    top: 92px;
-    width: 130px;
-    height: 48px;
+    top: 131px;
+    width: 96px;
+    height: 35px;
   }
 
   @media (max-width: 760px) {
+    top: 124px;
+    width: 84px;
+    height: 31px;
     animation-duration: 11s;
   }
 
@@ -193,9 +198,32 @@ const Track = styled.div`
 `;
 
 const Bob = styled.div`
+  position: relative;
   width: 100%;
   height: 100%;
   animation: ${bob} 1.8s ease-in-out infinite;
+`;
+
+const shimmer = keyframes`
+  0%, 100% { opacity: 0.35; }
+  50% { opacity: 0.8; }
+`;
+
+// 썰매 날 높이에서 뒤로 옅어지는 금빛 꼬리와 그 위의 작은 반짝이 셋
+const Trail = styled.span`
+  position: absolute;
+  right: 86%;
+  top: 74%;
+  width: 72%;
+  height: 8px;
+  margin-top: -4px;
+  background:
+    radial-gradient(circle, var(--xmas-gold) 0 1.1px, transparent 1.7px) 22% 0 / 6px 6px no-repeat,
+    radial-gradient(circle, var(--xmas-gold) 0 1.3px, transparent 1.9px) 58% 100% / 6px 6px no-repeat,
+    radial-gradient(circle, var(--xmas-gold) 0 0.9px, transparent 1.5px) 8% 100% / 6px 6px no-repeat,
+    linear-gradient(90deg, transparent, var(--xmas-glow-gold)) 0 50% / 100% 2px no-repeat;
+  border-radius: 999px;
+  animation: ${shimmer} 1.4s ease-in-out infinite;
 `;
 
 const NoseGlow = styled.circle`
