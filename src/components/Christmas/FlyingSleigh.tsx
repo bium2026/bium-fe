@@ -1,5 +1,5 @@
 /*
- * 루돌프가 끄는 산타 썰매가 헤더 아래 하늘을 왼쪽에서 오른쪽으로 가로질러 날아간다.
+ * 루돌프가 끄는 산타 썰매가 헤더 아래 전구 줄 뒤 하늘을 왼쪽에서 오른쪽으로 가로질러 날아간다.
  * 테마를 켜면 곧 한 번 날고, 그 뒤로는 40~70초마다 한 번씩 다시 난다.
  * 움직임 줄이기를 켠 사용자에게는 날리지 않는다.
  */
@@ -141,13 +141,13 @@ function SleighArt() {
 }
 
 const fly = keyframes`
-  from { transform: translateX(-340px); }
+  from { transform: translateX(-180px); }
   to { transform: translateX(calc(100vw + 40px)); }
 `;
 
 const bob = keyframes`
-  0%, 100% { transform: translateY(0) rotate(-2deg); }
-  50% { transform: translateY(-10px) rotate(1.5deg); }
+  0%, 100% { transform: translateY(-1px) rotate(-1.5deg); }
+  50% { transform: translateY(-6px) rotate(1deg); }
 `;
 
 const noseGlow = keyframes`
@@ -155,25 +155,26 @@ const noseGlow = keyframes`
   50% { opacity: 1; }
 `;
 
-// 헤더 바로 아래 하늘. 좁은 화면은 헤더가 두 줄이라 더 아래에서 작게 난다.
+// 헤더 아래 전구 줄과 페이지 제목 사이의 좁은 하늘 띠를 난다(데스크톱 헤더 56px·제목 120px, 좁은 화면 헤더 91px·제목 143px).
+// 헤더(z-index 30)보다 한 칸 아래에 두어 눈 처마와 전구 줄 뒤로 지나가고, 제목 글자와는 겹치지 않는다.
 const Track = styled.div`
   position: fixed;
-  z-index: 35;
-  top: 84px;
+  z-index: 29;
+  top: 58px;
   left: 0;
-  width: 210px;
-  height: 78px;
+  width: 162px;
+  height: 60px;
   pointer-events: none;
   will-change: transform;
   animation: ${fly} 16s linear both;
 
   @media (max-width: 1168px) {
-    top: 132px;
+    top: 92px;
+    width: 130px;
+    height: 48px;
   }
 
   @media (max-width: 760px) {
-    width: 150px;
-    height: 55px;
     animation-duration: 11s;
   }
 
