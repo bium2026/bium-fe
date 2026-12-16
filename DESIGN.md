@@ -62,3 +62,10 @@
 ## 4. 테마
 - 기본은 기기 설정과 상관없이 라이트이고, 헤더의 해·달 버튼으로 고르면 `<html data-theme>`과 `localStorage`의 `bium-theme`에 남는다.
 - 새 화면은 라이트·다크 두 테마와 390px 모바일에서 모두 확인한다.
+
+## 5. 크리스마스 테마
+- 헤더의 트리 버튼(`ChristmasToggle`, aria-pressed)으로 켜고 끈다. 라이트·다크와 따로 겹쳐 걸리며, 켜면 `<html data-christmas>`와 `localStorage`의 `bium-christmas`에 남는다(기본은 꺼짐, 저장값이 `true`일 때만 켬).
+- 색은 `christmasLightTokens`·`christmasDarkTokens`가 `:root[data-christmas]` 아래에서만 기본 토큰(`--bg`, `--surface`, `--primary`, `--accent` 등)을 덮는다. 구역·유통기한·차트·냉장고 본체처럼 뜻이 있는 색은 덮지 않는다.
+- 장식 전용 새 토큰: `--xmas-red`·`--xmas-green`·`--xmas-gold`(각 `-deep`), `--xmas-glow-*`, 내리는 눈 `--snow`, 쌓인 눈 `--snow-cap`·`--snow-cap-shade`·`--snow-cap-under`, 눈 언덕 `--snow-hill-back`·`--snow-hill-mid`·`--snow-hill-front`·`--snow-hill-shadow`, 캐릭터 색(`--xmas-ink`, `--xmas-skin`, `--xmas-cheek`, `--xmas-fur`, `--xmas-reindeer*`, `--xmas-nose`, `--xmas-tree*` 등).
+- 장식은 `src/components/Christmas`에 있고 모두 `pointer-events: none`, `aria-hidden`이며, 움직임 줄이기에서는 움직이는 장식을 멈춘다. 패널 윗변 눈 덮개는 `christmasSnowCap()`을, 헤더 아래 붙는 패널은 `CHRISTMAS_STICKY_TOP`을 쓴다.
+- 꺼진 상태의 화면은 바뀌지 않아야 한다. 크리스마스 스타일은 모두 `html[data-christmas]` 아래에 건다.

@@ -227,6 +227,8 @@ export const christmasLightTokens = css`
 `;
 
 // 다크 크리스마스. 한밤 겨울 하늘 남색 바탕에 별빛 금색·민트 초록 포인트를 둔다.
+// 여기 없는 캐릭터 색(--xmas-ink, --xmas-skin, --xmas-cheek, --xmas-reindeer*, --xmas-nose*, --xmas-carrot, --xmas-trunk, --xmas-tree*, --xmas-ornament-blue, --xmas-glow-*)은
+// 두 테마에서 같아 christmasLightTokens 값을 그대로 쓴다.
 export const christmasDarkTokens = css`
   --bg: #0b1620;
   --bg-ivory: #0b1620;
