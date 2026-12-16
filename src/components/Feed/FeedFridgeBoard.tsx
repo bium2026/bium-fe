@@ -9,7 +9,7 @@ import { keyframes } from "@emotion/react";
 import styled from "@emotion/styled";
 import type { FridgeContentsResponse } from "../../api/fridge";
 import ZoneAmbience from "../Fridge/ZoneAmbience";
-import { countZoneItems, toFridgeContents } from "../Fridge/fridgeLayout";
+import { countZoneItems, DOOR_SLOT_COUNT, toFridgeContents } from "../Fridge/fridgeLayout";
 import type { FridgeIngredient, ZoneId } from "../Fridge/fridgeTypes";
 import { zoneMeta, zoneOrder, type ZoneDirection } from "../Fridge/fridgeZones";
 import IngredientItem from "../Fridge/IngredientItem";
@@ -17,9 +17,6 @@ import IngredientItem from "../Fridge/IngredientItem";
 type FeedFridgeBoardProps = {
   contents: FridgeContentsResponse;
 };
-
-// 내 냉장고 화면(FridgeBoard)과 같이 문칸은 이 칸 수만큼 그리고 남는 자리는 빈 칸으로 둔다.
-const DOOR_SLOT_COUNT = 5;
 
 function FeedFridgeBoard({ contents }: FeedFridgeBoardProps) {
   const titleId = useId();

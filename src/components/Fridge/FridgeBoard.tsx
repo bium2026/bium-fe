@@ -12,7 +12,7 @@ import { keyframes } from "@emotion/react";
 import styled from "@emotion/styled";
 import IngredientItem from "./IngredientItem";
 import ZoneAmbience from "./ZoneAmbience";
-import { fridgeItemDragId, sectionDropId } from "./fridgeLayout";
+import { DOOR_SLOT_COUNT, fridgeItemDragId, sectionDropId } from "./fridgeLayout";
 import type { FridgeIngredient, SectionId, ZoneIngredients } from "./fridgeTypes";
 import type { ZoneMeta } from "./fridgeZones";
 
@@ -31,8 +31,6 @@ type FridgeBoardProps = {
 
 type DoorSide = "left" | "right";
 
-// 문칸은 이 칸 수만큼만 그리고, 가득 차면 다른 칸에서 옮겨 넣지 못하게 한다.
-export const DOOR_SLOT_COUNT = 5;
 const SHELF_SKELETON_COUNT = 6;
 // 문 바깥 가장자리에 붙는 둥근 C자 손잡이(왼쪽 문 기준). 양 끝은 문 뒤로 숨는다.
 const HANDLE_PATH = "M30 14H23C14 14 10 18 10 27V113C10 122 14 126 23 126H30";

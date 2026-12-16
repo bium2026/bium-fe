@@ -23,6 +23,9 @@ export const sectionType: Record<SectionId, SectionType> = {
 };
 export const sectionIds: SectionId[] = ["shelf", "leftDoor", "rightDoor"];
 
+// 문칸은 이 칸 수만큼만 그리고, 가득 차면 다른 칸에서 옮겨 넣지 못하게 한다. 피드 냉장고도 같은 칸 수로 그린다.
+export const DOOR_SLOT_COUNT = 5;
+
 export const emptyFridgeContents: FridgeContents = {
   fridge: { shelf: [], leftDoor: [], rightDoor: [] },
   freezer: { shelf: [], leftDoor: [], rightDoor: [] },

@@ -55,7 +55,7 @@ import FridgeNameModal from "../Share/FridgeNameModal";
 import { useAuthStore } from "../../store/authStore";
 import { useFridgeStore } from "../../store/fridgeStore";
 import ExpiredDeleteModal, { STALE_NOT_RELOADED } from "./ExpiredDeleteModal";
-import FridgeBoard, { DOOR_SLOT_COUNT } from "./FridgeBoard";
+import FridgeBoard from "./FridgeBoard";
 import FridgeNutritionModal from "./FridgeNutritionModal";
 import IngredientEditModal, { type IngredientEditValues, type IngredientPlace } from "./IngredientEditModal";
 import IngredientItem from "./IngredientItem";
@@ -64,6 +64,7 @@ import ReceiptScanModal, { ReceiptFileInput } from "./ReceiptScanModal";
 import {
   appendToShelf,
   countZoneItems,
+  DOOR_SLOT_COUNT,
   emptyFridgeContents,
   findExpiredIngredients,
   findInContents,
