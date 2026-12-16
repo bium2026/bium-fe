@@ -38,6 +38,10 @@ export const driftShadowTile = svgUrl(
   `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 26"><path d="${driftPath}" fill="#000" fill-opacity="0.35"/></svg>`,
 );
 
+// 헤더 아래에 붙어 따라오는 패널(position: sticky)의 top. 평소 80px이지만 크리스마스에는 헤더(56px) 아래 전구 줄(약 48px)과
+// 패널 윗변 눈 덮개(18px)가 가리지 않게 더 내린다. 패널 styled 안에서 `html[data-christmas] & { top: ... }`로 쓴다.
+export const CHRISTMAS_STICKY_TOP = "120px";
+
 // inset: 패널 모서리가 둥근 만큼 눈을 안쪽으로 들인다.
 export function christmasSnowCap(inset = "6px") {
   return css`

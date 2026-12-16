@@ -15,6 +15,7 @@ import FeedCard from "./FeedCard";
 import { getFeedErrorMessage } from "./feedFormat";
 import MyFridgeCard from "./MyFridgeCard";
 import { OutlineButton, PageTitle, ScreenReaderText, Skeleton, Wrapper } from "./feedStyles";
+import { CHRISTMAS_STICKY_TOP } from "../Christmas/christmasSnowCap";
 
 type FeedTab = "all" | "saved";
 
@@ -279,6 +280,11 @@ const MineArea = styled.aside`
   grid-area: mine;
   position: sticky;
   top: 80px;
+
+  /* 크리스마스에는 헤더 아래 전구 줄에 가리지 않게 더 내려 붙인다 */
+  html[data-christmas] & {
+    top: ${CHRISTMAS_STICKY_TOP};
+  }
 
   @media (max-width: 1210px) {
     position: static;
