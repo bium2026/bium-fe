@@ -16,6 +16,7 @@ import { DOOR_SLOT_COUNT } from "./FridgeBoard";
 import { findInContents, sectionIds } from "./fridgeLayout";
 import type { FridgeContents, SectionId, ZoneId } from "./fridgeTypes";
 import { sectionTitle, zoneMeta, zoneOrder } from "./fridgeZones";
+import { getEmojiError } from "../Library/libraryValidation";
 
 export type EditableIngredient = {
   id: number;
@@ -52,16 +53,6 @@ type ModalStatus = "idle" | "saving" | "deleting";
 
 // 서버(FridgeItemUpdateRequest)와 도감·영수증으로 넣을 때처럼 50자까지 받는다.
 const NAME_MAX_LENGTH = 50;
-
-// 국기나 피부색이 들어간 이모지는 여러 글자로 이뤄져 있어서 length로는 개수를 셀 수 없다.
-const graphemeSegmenter = new Intl.Segmenter("ko", { granularity: "grapheme" });
-
-function countGraphemes(value: string) {
-  return [...graphemeSegmenter.segment(value)].length;
-}
-
-// 국기 이모지는 그림 문자가 아니라 지역 표시 문자 두 개로 이뤄져 있어 따로 허용한다.
-const emojiPattern = /\p{Extended_Pictographic}|\p{Regional_Indicator}/u;
 
 // 날짜 입력칸은 2026-02-30처럼 없는 날짜를 빈칸으로 보여 준다.
 // 화면에 보이는 값과 저장하는 값이 어긋나지 않게, 없는 날짜는 처음부터 빈 값으로 둔다.
@@ -184,12 +175,7 @@ function IngredientEditForm({
   const isBusy = status !== "idle";
 
   const nameError = trimmedName ? "" : "이름을 입력해 주세요.";
-  const emojiError = (() => {
-    if (!trimmedEmoji) return "";
-    if (countGraphemes(trimmedEmoji) > 1) return "아이콘은 이모지 한 개만 넣어 주세요.";
-    if (!emojiPattern.test(trimmedEmoji)) return "아이콘은 이모지로 넣어 주세요.";
-    return "";
-  })();
+  const emojiError = trimmedEmoji ? getEmojiError(trimmedEmoji) : "";
   const expiresAtError =
     isExpiresAtIncomplete || (expiresAt && !isValidDate(expiresAt)) ? "날짜를 끝까지 입력하거나 비워 주세요." : "";
 
