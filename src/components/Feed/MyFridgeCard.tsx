@@ -17,6 +17,7 @@ import { getFeedErrorMessage } from "./feedFormat";
 import { OutlineButton, Skeleton } from "./feedStyles";
 import { playSound } from "../../sound/soundEffects";
 import { Switch } from "../Common/Switch";
+import { christmasSnowCap } from "../Christmas/christmasSnowCap";
 
 type MyFridgeCardProps = {
   // 공개 여부를 바꾸면 저장한 냉장고 목록이 달라질 수 있어 피드 목록을 다시 불러온다.
@@ -227,6 +228,7 @@ function MyFridgePreview({ fridge, onFridgeRetry }: { fridge: Fridge; onFridgeRe
 }
 
 const Card = styled.section`
+  ${christmasSnowCap()}
   border: 1px solid var(--border);
   border-radius: 16px;
   background: var(--surface);

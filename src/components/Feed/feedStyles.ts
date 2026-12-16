@@ -4,6 +4,7 @@
 import { keyframes } from "@emotion/react";
 import styled from "@emotion/styled";
 import Chip from "../Common/Chip";
+import { christmasSnowCap } from "../Christmas/christmasSnowCap";
 
 export const Wrapper = styled.section`
   width: min(1180px, 100%);
@@ -22,6 +23,7 @@ export const PageTitle = styled.h1`
 `;
 
 export const Panel = styled.section`
+  ${christmasSnowCap()}
   border: 1px solid var(--border);
   border-radius: 16px;
   background: var(--surface);

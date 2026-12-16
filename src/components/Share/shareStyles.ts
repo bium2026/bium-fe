@@ -3,8 +3,10 @@
  */
 import styled from "@emotion/styled";
 import Chip from "../Common/Chip";
+import { christmasSnowCap } from "../Christmas/christmasSnowCap";
 
 export const Panel = styled.section`
+  ${christmasSnowCap()}
   border: 1px solid var(--border);
   border-radius: 16px;
   background: var(--surface);
@@ -39,6 +41,7 @@ export const PanelHeader = styled.div`
 
 // 오른쪽 칸의 멤버·초대·참여 패널. 제목 아래를 구분선으로 나눈다.
 export const SidePanel = styled.section`
+  ${christmasSnowCap()}
   min-width: 0;
   border: 1px solid var(--border);
   border-radius: 16px;

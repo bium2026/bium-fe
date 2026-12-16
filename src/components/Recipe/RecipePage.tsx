@@ -21,6 +21,7 @@ import UrgentIngredientList from "./UrgentIngredientList";
 import { useFridgeItems } from "./urgentItems";
 import { Switch } from "../Common/Switch";
 import { playSound } from "../../sound/soundEffects";
+import { christmasSnowCap } from "../Christmas/christmasSnowCap";
 
 type FridgeState =
   | { status: "loading" }
@@ -426,6 +427,7 @@ const ActionGrid = styled.div`
 `;
 
 const ActionCard = styled.section`
+  ${christmasSnowCap()}
   min-width: 0;
   border: 1px solid var(--border);
   border-radius: 16px;
@@ -505,6 +507,7 @@ const UrgentSwitch = styled(Switch)`
 `;
 
 const ResultPanel = styled.section`
+  ${christmasSnowCap()}
   border: 1px solid var(--border);
   border-radius: 16px;
   background: var(--surface);

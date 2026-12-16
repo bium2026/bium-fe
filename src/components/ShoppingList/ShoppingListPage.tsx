@@ -29,6 +29,7 @@ import EmptyState from "../Common/EmptyState";
 import PurchaseCalendar from "./PurchaseCalendar";
 import ShoppingAddForm from "./ShoppingAddForm";
 import ShoppingSection from "./ShoppingSection";
+import { christmasSnowCap } from "../Christmas/christmasSnowCap";
 
 type PageState =
   | { status: "loading" }
@@ -541,6 +542,7 @@ const panelStyle = `
 
 const ListPanel = styled.section`
   ${panelStyle}
+  ${christmasSnowCap()}
   padding: 8px 0;
 `;
 
@@ -714,6 +716,7 @@ const ClearError = styled.p`
 // 오류·빈 상태 안내(EmptyState)를 담는 흰 패널이다.
 const StatusPanel = styled.div`
   ${panelStyle}
+  ${christmasSnowCap()}
 `;
 
 

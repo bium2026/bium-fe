@@ -22,6 +22,7 @@ import EmptyState from "../Common/EmptyState";
 import useDelayedFlag, { SKELETON_DELAY_MS } from "../Common/useDelayedFlag";
 import { getDaysLeft } from "../Common/expiry";
 import { formatDate, getDateAfter } from "../Library/libraryDate";
+import { christmasSnowCap } from "../Christmas/christmasSnowCap";
 
 type PurchaseCalendarProps = {
   fridgeId: number;
@@ -420,6 +421,7 @@ const pulse = keyframes`
 
 // 살 것 패널 옆 칸을 달력 하나가 다 쓴다. 고른 날 재료는 달력 바로 아래에 구분선으로 나눠 둔다.
 const CalendarPanel = styled.section`
+  ${christmasSnowCap()}
   min-width: 0;
   border: 1px solid var(--border);
   border-radius: 16px;
