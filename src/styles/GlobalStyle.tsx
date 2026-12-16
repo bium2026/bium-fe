@@ -4,7 +4,7 @@
  * 기본은 기기 설정과 상관없이 라이트 테마이고, 헤더에서 다크를 고르면 <html data-theme="dark">이 토큰을 바꾼다.
  */
 import { Global, css } from "@emotion/react";
-import { darkTokens, lightTokens } from "./themeTokens";
+import { christmasDarkTokens, christmasLightTokens, darkTokens, lightTokens } from "./themeTokens";
 
 const globalStyles = css`
   :root {
@@ -13,6 +13,15 @@ const globalStyles = css`
 
   :root[data-theme="dark"] {
     ${darkTokens}
+  }
+
+  /* 크리스마스는 라이트·다크 위에 겹친다. 다크 쪽은 선택자가 더 구체적이라 라이트 크리스마스 값을 이긴다. */
+  :root[data-christmas] {
+    ${christmasLightTokens}
+  }
+
+  :root[data-theme="dark"][data-christmas] {
+    ${christmasDarkTokens}
   }
 
   * {

@@ -8,9 +8,11 @@ import GlobalStyle from './styles/GlobalStyle.tsx'
 import './store/recipeStore.ts'
 import { installSoundEffects } from './sound/soundEffects.ts'
 import { installTheme } from './store/themeStore.ts'
+import { installChristmas } from './store/christmasStore.ts'
 
 installSoundEffects()
 installTheme()
+installChristmas()
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>

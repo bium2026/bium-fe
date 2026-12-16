@@ -154,3 +154,113 @@ export const darkTokens = css`
   --fridge-item-shadow: 0 0 0 1px rgba(255, 255, 255, 0.04), 0 6px 14px -6px rgba(0, 0, 0, 0.55);
   color-scheme: dark;
 `;
+
+// 크리스마스 테마. 라이트·다크와 따로 <html data-christmas>로 겹쳐 걸고, 꺼져 있으면 아무것도 바꾸지 않는다.
+// 라이트는 눈 덮인 노르딕 톤: 눈빛 도는 옅은 바탕, 흰 패널, 짙은 상록 초록 버튼, 베리 빨강·금색은 장식에만 쓴다.
+// 냉장고 구역·유통기한 상태색·차트처럼 뜻이 있는 색(--zone-*, --danger, --warning, --success, --badge, --chart-*, --fridge-*)은 덮지 않는다.
+// 아래 --xmas-*, --snow*, 캐릭터 색은 크리스마스 장식(src/components/Christmas)만 쓴다. 다크는 다른 값만 christmasDarkTokens에서 다시 건다.
+export const christmasLightTokens = css`
+  --bg: #f6f9f7;
+  --bg-ivory: #f6f9f7;
+  --surface: #ffffff;
+  --surface-soft: #eef4f0;
+  /* 글자는 패널 위 16:1, 보조 글자 7:1, 부가 정보는 바탕 위에서도 4.9:1을 넘긴다 */
+  --text: #14221b;
+  --text-muted: #4b5c54;
+  --text-subtle: #5f7068;
+  --border: #d3dfd8;
+  --border-soft: #e3ece7;
+  /* 주요 버튼은 짙은 상록 초록 + 흰 글자(8:1) */
+  --primary: #1e5a43;
+  --on-primary: #ffffff;
+  --disabled-bg: #eef4f0;
+  --disabled-text: #5f7068;
+  --accent: #b3202b;
+  --accent-strong: #8e1821;
+  --accent-soft: #f6dadc;
+  --shadow-sm: 0 4px 16px rgba(20, 34, 27, 0.07);
+  --shadow-md: 0 18px 38px rgba(20, 34, 27, 0.11);
+  --selection: rgba(30, 90, 67, 0.16);
+  --scrim: rgba(20, 34, 27, 0.55);
+
+  /* 장식 포인트 색 */
+  --xmas-red: #d23a40;
+  --xmas-red-deep: #a8242d;
+  --xmas-green: #2f8a60;
+  --xmas-green-deep: #1e5a43;
+  --xmas-gold: #f0bf4c;
+  --xmas-gold-deep: #c18a1c;
+  /* 전구 빛 */
+  --xmas-glow-red: rgba(255, 92, 92, 0.55);
+  --xmas-glow-green: rgba(86, 214, 140, 0.5);
+  --xmas-glow-gold: rgba(255, 210, 90, 0.6);
+  /* 내리는 눈. 흰 바탕에서 흰 눈은 안 보여서 라이트는 옅은 하늘빛 회청으로 칠한다 */
+  --snow: #9dbcd5;
+  /* 쌓인 눈 면과 그 아래 그늘. 라이트에서 흰 패널 위 흰 눈이 보이도록 그늘을 하늘빛으로 둔다 */
+  --snow-cap: #ffffff;
+  --snow-cap-shade: #a6c2d8;
+  /* 쌓인 눈 아래쪽 면. 흰 패널 위에서도 눈 덩어리로 보이게 하늘빛으로 물든다 */
+  --snow-cap-under: #d3e3ef;
+  /* 화면 아래 눈 언덕(뒤 언덕은 그늘진 눈) */
+  --snow-hill-back: #d9e7f0;
+  --snow-hill-front: #ffffff;
+  /* 캐릭터 */
+  --xmas-ink: #3a2b26;
+  --xmas-skin: #fcd9bd;
+  --xmas-cheek: #f6a3a3;
+  --xmas-fur: #ffffff;
+  --xmas-fur-shade: #dbe6ee;
+  --xmas-reindeer: #b07547;
+  --xmas-reindeer-deep: #8a5631;
+  --xmas-reindeer-light: #efd3b0;
+  --xmas-antler: #7d5333;
+  --xmas-nose: #ef3b45;
+  --xmas-nose-glow: rgba(255, 80, 90, 0.5);
+  --xmas-carrot: #f28a2e;
+  --xmas-trunk: #8a5a36;
+  --xmas-tree: #2f8a60;
+  --xmas-tree-deep: #1f6a49;
+  --xmas-tree-light: #49a877;
+  --xmas-ornament-blue: #5b8fd6;
+`;
+
+// 다크 크리스마스. 한밤 겨울 하늘 남색 바탕에 별빛 금색·민트 초록 포인트를 둔다.
+export const christmasDarkTokens = css`
+  --bg: #0b1620;
+  --bg-ivory: #0b1620;
+  --surface: #13232f;
+  --surface-soft: #1c3040;
+  /* 글자는 패널 위 14:1, 보조 글자 7:1, 부가 정보 5.8:1 */
+  --text: #eef3f1;
+  --text-muted: #9db0aa;
+  --text-subtle: #8b9fa8;
+  --border: #2a4152;
+  --border-soft: #1e3342;
+  /* 민트 초록 버튼 + 짙은 글자(9.6:1) */
+  --primary: #6ccb9b;
+  --on-primary: #08130e;
+  --disabled-bg: #1e3342;
+  --disabled-text: #9db0aa;
+  --accent: #f0cb6e;
+  --accent-strong: #ffe39a;
+  --accent-soft: #3a3320;
+  --shadow-sm: 0 0 0 1px rgba(255, 255, 255, 0.03), 0 4px 14px rgba(0, 0, 0, 0.4);
+  --shadow-md: 0 0 0 1px rgba(255, 255, 255, 0.04), 0 16px 36px rgba(0, 0, 0, 0.5);
+  --selection: rgba(108, 203, 155, 0.24);
+  --scrim: rgba(2, 8, 14, 0.66);
+
+  --xmas-red: #e2484e;
+  --xmas-red-deep: #b02f36;
+  --xmas-green: #3e9e70;
+  --xmas-green-deep: #2a7653;
+  --xmas-gold: #f5cf6b;
+  --xmas-gold-deep: #c9952a;
+  --snow: #f4f8fb;
+  --snow-cap: #e9f1f6;
+  --snow-cap-shade: #7f9bb0;
+  --snow-cap-under: #b8cddc;
+  --snow-hill-back: #2c4659;
+  --snow-hill-front: #dfe9f0;
+  --xmas-fur: #f4f8fb;
+  --xmas-fur-shade: #c9d7e1;
+`;
