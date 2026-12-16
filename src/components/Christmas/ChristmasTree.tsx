@@ -1,9 +1,12 @@
 /*
  * 화면 아래 눈 언덕 위에 서 있는 작은 크리스마스트리다.
- * 둥근 세 단 잎에 금빛 줄과 방울을 달고, 꼭대기 별은 은은하게 빛난다(움직임 줄이기면 빛은 멈춘다).
+ * 둥근 세 단 잎에 금빛 줄과 방울을 달고, 꼭대기 별은 은은하게 빛나며 방울에는 반짝임이 번갈아 맺힌다(움직임 줄이기면 멈춘다).
  */
 import { keyframes } from "@emotion/react";
 import styled from "@emotion/styled";
+
+// 가운데가 원점인 작은 네 갈래 반짝임
+const SPARKLE = "M0 -4.2 C0.5 -1 1 -0.5 4.2 0 C1 0.5 0.5 1 0 4.2 C-0.5 1 -1 0.5 -4.2 0 C-1 -0.5 -0.5 -1 0 -4.2 Z";
 
 type ChristmasTreeProps = {
   className?: string;
@@ -37,19 +40,48 @@ function ChristmasTree({ className }: ChristmasTreeProps) {
         <path d="M27 62 C38 67 52 65 62 57" />
         <path d="M33 42 C40 45 48 44 55 39" />
       </g>
-      {/* 방울 */}
+      {/* 방울. 위에 작은 금빛 고리를 달고 왼쪽 위에 빛을 찍는다 */}
+      <g fill="var(--xmas-gold-deep)">
+        <rect x="28.6" y="81.6" width="2.8" height="2" rx="0.6" />
+        <rect x="56.6" y="84.6" width="2.8" height="2" rx="0.6" />
+        <rect x="45.7" y="73" width="2.6" height="1.8" rx="0.6" />
+        <rect x="34.7" y="60" width="2.6" height="1.8" rx="0.6" />
+        <rect x="54.7" y="57" width="2.6" height="1.8" rx="0.6" />
+        <rect x="42.8" y="40.4" width="2.4" height="1.6" rx="0.6" />
+      </g>
       <circle cx="30" cy="87" r="3.6" fill="var(--xmas-red)" />
       <circle cx="58" cy="90" r="3.6" fill="var(--xmas-ornament-blue)" />
       <circle cx="47" cy="78" r="3.2" fill="var(--xmas-gold)" />
       <circle cx="36" cy="65" r="3.2" fill="var(--xmas-ornament-blue)" />
       <circle cx="56" cy="62" r="3.2" fill="var(--xmas-red)" />
       <circle cx="44" cy="45" r="2.8" fill="var(--xmas-red)" />
+      <circle cx="69" cy="88" r="2.6" fill="var(--xmas-gold)" />
+      <circle cx="20" cy="91" r="2.6" fill="var(--xmas-gold)" />
+      <circle cx="25" cy="70" r="2.4" fill="var(--xmas-red)" />
+      <circle cx="64" cy="70" r="2.4" fill="var(--xmas-gold)" />
+      <circle cx="51" cy="49" r="2.2" fill="var(--xmas-ornament-blue)" />
       <g fill="var(--xmas-fur)" opacity="0.75">
         <circle cx="29" cy="85.8" r="1.1" />
         <circle cx="57" cy="88.8" r="1.1" />
         <circle cx="46.2" cy="77" r="1" />
         <circle cx="35.2" cy="64" r="1" />
         <circle cx="55.2" cy="61" r="1" />
+        <circle cx="43.3" cy="44.2" r="0.8" />
+        <circle cx="68.3" cy="87.2" r="0.8" />
+        <circle cx="19.3" cy="90.2" r="0.8" />
+      </g>
+      {/* 방울에 번갈아 맺히는 반짝임 */}
+      <g transform="translate(31.5 84.5)">
+        <Sparkle d={SPARKLE} style={{ animationDelay: "0s" }} />
+      </g>
+      <g transform="translate(57.5 59.5)">
+        <Sparkle d={SPARKLE} style={{ animationDelay: "0.8s" }} />
+      </g>
+      <g transform="translate(48.5 75.5)">
+        <Sparkle d={SPARKLE} style={{ animationDelay: "1.6s" }} />
+      </g>
+      <g transform="translate(37.5 62.5)">
+        <Sparkle d={SPARKLE} style={{ animationDelay: "2.3s" }} />
       </g>
       {/* 꼭대기 별과 그 빛 */}
       <StarGlow cx="45" cy="17" r="13" fill="var(--xmas-glow-gold)" />
@@ -79,5 +111,23 @@ const StarGlow = styled.circle`
   @media (prefers-reduced-motion: reduce) {
     animation: none;
     opacity: 0.5;
+  }
+`;
+
+const sparkle = keyframes`
+  0%, 55%, 100% { opacity: 0; transform: scale(0.3) rotate(0deg); }
+  70% { opacity: 1; transform: scale(1) rotate(20deg); }
+  85% { opacity: 0; transform: scale(0.5) rotate(40deg); }
+`;
+
+const Sparkle = styled.path`
+  fill: var(--xmas-fur);
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: ${sparkle} 3.2s ease-in-out infinite both;
+
+  @media (prefers-reduced-motion: reduce) {
+    animation: none;
+    opacity: 0;
   }
 `;

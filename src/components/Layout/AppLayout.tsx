@@ -45,7 +45,7 @@ const Content = styled.main`
   /* 크리스마스 장식: 헤더 아래 전구 줄이 첫 패널을, 화면 아래 눈 언덕과 트리가 본문 끝을 가리지 않게 그만큼 더 비운다. */
   html[data-christmas] & {
     padding-top: 64px;
-    padding-bottom: 168px;
+    padding-bottom: 208px;
   }
 
   @media (max-width: 900px) {

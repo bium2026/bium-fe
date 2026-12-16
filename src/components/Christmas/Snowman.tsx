@@ -19,14 +19,32 @@ function Snowman({ className }: SnowmanProps) {
       {/* 몸통 */}
       <circle cx="40" cy="75" r="22" fill="var(--xmas-fur)" stroke="var(--xmas-fur-shade)" strokeWidth="1.2" />
       <path d="M58 64 C64 78 56 94 40 97 C52 92 59 80 58 64 Z" fill="var(--xmas-fur-shade)" />
-      <circle cx="40" cy="70" r="2.2" fill="var(--xmas-ink)" />
-      <circle cx="40" cy="79" r="2.2" fill="var(--xmas-ink)" />
+      {/* 석탄 단추 */}
+      <circle cx="40" cy="69" r="2.4" fill="var(--xmas-ink)" />
+      <circle cx="40" cy="78" r="2.4" fill="var(--xmas-ink)" />
+      <circle cx="40" cy="87" r="2.4" fill="var(--xmas-ink)" />
+      <g fill="var(--xmas-fur)" opacity="0.6">
+        <circle cx="39.2" cy="68.2" r="0.7" />
+        <circle cx="39.2" cy="77.2" r="0.7" />
+        <circle cx="39.2" cy="86.2" r="0.7" />
+      </g>
       {/* 머리 */}
       <circle cx="40" cy="40" r="18" fill="var(--xmas-fur)" stroke="var(--xmas-fur-shade)" strokeWidth="1.2" />
       <path d="M54 30 C60 42 54 56 40 58 C50 52 55 42 54 30 Z" fill="var(--xmas-fur-shade)" />
       {/* 목도리 */}
       <path d="M23 55 C30 60 50 60 57 55 L57.5 60.5 C50 65.5 30 65.5 22.5 60.5 Z" fill="var(--xmas-red)" />
-      <path d="M47 60 L52 60 L53.5 75 C52 76.5 49.5 76.5 48 75 Z" fill="var(--xmas-red-deep)" />
+      {/* 늘어진 목도리 끝. 금빛 줄무늬와 술을 단다 */}
+      <path d="M46.5 60 L53 60 L55 75 C53 76.5 49.5 76.5 47.5 75 Z" fill="var(--xmas-red-deep)" />
+      <g stroke="var(--xmas-gold)" strokeWidth="1.6">
+        <path d="M47 65.5 L53.8 65.3" />
+        <path d="M47.3 69.5 L54.3 69.3" />
+      </g>
+      <g stroke="var(--xmas-red-deep)" strokeWidth="1.3" strokeLinecap="round">
+        <path d="M48.5 75.8 L48 79" />
+        <path d="M51.2 76.2 L51.2 79.5" />
+        <path d="M54 75.8 L54.6 79" />
+      </g>
+      <circle cx="49.5" cy="60" r="3.4" fill="var(--xmas-red)" />
       <g stroke="var(--xmas-fur)" strokeWidth="1.2" strokeLinecap="round" opacity="0.8">
         <path d="M28 59.5 L29.5 62" />
         <path d="M34 60.6 L35.2 63.2" />

@@ -201,9 +201,11 @@ export const christmasLightTokens = css`
   --snow-cap-shade: #a6c2d8;
   /* 쌓인 눈 아래쪽 면. 흰 패널 위에서도 눈 덩어리로 보이게 하늘빛으로 물든다 */
   --snow-cap-under: #d3e3ef;
-  /* 화면 아래 눈 언덕(뒤 언덕은 그늘진 눈) */
-  --snow-hill-back: #d9e7f0;
+  /* 화면 아래 눈 언덕. 뒤로 갈수록 그늘진 눈이고, 겹 윗선 아래 그림자로 언덕 경계를 읽히게 한다 */
+  --snow-hill-back: #c9dceb;
+  --snow-hill-mid: #e3edf5;
   --snow-hill-front: #ffffff;
+  --snow-hill-shadow: rgba(110, 150, 182, 0.3);
   /* 캐릭터 */
   --xmas-ink: #3a2b26;
   --xmas-skin: #fcd9bd;
@@ -260,7 +262,9 @@ export const christmasDarkTokens = css`
   --snow-cap-shade: #7f9bb0;
   --snow-cap-under: #b8cddc;
   --snow-hill-back: #2c4659;
+  --snow-hill-mid: #8ea8ba;
   --snow-hill-front: #dfe9f0;
+  --snow-hill-shadow: rgba(4, 12, 20, 0.35);
   --xmas-fur: #f4f8fb;
   --xmas-fur-shade: #c9d7e1;
 `;
