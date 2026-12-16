@@ -13,7 +13,8 @@ import { keyframes } from "@emotion/react";
 import styled from "@emotion/styled";
 import { BookOpen, Plus, Search } from "lucide-react";
 import { useSearchParams } from "react-router";
-import { ApiError, NETWORK_ERROR } from "../../api/client";
+import { ApiError } from "../../api/client";
+import { getLoadErrorMessage } from "../Common/apiErrors";
 import { addFridgeItem, getMyFridge } from "../../api/fridge";
 import type { StorageType } from "../../api/fridge";
 import {
@@ -70,11 +71,6 @@ const filters: { id: CategoryFilter; label: string }[] = [
   { id: "all", label: "전체" },
   ...categoryOrder.map((id) => ({ id, label: categoryLabel[id] })),
 ];
-
-function getLoadErrorMessage(error: unknown) {
-  if (error instanceof ApiError && error.code === NETWORK_ERROR) return error.message;
-  return "잠시 후 다시 시도해 주세요. 문제가 계속되면 새로고침해 주세요.";
-}
 
 // 장본 음식은 냉장고에 묶여 있어 냉장고를 받은 뒤 불러온다.
 async function getFridgeWithGroceries() {

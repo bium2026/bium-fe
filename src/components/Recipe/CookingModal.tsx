@@ -8,6 +8,7 @@
 import { useEffect, useState } from "react";
 import styled from "@emotion/styled";
 import { ApiError } from "../../api/client";
+import { isStaleItemError } from "../Common/apiErrors";
 import { cook, getCookingCandidates, type CookingCandidate, type CookingIngredient } from "../../api/cooking";
 import { formatDate } from "../Library/libraryDate";
 import LibraryModal, { ModalError } from "../Library/LibraryModal";
@@ -34,12 +35,6 @@ const NOT_USED = "";
 // 레시피가 지워졌거나(404) 고른 재료가 잘못됐을 때(400)도 서버 문구로 무엇이 문제인지 알려 준다.
 function getErrorMessage(error: unknown, fallback: string) {
   return error instanceof ApiError ? error.message : fallback;
-}
-
-function isStaleItemError(error: unknown) {
-  return (
-    error instanceof ApiError && (error.code === "CONCURRENT_MODIFICATION" || error.code === "FRIDGE_ITEM_NOT_FOUND")
-  );
 }
 
 function getCandidateLabel(item: CookingCandidate) {

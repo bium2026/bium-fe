@@ -85,6 +85,7 @@ import { playSound } from "../../sound/soundEffects";
 import EmptyState from "../Common/EmptyState";
 import useDelayedFlag, { SKELETON_DELAY_MS } from "../Common/useDelayedFlag";
 import ZoneDot from "../Common/ZoneDot";
+import { getLoadErrorMessage, isStaleItemError } from "../Common/apiErrors";
 
 type LoadState =
   | { status: "loading" }
@@ -130,21 +131,9 @@ const screenReaderInstructions: ScreenReaderInstructions = {
     "재료는 마우스로 끌거나 화면을 길게 눌러 옮길 수 있어요. 냉장고 재료를 누르면 수정 창이 열리고, 수정 창의 보관 위치에서도 옮길 수 있어요.",
 };
 
-function getLoadErrorMessage(error: unknown) {
-  if (error instanceof ApiError && error.code === NETWORK_ERROR) return error.message;
-  return "잠시 후 다시 시도해 주세요. 문제가 계속되면 새로고침해 주세요.";
-}
-
 function getSaveErrorMessage(error: unknown, fallback: string) {
   if (error instanceof ApiError && error.code === NETWORK_ERROR) return error.message;
   return fallback;
-}
-
-// 그사이 다른 멤버가 고치거나 지운 재료라 다시 시도해도 같은 결과라서, 냉장고를 새로 불러와야 하는 오류다.
-function isStaleItemError(error: unknown) {
-  return (
-    error instanceof ApiError && (error.code === "CONCURRENT_MODIFICATION" || error.code === "FRIDGE_ITEM_NOT_FOUND")
-  );
 }
 
 // 재료가 어느 구역·칸에 있든 id로 찾아 next로 바꾸고, next가 null이면 뺀다.
