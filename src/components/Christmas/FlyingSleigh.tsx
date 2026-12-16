@@ -1,0 +1,193 @@
+/*
+ * 루돌프가 끄는 산타 썰매가 헤더 아래 하늘을 왼쪽에서 오른쪽으로 가로질러 날아간다.
+ * 테마를 켜면 곧 한 번 날고, 그 뒤로는 40~70초마다 한 번씩 다시 난다.
+ * 움직임 줄이기를 켠 사용자에게는 날리지 않는다.
+ */
+import { useEffect, useState } from "react";
+import { keyframes } from "@emotion/react";
+import styled from "@emotion/styled";
+
+const REDUCED_MOTION_QUERY = "(prefers-reduced-motion: reduce)";
+
+function nextDelay() {
+  return 40000 + Math.random() * 30000;
+}
+
+function FlyingSleigh() {
+  // flight는 지금까지 난 횟수다. 날 때마다 key를 바꿔 애니메이션을 처음부터 다시 튼다.
+  const [flight, setFlight] = useState(0);
+  const [flying, setFlying] = useState(false);
+
+  useEffect(() => {
+    if (flying || window.matchMedia(REDUCED_MOTION_QUERY).matches) return;
+    const timer = window.setTimeout(
+      () => {
+        setFlight((value) => value + 1);
+        setFlying(true);
+      },
+      flight === 0 ? 1500 : nextDelay(),
+    );
+    return () => window.clearTimeout(timer);
+  }, [flying, flight]);
+
+  if (!flying) return null;
+
+  return (
+    <Track
+      key={flight}
+      onAnimationEnd={(event) => {
+        // 안쪽의 흔들림·코 빛은 끝나지 않으니, 가로지르는 애니메이션이 끝났을 때만 내린다.
+        if (event.target === event.currentTarget) setFlying(false);
+      }}
+    >
+      <Bob>
+        <SleighArt />
+      </Bob>
+    </Track>
+  );
+}
+
+export default FlyingSleigh;
+
+function SleighArt() {
+  return (
+    <svg viewBox="0 0 300 110" width="100%" height="100%" aria-hidden="true" focusable="false">
+      {/* 고삐 */}
+      <path d="M128 50 C160 44 190 50 214 58" fill="none" stroke="var(--xmas-gold-deep)" strokeWidth="1.6" strokeLinecap="round" />
+      <path d="M146 76 C170 74 190 70 206 66" fill="none" stroke="var(--xmas-gold-deep)" strokeWidth="1.6" strokeLinecap="round" />
+
+      {/* 루돌프: 뒷다리·몸통·앞다리 */}
+      <g strokeLinecap="round" fill="none" stroke="var(--xmas-reindeer-deep)" strokeWidth="5.5">
+        <path d="M209 70 L194 78" />
+        <path d="M216 72 L203 84" />
+        <path d="M238 70 L254 78" />
+        <path d="M232 72 L246 84" />
+      </g>
+      <g fill="var(--xmas-ink)">
+        <circle cx="193" cy="78.5" r="3.2" />
+        <circle cx="202" cy="84.5" r="3.2" />
+        <circle cx="255" cy="78.5" r="3.2" />
+        <circle cx="247" cy="84.5" r="3.2" />
+      </g>
+      <ellipse cx="203" cy="56" rx="6" ry="4" transform="rotate(-25 203 56)" fill="var(--xmas-reindeer-light)" />
+      <ellipse cx="224" cy="63" rx="24" ry="13" fill="var(--xmas-reindeer)" />
+      <ellipse cx="226" cy="69" rx="16" ry="5.5" fill="var(--xmas-reindeer-light)" />
+      <path d="M238 56 C244 50 248 44 252 40 L262 48 C256 54 250 62 244 68 Z" fill="var(--xmas-reindeer)" />
+      {/* 방울 목걸이 */}
+      <path d="M241 55 C245 60 251 60 255 55" fill="none" stroke="var(--xmas-red)" strokeWidth="3.2" strokeLinecap="round" />
+      <circle cx="248" cy="60" r="3" fill="var(--xmas-gold)" />
+      {/* 루돌프 머리 */}
+      <g fill="none" stroke="var(--xmas-antler)" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round">
+        <path d="M251 26 C248 19 244 15 237 13" />
+        <path d="M247 19 C243 19 240 17 238 14" />
+        <path d="M258 25 C260 17 264 13 270 11" />
+        <path d="M262 18 C266 18 269 15 270 12" />
+      </g>
+      <ellipse cx="246" cy="32" rx="7" ry="3.4" transform="rotate(-28 246 32)" fill="var(--xmas-reindeer)" />
+      <ellipse cx="246.5" cy="32" rx="4" ry="1.6" transform="rotate(-28 246.5 32)" fill="var(--xmas-reindeer-light)" />
+      <circle cx="258" cy="38" r="13.5" fill="var(--xmas-reindeer)" />
+      <ellipse cx="268" cy="44" rx="9" ry="7" fill="var(--xmas-reindeer-light)" />
+      <circle cx="259.5" cy="35" r="2.1" fill="var(--xmas-ink)" />
+      <circle cx="260.2" cy="34.3" r="0.7" fill="var(--xmas-fur)" />
+      <ellipse cx="258" cy="43" rx="2.8" ry="2" fill="var(--xmas-cheek)" opacity="0.8" />
+      <NoseGlow cx="276" cy="42" r="10" fill="var(--xmas-nose-glow)" />
+      <circle cx="276" cy="42" r="4.6" fill="var(--xmas-nose)" />
+      <circle cx="274.8" cy="40.8" r="1.2" fill="var(--xmas-fur)" opacity="0.8" />
+
+      {/* 썰매 날 */}
+      <g fill="none" stroke="var(--xmas-gold-deep)" strokeWidth="3" strokeLinecap="round">
+        <path d="M44 97 H140 C150 97 157 91 156 84" />
+        <path d="M66 88 V97" />
+        <path d="M124 88 V97" />
+      </g>
+
+      {/* 선물 자루 */}
+      <path d="M44 52 C40 36 50 26 62 26 C74 26 82 36 78 52 Z" fill="var(--xmas-reindeer-light)" />
+      <rect x="50" y="20" width="12" height="11" rx="2" fill="var(--xmas-green)" />
+      <rect x="54.6" y="20" width="2.8" height="11" fill="var(--xmas-gold)" />
+      <rect x="61" y="17" width="11" height="13" rx="2" fill="var(--xmas-gold)" />
+      <rect x="65" y="17" width="2.8" height="13" fill="var(--xmas-red)" />
+
+      {/* 산타 */}
+      <rect x="80" y="34" width="34" height="30" rx="13" fill="var(--xmas-red)" />
+      <path d="M108 44 C116 46 121 48 126 50" fill="none" stroke="var(--xmas-red)" strokeWidth="8" strokeLinecap="round" />
+      <rect x="117" y="44.5" width="6" height="9" rx="3" transform="rotate(14 120 49)" fill="var(--xmas-fur)" />
+      <circle cx="128" cy="51" r="4.2" fill="var(--xmas-green-deep)" />
+      <path d="M84 26 C84 42 91 49 96 49 C101 49 108 42 108 26 C103 31 89 31 84 26 Z" fill="var(--xmas-fur)" />
+      <circle cx="96" cy="24" r="11" fill="var(--xmas-skin)" />
+      <path d="M84 27 C84 41 91 47 96 47 C101 47 108 41 108 27 C104 32 99 31 96 33 C93 31 88 32 84 27 Z" fill="var(--xmas-fur)" />
+      <ellipse cx="92.5" cy="30.5" rx="4.2" ry="2.4" fill="var(--xmas-fur)" />
+      <ellipse cx="99.5" cy="30.5" rx="4.2" ry="2.4" fill="var(--xmas-fur)" />
+      <circle cx="96" cy="28" r="2.4" fill="var(--xmas-cheek)" />
+      <circle cx="91" cy="23.5" r="1.5" fill="var(--xmas-ink)" />
+      <circle cx="101" cy="23.5" r="1.5" fill="var(--xmas-ink)" />
+      <circle cx="87.5" cy="27" r="2.2" fill="var(--xmas-cheek)" opacity="0.7" />
+      <circle cx="104.5" cy="27" r="2.2" fill="var(--xmas-cheek)" opacity="0.7" />
+      {/* 산타 모자: 끝은 바람에 뒤로 날린다 */}
+      <path d="M85 17 C86 7 94 3 102 5 C108 7 110 12 108 17 Z" fill="var(--xmas-red)" />
+      <path d="M90 8 C84 4 76 6 72 13" fill="none" stroke="var(--xmas-red)" strokeWidth="6" strokeLinecap="round" />
+      <circle cx="71" cy="15" r="4.4" fill="var(--xmas-fur)" />
+      <rect x="82" y="14" width="29" height="6.5" rx="3.25" fill="var(--xmas-fur)" />
+
+      {/* 썰매 몸통(산타 앞을 가린다) */}
+      <path d="M44 70 C40 56 44 44 54 44 C62 44 64 52 62 60 L60 60 Z" fill="var(--xmas-red-deep)" />
+      <path d="M46 60 H128 C141 60 147 66 147 74 C147 83 139 89 127 89 H60 C51 89 45 82 45 72 Z" fill="var(--xmas-red)" />
+      <path d="M141 82 C153 80 159 68 153 59 C149 53 141 56 144 62" fill="none" stroke="var(--xmas-red)" strokeWidth="6" strokeLinecap="round" />
+      <rect x="45" y="60" width="98" height="4.5" rx="2.25" fill="var(--xmas-gold)" />
+      <path d="M58 76 C70 70 82 82 94 76 C106 70 118 82 130 76" fill="none" stroke="var(--xmas-gold)" strokeWidth="2" strokeLinecap="round" />
+      <path d="M118 63 C128 63 136 65 140 70" fill="none" stroke="var(--xmas-fur)" strokeWidth="2" strokeLinecap="round" opacity="0.35" />
+    </svg>
+  );
+}
+
+const fly = keyframes`
+  from { transform: translateX(-340px); }
+  to { transform: translateX(calc(100vw + 40px)); }
+`;
+
+const bob = keyframes`
+  0%, 100% { transform: translateY(0) rotate(-2deg); }
+  50% { transform: translateY(-10px) rotate(1.5deg); }
+`;
+
+const noseGlow = keyframes`
+  0%, 100% { opacity: 0.3; }
+  50% { opacity: 1; }
+`;
+
+// 헤더 바로 아래 하늘. 좁은 화면은 헤더가 두 줄이라 더 아래에서 작게 난다.
+const Track = styled.div`
+  position: fixed;
+  z-index: 35;
+  top: 84px;
+  left: 0;
+  width: 210px;
+  height: 78px;
+  pointer-events: none;
+  will-change: transform;
+  animation: ${fly} 16s linear both;
+
+  @media (max-width: 1168px) {
+    top: 132px;
+  }
+
+  @media (max-width: 760px) {
+    width: 150px;
+    height: 55px;
+    animation-duration: 11s;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    display: none;
+  }
+`;
+
+const Bob = styled.div`
+  width: 100%;
+  height: 100%;
+  animation: ${bob} 1.8s ease-in-out infinite;
+`;
+
+const NoseGlow = styled.circle`
+  animation: ${noseGlow} 0.9s ease-in-out infinite;
+`;

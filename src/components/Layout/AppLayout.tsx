@@ -4,11 +4,14 @@
  */
 import styled from "@emotion/styled";
 import { Outlet } from "react-router";
+import { useChristmasStore } from "../../store/christmasStore";
 import { useFridgeStore } from "../../store/fridgeStore";
+import ChristmasScene from "../Christmas/ChristmasScene";
 import AppHeader from "./AppHeader";
 
 function AppLayout() {
   const selectedFridgeId = useFridgeStore((state) => state.selectedFridgeId);
+  const christmas = useChristmasStore((state) => state.enabled);
 
   return (
     <Shell>
@@ -17,6 +20,7 @@ function AppLayout() {
         {/* 헤더에서 냉장고를 바꾸면 화면을 새로 그려, 각 화면이 바뀐 냉장고의 데이터를 다시 불러오게 한다. */}
         <Outlet key={selectedFridgeId ?? "default"} />
       </Content>
+      {christmas && <ChristmasScene />}
     </Shell>
   );
 }
@@ -36,5 +40,23 @@ const Content = styled.main`
   @media (max-width: 900px) {
     width: calc(100% - 24px);
     padding: 28px 0 48px;
+  }
+
+  /* 크리스마스 장식: 헤더 아래 전구 줄이 첫 패널을, 화면 아래 눈 언덕과 트리가 본문 끝을 가리지 않게 그만큼 더 비운다. */
+  html[data-christmas] & {
+    padding-top: 64px;
+    padding-bottom: 168px;
+  }
+
+  @media (max-width: 900px) {
+    html[data-christmas] & {
+      padding-top: 52px;
+    }
+  }
+
+  @media (max-width: 760px) {
+    html[data-christmas] & {
+      padding-bottom: 112px;
+    }
   }
 `;

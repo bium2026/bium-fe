@@ -8,6 +8,8 @@ import { useLayoutEffect, useRef, useState } from "react";
 import styled from "@emotion/styled";
 import { BookOpen, Bot, Refrigerator } from "lucide-react";
 import { useAuthStore } from "../../store/authStore";
+import { useChristmasStore } from "../../store/christmasStore";
+import SnowfallCanvas from "../Christmas/SnowfallCanvas";
 import LoginForm from "./LoginForm";
 import SignupForm from "./SignupForm";
 import BiumLogo from "../Common/BiumLogo";
@@ -32,6 +34,8 @@ function AuthPage() {
   const [mode, setMode] = useState<AuthMode>("login");
   const [signedUpEmail, setSignedUpEmail] = useState<string | null>(null);
   const dismissExpired = useAuthStore((state) => state.dismissExpired);
+  // 크리스마스 테마를 켜 둔 채 로그아웃했으면 로그인 화면에도 눈만 내린다. 언덕·캐릭터 같은 다른 장식은 두지 않는다.
+  const christmas = useChristmasStore((state) => state.enabled);
   const viewportRef = useRef<HTMLDivElement>(null);
   const loginRef = useRef<HTMLDivElement>(null);
   const signupRef = useRef<HTMLDivElement>(null);
@@ -132,6 +136,7 @@ function AuthPage() {
           })}
         </FeatureList>
       </Main>
+      {christmas && <SnowfallCanvas />}
     </>
   );
 }
