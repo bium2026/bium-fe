@@ -6,7 +6,7 @@
 import { useEffect, useRef, useState } from "react";
 import { keyframes } from "@emotion/react";
 import styled from "@emotion/styled";
-import { driftTile } from "./christmasSnowCap";
+import { driftShadowTile, driftTile } from "./christmasSnowCap";
 
 // 전구 한 칸의 폭(px)과 색 순서
 const SPACING = 54;
@@ -85,41 +85,46 @@ const Root = styled.div`
   left: 0;
   right: 0;
   top: calc(100% - 1px);
-  height: 46px;
+  height: 48px;
   pointer-events: none;
   user-select: none;
 `;
 
-// 위아래로 1.5px 늘인 그늘을 먼저 깔고 그 위에 눈을 얹어, 흰 헤더 아래에서도 눈 가장자리가 보이게 한다.
+// 그늘(아래로 1.5px 민 테두리와 3.5px 번진 옅은 그림자)을 먼저 깔고 그 위에 눈을 얹어, 흰 헤더 아래에서도 눈 덩어리가 보이게 한다.
 const Drift = styled.div`
   position: absolute;
   inset: 0 0 auto;
-  height: 18px;
+  height: 30px;
 
   &::before,
   &::after {
     content: "";
     position: absolute;
     inset: 0;
-    -webkit-mask: ${driftTile} 0 0 / 80px 18px repeat-x;
-    mask: ${driftTile} 0 0 / 80px 18px repeat-x;
+    -webkit-mask: ${driftTile} 0 0 / 160px 26px repeat-x;
+    mask: ${driftTile} 0 0 / 160px 26px repeat-x;
   }
 
   &::before {
     background: var(--snow-cap-shade);
-    -webkit-mask: ${driftTile} 0 1.5px / 80px 18px repeat-x;
-    mask: ${driftTile} 0 1.5px / 80px 18px repeat-x;
+    -webkit-mask:
+      ${driftTile} 0 1.5px / 160px 26px repeat-x,
+      ${driftShadowTile} 0 3.5px / 160px 26px repeat-x;
+    mask:
+      ${driftTile} 0 1.5px / 160px 26px repeat-x,
+      ${driftShadowTile} 0 3.5px / 160px 26px repeat-x;
   }
 
+  /* 위는 눈 색, 흘러내린 덩어리 끝으로 갈수록 그늘진 눈 색 */
   &::after {
-    background: linear-gradient(var(--snow-cap) 30%, var(--snow-cap-under));
+    background: linear-gradient(var(--snow-cap) 25%, var(--snow-cap-under) 65%);
   }
 `;
 
 const Lights = styled.svg`
   position: absolute;
   left: 0;
-  top: 10px;
+  top: 12px;
   width: 100%;
   height: 32px;
   overflow: visible;
