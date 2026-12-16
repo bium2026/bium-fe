@@ -9,10 +9,14 @@ import styled from "@emotion/styled";
 import { BellRing, BookOpen, Bot, Newspaper, Refrigerator, ShoppingCart, Users } from "lucide-react";
 import { Link, NavLink, useLocation } from "react-router";
 import AccountMenu from "./AccountMenu";
+import ChristmasToggle from "./ChristmasToggle";
 import FridgeSwitcher from "./FridgeSwitcher";
 import SoundToggle from "./SoundToggle";
 import ThemeToggle from "./ThemeToggle";
 import BiumLogo from "../Common/BiumLogo";
+import HeaderGarland from "../Christmas/HeaderGarland";
+import SantaHat from "../Christmas/SantaHat";
+import { useChristmasStore } from "../../store/christmasStore";
 
 const menus = [
   { to: "/fridge", label: "내 냉장고", icon: Refrigerator },
@@ -26,6 +30,7 @@ const menus = [
 function AppHeader() {
   const { pathname } = useLocation();
   const menuRef = useRef<HTMLElement>(null);
+  const christmas = useChristmasStore((state) => state.enabled);
 
   // 좁은 화면에서는 메뉴가 한 줄을 넘쳐 가로로 밀리므로, 지금 화면의 메뉴가 가운데 보이도록 메뉴 줄을 옮긴다.
   // 메뉴가 다 들어가는 넓은 화면에서는 옮길 곳이 없어 그대로다.
@@ -50,7 +55,10 @@ function AppHeader() {
   return (
     <Header>
       <Brand to="/fridge" aria-label="Bium 홈, 내 냉장고로 이동">
-        <BiumLogo size={26} />
+        <LogoMark>
+          <BiumLogo size={26} />
+          {christmas && <LogoHat />}
+        </LogoMark>
         <BrandName>Bium</BrandName>
       </Brand>
 
@@ -68,6 +76,7 @@ function AppHeader() {
 
       <Actions>
         <FridgeSwitcher />
+        <ChristmasToggle />
         <ThemeToggle />
         <SoundToggle />
         <NotificationLink to="/notifications" aria-label="유통기한 알림" title="유통기한 알림">
@@ -75,6 +84,8 @@ function AppHeader() {
         </NotificationLink>
         <AccountMenu />
       </Actions>
+
+      {christmas && <HeaderGarland />}
     </Header>
   );
 }
@@ -134,6 +145,22 @@ const Brand = styled(Link)`
     outline: 2px solid var(--text);
     outline-offset: 2px;
   }
+`;
+
+// 크리스마스 테마에서 산타 모자를 로고 왼쪽 위에 비스듬히 씌운다.
+const LogoMark = styled.span`
+  position: relative;
+  display: flex;
+`;
+
+const LogoHat = styled(SantaHat)`
+  position: absolute;
+  left: -6px;
+  top: -10px;
+  width: 25px;
+  height: 19px;
+  transform: rotate(-16deg);
+  pointer-events: none;
 `;
 
 const BrandName = styled.span`
