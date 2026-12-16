@@ -7,8 +7,7 @@
  */
 import { useEffect, useState } from "react";
 import styled from "@emotion/styled";
-import { ApiError } from "../../api/client";
-import { isStaleItemError } from "../Common/apiErrors";
+import { getApiErrorMessage, isStaleItemError } from "../Common/apiErrors";
 import { cook, getCookingCandidates, type CookingCandidate, type CookingIngredient } from "../../api/cooking";
 import { formatDate } from "../Library/libraryDate";
 import LibraryModal, { ModalError } from "../Library/LibraryModal";
@@ -31,11 +30,6 @@ type LoadState =
 type Selection = (number | null)[];
 
 const NOT_USED = "";
-
-// 레시피가 지워졌거나(404) 고른 재료가 잘못됐을 때(400)도 서버 문구로 무엇이 문제인지 알려 준다.
-function getErrorMessage(error: unknown, fallback: string) {
-  return error instanceof ApiError ? error.message : fallback;
-}
 
 function getCandidateLabel(item: CookingCandidate) {
   if (!item.expiresAt) return item.name;
@@ -102,7 +96,7 @@ function CookingContent({ recipeId, isCooking, onCookingChange, onClose, onCooke
         if (ignore) return;
         setLoad({
           status: "error",
-          message: getErrorMessage(loadError, "재료를 불러오지 못했어요. 잠시 후 다시 시도해 주세요."),
+          message: getApiErrorMessage(loadError, "재료를 불러오지 못했어요. 잠시 후 다시 시도해 주세요."),
         });
       },
     );
@@ -145,7 +139,8 @@ function CookingContent({ recipeId, isCooking, onCookingChange, onClose, onCooke
         setError("다른 멤버가 먼저 바꾼 재료가 있어 다시 불러왔어요. 확인하고 다시 눌러 주세요.");
         reload();
       } else {
-        setError(getErrorMessage(cookError, "재료를 빼지 못했어요. 잠시 후 다시 시도해 주세요."));
+        // 레시피가 지워졌거나(404) 고른 재료가 잘못됐을 때(400)도 서버 문구로 무엇이 문제인지 알려 준다.
+        setError(getApiErrorMessage(cookError, "재료를 빼지 못했어요. 잠시 후 다시 시도해 주세요."));
       }
     } finally {
       onCookingChange(false);

@@ -15,3 +15,8 @@ export function isStaleItemError(error: unknown) {
     error instanceof ApiError && (error.code === "CONCURRENT_MODIFICATION" || error.code === "FRIDGE_ITEM_NOT_FOUND")
   );
 }
+
+// 서버가 준 안내(다른 멤버가 먼저 수정, 없는 재료, 입력 오류 등)를 그대로 보여 주고, 서버 오류가 아니면 fallback을 보여 준다.
+export function getApiErrorMessage(error: unknown, fallback: string) {
+  return error instanceof ApiError ? error.message : fallback;
+}

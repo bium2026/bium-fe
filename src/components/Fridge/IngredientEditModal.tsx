@@ -9,7 +9,7 @@ import type { FormEvent, MouseEvent, SyntheticEvent } from "react";
 import { keyframes } from "@emotion/react";
 import styled from "@emotion/styled";
 import { CircleAlert, X } from "lucide-react";
-import { ApiError } from "../../api/client";
+import { getApiErrorMessage } from "../Common/apiErrors";
 import IngredientNutrition from "./IngredientNutrition";
 import IngredientIcon from "../Common/IngredientIcon";
 import { DOOR_SLOT_COUNT, findInContents, sectionIds } from "./fridgeLayout";
@@ -53,11 +53,6 @@ type ModalStatus = "idle" | "saving" | "deleting";
 
 // 서버(FridgeItemUpdateRequest)와 도감·영수증으로 넣을 때처럼 50자까지 받는다.
 const NAME_MAX_LENGTH = 50;
-
-// 서버가 준 안내(다른 멤버가 먼저 수정, 없는 재료, 입력 오류 등)를 그대로 보여 준다.
-function getErrorMessage(error: unknown, fallback: string) {
-  return error instanceof ApiError ? error.message : fallback;
-}
 
 function IngredientEditModal({
   ingredient,
@@ -208,7 +203,7 @@ function IngredientEditForm({
       onClose();
     } catch (error) {
       onStatusChange("idle");
-      setErrorMessage(getErrorMessage(error, "저장하지 못했어요. 잠시 후 다시 시도해 주세요."));
+      setErrorMessage(getApiErrorMessage(error, "저장하지 못했어요. 잠시 후 다시 시도해 주세요."));
     }
   };
 
@@ -221,7 +216,7 @@ function IngredientEditForm({
       onClose();
     } catch (error) {
       onStatusChange("idle");
-      setErrorMessage(getErrorMessage(error, "삭제하지 못했어요. 잠시 후 다시 시도해 주세요."));
+      setErrorMessage(getApiErrorMessage(error, "삭제하지 못했어요. 잠시 후 다시 시도해 주세요."));
     }
   };
 
