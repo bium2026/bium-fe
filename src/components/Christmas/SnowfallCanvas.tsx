@@ -103,9 +103,9 @@ function SnowfallCanvas() {
     const targetCount = () => (mobileQuery.matches ? 50 : 110);
 
     const resize = () => {
-      // 고정 캔버스는 세로 스크롤 막대를 뺀 화면 크기다.
-      width = document.documentElement.clientWidth;
-      height = document.documentElement.clientHeight;
+      // 캔버스 요소가 실제로 차지한 크기(고정 캔버스라 세로 스크롤 막대를 뺀 화면 크기)를 쓴다.
+      width = canvas.clientWidth;
+      height = canvas.clientHeight;
       const dpr = Math.min(window.devicePixelRatio || 1, mobileQuery.matches ? 1.5 : 2);
       canvas.width = Math.round(width * dpr);
       canvas.height = Math.round(height * dpr);
@@ -186,6 +186,12 @@ function SnowfallCanvas() {
       if (!frame) draw();
     };
 
+    // 창 resize 이벤트는 모바일 주소창이 오르내릴 때도 잦게 오므로, 캔버스 크기가 실제로 바뀔 때만 다시 잡는다.
+    const sizeObserver = new ResizeObserver(() => {
+      if (canvas.clientWidth === width && canvas.clientHeight === height) return;
+      handleResize();
+    });
+
     const handleReducedChange = () => {
       resize();
       start();
@@ -200,7 +206,7 @@ function SnowfallCanvas() {
     resize();
     start();
 
-    window.addEventListener("resize", handleResize);
+    sizeObserver.observe(canvas);
     document.addEventListener("visibilitychange", handleVisibility);
     reducedQuery.addEventListener("change", handleReducedChange);
     mobileQuery.addEventListener("change", handleResize);
@@ -208,7 +214,7 @@ function SnowfallCanvas() {
 
     return () => {
       stop();
-      window.removeEventListener("resize", handleResize);
+      sizeObserver.disconnect();
       document.removeEventListener("visibilitychange", handleVisibility);
       reducedQuery.removeEventListener("change", handleReducedChange);
       mobileQuery.removeEventListener("change", handleResize);
