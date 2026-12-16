@@ -20,7 +20,14 @@ export const useChristmasStore = create<ChristmasState>()(
       enabled: false,
       setEnabled: (enabled) => set({ enabled }),
     }),
-    { name: CHRISTMAS_STORAGE_KEY },
+    {
+      name: CHRISTMAS_STORAGE_KEY,
+      // index.html 스크립트처럼 저장값이 정확히 true일 때만 켠다. 다른 값이 들어 있으면 꺼진 상태로 둔다.
+      merge: (persisted, current) => ({
+        ...current,
+        enabled: typeof persisted === "object" && persisted !== null && "enabled" in persisted && persisted.enabled === true,
+      }),
+    },
   ),
 );
 
