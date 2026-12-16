@@ -72,21 +72,23 @@ export default ChristmasScene;
 // --ground는 언덕 높이다. 캐릭터는 앞 언덕에 밑동이 살짝 묻히게 세운다.
 // 데스크톱은 캐릭터를 크게, 760px 이하는 작게 둔다. 높이를 바꾸면 AppLayout의 크리스마스 아래 여백도 맞춘다.
 // 내리는 눈(29)과 헤더(30)보다 아래 층이라 헤더 팝오버를 덮지 않는다.
+// 아이폰 홈 막대가 있는 화면에서는 언덕을 그만큼 높여 캐릭터가 막대 위에 서게 한다(안전 영역이 없으면 0).
 const Ground = styled.div`
-  --ground: 88px;
+  --safe-bottom: env(safe-area-inset-bottom, 0px);
+  --ground: calc(88px + var(--safe-bottom));
 
   position: fixed;
   left: 0;
   right: 0;
   bottom: 0;
   z-index: 28;
-  height: 210px;
+  height: calc(210px + var(--safe-bottom));
   pointer-events: none;
   user-select: none;
 
   @media (max-width: 760px) {
-    --ground: 46px;
-    height: 100px;
+    --ground: calc(46px + var(--safe-bottom));
+    height: calc(100px + var(--safe-bottom));
   }
 `;
 
