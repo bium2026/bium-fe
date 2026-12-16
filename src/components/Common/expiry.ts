@@ -37,7 +37,7 @@ export function getFreshness(daysLeft: number): Freshness {
   return "safe";
 }
 
-export const freshnessTone: Record<Freshness, ChipTone> = {
+const freshnessTone: Record<Freshness, ChipTone> = {
   expired: "danger",
   urgent: "danger",
   soon: "warning",

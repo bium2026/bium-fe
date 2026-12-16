@@ -134,7 +134,7 @@ export function appendToShelf(contents: FridgeContents, added: { zoneId: ZoneId;
   return next;
 }
 
-export type DragTarget =
+type DragTarget =
   | { kind: "fridge-item"; id: number }
   | { kind: "purchased"; id: number }
   | { kind: "section"; sectionId: SectionId }
