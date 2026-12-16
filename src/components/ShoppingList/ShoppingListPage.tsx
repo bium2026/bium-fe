@@ -544,6 +544,11 @@ const ListPanel = styled.section`
   ${panelStyle}
   ${christmasSnowCap()}
   padding: 8px 0;
+
+  /* 눈 덮개에서 흘러내린 눈 방울이 제목에 닿지 않게 위를 더 띄운다 */
+  html[data-christmas] & {
+    padding-top: 16px;
+  }
 `;
 
 const PanelHeader = styled.div`

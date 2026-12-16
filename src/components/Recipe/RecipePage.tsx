@@ -516,6 +516,11 @@ const ResultPanel = styled.section`
   @media (max-width: 760px) {
     padding: 4px 16px 8px;
   }
+
+  /* 눈 덮개에서 흘러내린 눈 방울이 제목에 닿지 않게 위를 더 띄운다 */
+  html[data-christmas] & {
+    padding-top: 14px;
+  }
 `;
 
 const PanelHeader = styled.div`
