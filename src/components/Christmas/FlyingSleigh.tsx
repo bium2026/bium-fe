@@ -17,9 +17,18 @@ function FlyingSleigh() {
   // flight는 지금까지 난 횟수다. 날 때마다 key를 바꿔 애니메이션을 처음부터 다시 튼다.
   const [flight, setFlight] = useState(0);
   const [flying, setFlying] = useState(false);
+  const [reduced, setReduced] = useState(() => window.matchMedia(REDUCED_MOTION_QUERY).matches);
+
+  // 앱을 연 채로 움직임 줄이기 설정을 바꿔도 바로 따른다.
+  useEffect(() => {
+    const query = window.matchMedia(REDUCED_MOTION_QUERY);
+    const handleChange = () => setReduced(query.matches);
+    query.addEventListener("change", handleChange);
+    return () => query.removeEventListener("change", handleChange);
+  }, []);
 
   useEffect(() => {
-    if (flying || window.matchMedia(REDUCED_MOTION_QUERY).matches) return;
+    if (flying || reduced) return;
     const timer = window.setTimeout(
       () => {
         setFlight((value) => value + 1);
@@ -28,9 +37,9 @@ function FlyingSleigh() {
       flight === 0 ? 1500 : nextDelay(),
     );
     return () => window.clearTimeout(timer);
-  }, [flying, flight]);
+  }, [flying, flight, reduced]);
 
-  if (!flying) return null;
+  if (!flying || reduced) return null;
 
   return (
     <Track
