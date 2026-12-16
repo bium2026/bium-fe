@@ -42,21 +42,23 @@ const Content = styled.main`
     padding: 28px 0 48px;
   }
 
-  /* 크리스마스 장식: 헤더 아래 전구 줄이 첫 패널을, 화면 아래 눈 언덕과 트리가 본문 끝을 가리지 않게 그만큼 더 비운다. */
+  /* 크리스마스 장식: 헤더 아래 전구 줄과 그 밑을 나는 썰매 띠가 첫 패널을, 화면 아래 눈 언덕과 트리가 본문 끝을 가리지 않게 그만큼 더 비운다.
+     위 여백은 FlyingSleigh의 Track 위치(헤더 높이 + 전구 줄 + 썰매 높이)에 맞춘다. */
   html[data-christmas] & {
-    padding-top: 64px;
-    padding-bottom: calc(208px + env(safe-area-inset-bottom, 0px));
+    padding-top: 84px;
+    padding-bottom: calc(176px + env(safe-area-inset-bottom, 0px));
   }
 
-  @media (max-width: 900px) {
+  @media (max-width: 1210px) {
     html[data-christmas] & {
-      padding-top: 52px;
+      padding-top: 80px;
     }
   }
 
   @media (max-width: 760px) {
     html[data-christmas] & {
-      padding-bottom: calc(112px + env(safe-area-inset-bottom, 0px));
+      padding-top: 68px;
+      padding-bottom: calc(104px + env(safe-area-inset-bottom, 0px));
     }
   }
 `;
