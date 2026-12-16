@@ -86,6 +86,7 @@ import {
 import type { FridgeContents, FridgeIngredient, SectionId, ZoneId, ZoneIngredients } from "./fridgeTypes";
 import { adjacentZone, isZoneId, zoneMeta, zoneOrder, type ZoneDirection } from "./fridgeZones";
 import { startReceiptScan, type ReceiptScan } from "./receiptScan";
+import useTimedNotice from "./useTimedNotice";
 import { playSound } from "../../sound/soundEffects";
 import EmptyState from "../Common/EmptyState";
 import useDelayedFlag, { SKELETON_DELAY_MS } from "../Common/useDelayedFlag";
@@ -168,8 +169,7 @@ function FridgePage() {
   // 고른 영수증 사진을 읽는 요청. null이면 영수증 모달이 닫힌다.
   const [receiptScan, setReceiptScan] = useState<ReceiptScan | null>(null);
   // 영수증으로 넣기와 옮기기·넣기 결과를 알려 준다.
-  const [notice, setNotice] = useState("");
-  const noticeTimerRef = useRef<number | undefined>(undefined);
+  const [notice, showNotice] = useTimedNotice(NOTICE_VISIBLE_MS);
   const zoneTitleRef = useRef<HTMLHeadingElement>(null);
   const removedWhileOpenRef = useRef(false);
   const receiptInputRef = useRef<HTMLInputElement>(null);
@@ -224,16 +224,6 @@ function FridgePage() {
   }, [fridgeId, purchasedAttempt]);
 
   useEffect(() => () => window.clearInterval(zoneSwitchTimerRef.current), []);
-  useEffect(() => () => window.clearTimeout(noticeTimerRef.current), []);
-
-  // 새 안내는 이전 안내를 바꾸고, 같은 문구가 다시 와도 사라지는 시간을 처음부터 다시 센다.
-  const showNotice = (message: string) => {
-    window.clearTimeout(noticeTimerRef.current);
-    setNotice(message);
-    if (message) {
-      noticeTimerRef.current = window.setTimeout(() => setNotice(""), NOTICE_VISIBLE_MS);
-    }
-  };
 
   // 모달을 연 재료 카드가 지워졌으면 모달이 닫힐 때 포커스를 돌려줄 곳이 없어 구역 제목으로 옮긴다.
   useEffect(() => {
