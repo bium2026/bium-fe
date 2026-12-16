@@ -11,7 +11,7 @@ const IMAGE_TYPES = ["image/jpeg", "image/png"];
 const MAX_SIDE = 512;
 const MAX_BYTES = 5 * 1024 * 1024;
 
-export type PreparedImage = { status: "ok"; file: File } | { status: "error"; message: string };
+type PreparedImage = { status: "ok"; file: File } | { status: "error"; message: string };
 
 export async function prepareIngredientImage(file: File): Promise<PreparedImage> {
   if (!IMAGE_TYPES.includes(file.type)) return { status: "error", message: "JPG나 PNG 사진만 올릴 수 있어요." };

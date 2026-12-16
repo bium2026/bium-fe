@@ -23,6 +23,7 @@ import useDelayedFlag, { SKELETON_DELAY_MS } from "../Common/useDelayedFlag";
 import { getDaysLeft } from "../Common/expiry";
 import { formatDate, getDateAfter } from "../Library/libraryDate";
 import { christmasSnowCap } from "../Christmas/christmasSnowCap";
+import { getListKey, getMonthOf, getWeekday, groupItemsByDate, toDateKey, toNameKey, type Month } from "./purchaseCalendar";
 
 type PurchaseCalendarProps = {
   fridgeId: number;
@@ -40,24 +41,11 @@ type ScheduleState =
   | { status: "success"; items: PurchaseScheduleItem[] }
   | { status: "error"; message: string };
 
-type Month = { year: number; month: number };
-
 const weekdayLabels = ["일", "월", "화", "수", "목", "금", "토"];
-// 주기의 최소공배수가 이보다 길면 1년 넘게 뒤라 장보기 계획에 쓸모가 없어 피버타임으로 치지 않는다.
-const MAX_FEVER_PERIOD_DAYS = 365;
 // 배지에는 이 수까지 적고 넘으면 "9+"로 줄인다.
 const MAX_BADGE_COUNT = 9;
 // 서버가 한 번에 받는 이름 수(1~30개)다. 넘으면 나눠 보낸다.
 const MAX_NAMES_PER_REQUEST = 30;
-
-function toDateKey({ year, month }: Month, day: number) {
-  return `${year}-${String(month + 1).padStart(2, "0")}-${String(day).padStart(2, "0")}`;
-}
-
-function getMonthOf(dateKey: string): Month {
-  const [year, month] = dateKey.split("-").map(Number);
-  return { year, month: month - 1 };
-}
 
 function getErrorMessage(error: unknown) {
   // 요청 함수가 냉장고 목록을 낡은 것으로 표시해 두므로, 화면을 새로고침하면 지금 볼 수 있는 냉장고로 바뀐다.
@@ -65,47 +53,6 @@ function getErrorMessage(error: unknown) {
     return "냉장고에서 나갔거나 내보내졌을 수 있어요. 페이지를 새로고침해 주세요.";
   }
   return error instanceof ApiError && error.code === NETWORK_ERROR ? error.message : "잠시 후 다시 시도해 주세요.";
-}
-
-function addDays(dateKey: string, days: number) {
-  const [year, month, day] = dateKey.split("-").map(Number);
-  const date = new Date(year, month - 1, day + days);
-  return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")}`;
-}
-
-function getGcd(a: number, b: number): number {
-  return b === 0 ? a : getGcd(b, a % b);
-}
-
-// 같은 날 산 재료가 둘 이상이면 산 날 + 그 재료들 구매 주기의 최소공배수가 다시 같이 사는 날(피버타임)이다.
-// 그날이 이미 지났으면 같은 간격으로 오늘 이후 처음 겹치는 날을 쓴다. 한 날에 여러 묶음이 겹칠 수 있어 날짜마다 재료를 모은다.
-function getFeverItemsByDate(items: PurchaseScheduleItem[]) {
-  const itemsByPurchase = new Map<string, PurchaseScheduleItem[]>();
-  for (const item of items) {
-    if (item.cycleDays <= 0) continue;
-    itemsByPurchase.set(item.lastPurchasedAt, [...(itemsByPurchase.get(item.lastPurchasedAt) ?? []), item]);
-  }
-
-  const itemsByDate = new Map<string, PurchaseScheduleItem[]>();
-  for (const [purchasedAt, group] of itemsByPurchase) {
-    if (group.length < 2) continue;
-    let period = 1;
-    for (const item of group) {
-      period = (period / getGcd(period, item.cycleDays)) * item.cycleDays;
-      if (period > MAX_FEVER_PERIOD_DAYS) break;
-    }
-    if (period > MAX_FEVER_PERIOD_DAYS) continue;
-    const daysSincePurchase = -getDaysLeft(purchasedAt);
-    const repeat = Math.max(1, Math.ceil(daysSincePurchase / period));
-    const feverDate = addDays(purchasedAt, repeat * period);
-    itemsByDate.set(feverDate, [...(itemsByDate.get(feverDate) ?? []), ...group]);
-  }
-  return itemsByDate;
-}
-
-function getWeekday(dateKey: string) {
-  const [year, month, day] = dateKey.split("-").map(Number);
-  return new Date(year, month - 1, day).getDay();
 }
 
 // 한 번에 담기는 이름 수(1~30개) 같은 입력 오류도 서버 문구가 이유를 알려 주므로 그대로 보여 준다.
@@ -118,15 +65,6 @@ function getAddResultText(addedCount: number, total: number) {
   if (addedCount === 0) return "이미 모두 담겨 있어요.";
   if (addedCount === total) return `${addedCount}개를 담았어요.`;
   return `${addedCount}개를 담았어요. ${total - addedCount}개는 이미 있어요.`;
-}
-
-// 서버는 같은 이름인지 볼 때 공백을 무시하므로 화면에서도 공백을 빼고 비교한다.
-function toNameKey(name: string) {
-  return name.replace(/\s+/g, "");
-}
-
-function getListKey(names: string[]) {
-  return [...new Set(names.map(toNameKey))].sort().join("\n");
 }
 
 function PurchaseCalendar({ fridgeId, toBuyNames, onAddToList }: PurchaseCalendarProps) {
@@ -186,24 +124,7 @@ function PurchaseCalendar({ fridgeId, toBuyNames, onAddToList }: PurchaseCalenda
 
   const { items } = schedule;
   const todayKey = getDateAfter(0);
-  // 이미 지난 재료는 지금 사야 하므로 오늘 칸에 모은다.
-  const itemsByDate = new Map<string, PurchaseScheduleItem[]>();
-  for (const item of items) {
-    const dateKey = item.nextPurchaseDate < todayKey ? todayKey : item.nextPurchaseDate;
-    itemsByDate.set(dateKey, [...(itemsByDate.get(dateKey) ?? []), item]);
-  }
-  const feverItemsByDate = getFeverItemsByDate(items);
-  // 피버타임 날에는 같이 사는 재료도 그날 살 재료다. 다음 구매일이 같은 날이라 이미 들어 있는 재료는 한 번만 넣는다.
-  for (const [dateKey, feverItems] of feverItemsByDate) {
-    const dayItems = itemsByDate.get(dateKey) ?? [];
-    const names = new Set(dayItems.map((item) => item.name));
-    const extraItems = feverItems.filter((item) => {
-      if (names.has(item.name)) return false;
-      names.add(item.name);
-      return true;
-    });
-    itemsByDate.set(dateKey, [...dayItems, ...extraItems]);
-  }
+  const { itemsByDate, feverItemsByDate } = groupItemsByDate(items, todayKey);
 
   // 고른 날짜는 보고 있는 달 안에서만 쓴다. 다른 달로 넘기면 그 달 목록을 보여 줘야 해서다.
   // 고른 날이 없으면 빈 목록보다 곧 사야 할 재료가 보이는 게 쓸모 있어, 그 달의 가장 가까운 예정일을 먼저 고른다.

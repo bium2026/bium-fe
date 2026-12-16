@@ -17,7 +17,6 @@ import {
   MouseSensor,
   TouchSensor,
   pointerWithin,
-  useDroppable,
   useSensor,
   useSensors,
   type Announcements,
@@ -30,7 +29,7 @@ import {
 } from "@dnd-kit/core";
 import { keyframes } from "@emotion/react";
 import styled from "@emotion/styled";
-import { ChartPie, ChevronLeft, ChevronRight, Plus, ReceiptText, Refrigerator, ShoppingBag, Trash2 } from "lucide-react";
+import { ChartPie, Plus, ReceiptText, Refrigerator, ShoppingBag, Trash2 } from "lucide-react";
 import { Link, useSearchParams } from "react-router";
 import { ApiError, NETWORK_ERROR } from "../../api/client";
 import {
@@ -55,13 +54,16 @@ import FridgeNameModal from "../Share/FridgeNameModal";
 import { useAuthStore } from "../../store/authStore";
 import { useFridgeStore } from "../../store/fridgeStore";
 import ExpiredDeleteModal, { STALE_NOT_RELOADED } from "./ExpiredDeleteModal";
-import FridgeBoard, { DOOR_SLOT_COUNT } from "./FridgeBoard";
+import FridgeBoard from "./FridgeBoard";
 import FridgeNutritionModal from "./FridgeNutritionModal";
 import IngredientEditModal, { type IngredientEditValues, type IngredientPlace } from "./IngredientEditModal";
 import IngredientItem from "./IngredientItem";
 import PurchasedItemPanel, { type PurchasedListState } from "./PurchasedItemPanel";
 import ReceiptScanModal, { ReceiptFileInput } from "./ReceiptScanModal";
 import {
+  appendToShelf,
+  countZoneItems,
+  DOOR_SLOT_COUNT,
   emptyFridgeContents,
   findExpiredIngredients,
   findInContents,
@@ -69,11 +71,12 @@ import {
   insertIntoZone,
   moveIngredientTo,
   parseDragId,
+  replaceIngredient,
+  resolveDropLocation,
   sectionType,
   storageZone,
   toFridgeContents,
   toIngredient,
-  zoneNavDropId,
   zoneStorage,
   type ItemLocation,
   type ZoneLocation,
@@ -81,10 +84,13 @@ import {
 import type { FridgeContents, FridgeIngredient, SectionId, ZoneId, ZoneIngredients } from "./fridgeTypes";
 import { adjacentZone, isZoneId, zoneMeta, zoneOrder, type ZoneDirection } from "./fridgeZones";
 import { startReceiptScan, type ReceiptScan } from "./receiptScan";
+import useTimedNotice from "./useTimedNotice";
+import ZoneNavButton from "./ZoneNavButton";
 import { playSound } from "../../sound/soundEffects";
 import EmptyState from "../Common/EmptyState";
 import useDelayedFlag, { SKELETON_DELAY_MS } from "../Common/useDelayedFlag";
 import ZoneDot from "../Common/ZoneDot";
+import { getLoadErrorMessage, isStaleItemError } from "../Common/apiErrors";
 
 type LoadState =
   | { status: "loading" }
@@ -103,10 +109,6 @@ const ZONE_SWITCH_DELAY_MS = 700;
 const NOTICE_VISIBLE_MS = 5000;
 // 구역 바로 가기 줄은 좁은 화면에서도 한 줄에 들어가도록 짧은 이름을 쓴다.
 const zoneShortTitle: Record<ZoneId, string> = { fridge: "냉장", freezer: "냉동", pantry: "실온" };
-
-function countZoneItems(zone: ZoneIngredients) {
-  return zone.shelf.length + zone.leftDoor.length + zone.rightDoor.length;
-}
 
 // 카드는 칸 안에 들어 있어 포인터 아래에 칸과 재료가 함께 잡힌다.
 // 재료가 잡히면 그 재료 자리에 놓고, 빈 곳이면 그 칸 맨 뒤에 놓는다. 냉장고 밖에서 놓으면 아무것도 하지 않는다.
@@ -130,54 +132,9 @@ const screenReaderInstructions: ScreenReaderInstructions = {
     "재료는 마우스로 끌거나 화면을 길게 눌러 옮길 수 있어요. 냉장고 재료를 누르면 수정 창이 열리고, 수정 창의 보관 위치에서도 옮길 수 있어요.",
 };
 
-function getLoadErrorMessage(error: unknown) {
-  if (error instanceof ApiError && error.code === NETWORK_ERROR) return error.message;
-  return "잠시 후 다시 시도해 주세요. 문제가 계속되면 새로고침해 주세요.";
-}
-
 function getSaveErrorMessage(error: unknown, fallback: string) {
   if (error instanceof ApiError && error.code === NETWORK_ERROR) return error.message;
   return fallback;
-}
-
-// 그사이 다른 멤버가 고치거나 지운 재료라 다시 시도해도 같은 결과라서, 냉장고를 새로 불러와야 하는 오류다.
-function isStaleItemError(error: unknown) {
-  return (
-    error instanceof ApiError && (error.code === "CONCURRENT_MODIFICATION" || error.code === "FRIDGE_ITEM_NOT_FOUND")
-  );
-}
-
-// 재료가 어느 구역·칸에 있든 id로 찾아 next로 바꾸고, next가 null이면 뺀다.
-function replaceIngredient(contents: FridgeContents, id: number, next: FridgeIngredient | null): FridgeContents {
-  const update = (items: FridgeIngredient[]) =>
-    items.flatMap((item) => (item.id !== id ? [item] : next ? [next] : []));
-  const updateZone = (zone: ZoneIngredients): ZoneIngredients => ({
-    shelf: update(zone.shelf),
-    leftDoor: update(zone.leftDoor),
-    rightDoor: update(zone.rightDoor),
-  });
-  return {
-    fridge: updateZone(contents.fridge),
-    freezer: updateZone(contents.freezer),
-    pantry: updateZone(contents.pantry),
-  };
-}
-
-// 서버가 새 재료를 보관 위치의 중앙 칸 맨 뒤에 놓으므로 화면에서도 선반 맨 뒤에 붙인다.
-function appendToShelf(contents: FridgeContents, added: { zoneId: ZoneId; ingredient: FridgeIngredient }[]) {
-  const next = { ...contents };
-  for (const { zoneId, ingredient } of added) {
-    next[zoneId] = { ...next[zoneId], shelf: [...next[zoneId].shelf, ingredient] };
-  }
-  return next;
-}
-
-// 놓은 곳이 재료면 그 재료 자리, 칸의 빈 곳이면 그 칸 맨 뒤다.
-function resolveDropLocation(zone: ZoneIngredients, overId: UniqueIdentifier): ItemLocation | null {
-  const target = parseDragId(overId);
-  if (target?.kind === "section") return { sectionId: target.sectionId, index: zone[target.sectionId].length };
-  if (target?.kind === "fridge-item") return findIngredient(zone, target.id);
-  return null;
 }
 
 function isDoorFull(zone: ZoneIngredients, to: ItemLocation, fromSectionId: SectionId | null) {
@@ -211,8 +168,7 @@ function FridgePage() {
   // 고른 영수증 사진을 읽는 요청. null이면 영수증 모달이 닫힌다.
   const [receiptScan, setReceiptScan] = useState<ReceiptScan | null>(null);
   // 영수증으로 넣기와 옮기기·넣기 결과를 알려 준다.
-  const [notice, setNotice] = useState("");
-  const noticeTimerRef = useRef<number | undefined>(undefined);
+  const [notice, showNotice] = useTimedNotice(NOTICE_VISIBLE_MS);
   const zoneTitleRef = useRef<HTMLHeadingElement>(null);
   const removedWhileOpenRef = useRef(false);
   const receiptInputRef = useRef<HTMLInputElement>(null);
@@ -267,16 +223,6 @@ function FridgePage() {
   }, [fridgeId, purchasedAttempt]);
 
   useEffect(() => () => window.clearInterval(zoneSwitchTimerRef.current), []);
-  useEffect(() => () => window.clearTimeout(noticeTimerRef.current), []);
-
-  // 새 안내는 이전 안내를 바꾸고, 같은 문구가 다시 와도 사라지는 시간을 처음부터 다시 센다.
-  const showNotice = (message: string) => {
-    window.clearTimeout(noticeTimerRef.current);
-    setNotice(message);
-    if (message) {
-      noticeTimerRef.current = window.setTimeout(() => setNotice(""), NOTICE_VISIBLE_MS);
-    }
-  };
 
   // 모달을 연 재료 카드가 지워졌으면 모달이 닫힐 때 포커스를 돌려줄 곳이 없어 구역 제목으로 옮긴다.
   useEffect(() => {
@@ -892,32 +838,6 @@ function FridgePage() {
 
 export default FridgePage;
 
-type ZoneNavButtonProps = {
-  direction: ZoneDirection;
-  targetTitle: string;
-  // 끌고 있는 재료가 이 화살표 위에 있으면 강조한다.
-  highlighted: boolean;
-  onClick: () => void;
-};
-
-// 구역을 넘기는 화살표다. 재료를 끈 채로 위에 머무르면 옆 구역으로 넘어가고, 위에 놓으면 그 구역 선반 맨 뒤로 옮긴다.
-function ZoneNavButton({ direction, targetTitle, highlighted, onClick }: ZoneNavButtonProps) {
-  const { setNodeRef } = useDroppable({ id: zoneNavDropId(direction) });
-  const Icon = direction === "prev" ? ChevronLeft : ChevronRight;
-
-  return (
-    <ArrowButton
-      ref={setNodeRef}
-      type="button"
-      aria-label={`${direction === "prev" ? "이전" : "다음"} 구역, ${targetTitle} 보기`}
-      onClick={onClick}
-      $highlighted={highlighted}
-    >
-      <Icon size={28} aria-hidden="true" />
-    </ArrowButton>
-  );
-}
-
 const slideFromPrev = keyframes`
   from { opacity: 0; transform: translateX(-16px); }
   to { opacity: 1; transform: translateX(0); }
@@ -945,17 +865,6 @@ const Pager = styled.div`
   grid-template-columns: 48px minmax(0, 1fr) 48px;
   align-items: center;
   gap: 8px;
-`;
-
-const ArrowButton = styled.button<{ $highlighted: boolean }>`
-  width: 48px;
-  height: 48px;
-  border: ${(props) => (props.$highlighted ? "2px dashed var(--text)" : "0")};
-  border-radius: 999px;
-  background: ${(props) => (props.$highlighted ? "var(--block-lime)" : "var(--surface-soft)")};
-  display: grid;
-  place-items: center;
-  cursor: pointer;
 `;
 
 const Toolbar = styled.div`

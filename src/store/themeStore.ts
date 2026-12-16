@@ -6,10 +6,10 @@
 import { create } from "zustand";
 import { persist } from "zustand/middleware";
 
-export type Theme = "light" | "dark";
+type Theme = "light" | "dark";
 
 // index.html의 스크립트도 이 이름으로 읽는다. 바꾸면 함께 바꾼다.
-export const THEME_STORAGE_KEY = "bium-theme";
+const THEME_STORAGE_KEY = "bium-theme";
 
 type ThemeState = {
   theme: Theme | null;

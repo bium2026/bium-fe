@@ -5,7 +5,7 @@
  */
 import { useSoundStore } from "../store/soundStore";
 
-export type SoundName = "error" | "toggleOn" | "toggleOff" | "drop";
+type SoundName = "error" | "toggleOn" | "toggleOff" | "drop";
 
 type Note = {
   // 시작 음높이(Hz)와, 소리가 끝날 때까지 미끄러질 음높이

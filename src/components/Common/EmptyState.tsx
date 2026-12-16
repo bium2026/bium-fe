@@ -8,9 +8,9 @@ import type { ReactNode } from "react";
 import styled from "@emotion/styled";
 import { CircleAlert, Inbox, SearchX, type LucideIcon } from "lucide-react";
 
-export type EmptyStateKind = "first" | "filtered" | "error";
+type EmptyStateKind = "first" | "filtered" | "error";
 
-export type EmptyStateAction = {
+type EmptyStateAction = {
   label: ReactNode;
   onClick: () => void;
   icon?: LucideIcon;

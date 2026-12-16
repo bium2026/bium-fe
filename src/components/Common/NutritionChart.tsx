@@ -3,6 +3,7 @@
  * 레시피뿐 아니라 재료 100g 영양에도 쓸 수 있도록 g 값과 기준 문구만 받는다.
  */
 import styled from "@emotion/styled";
+import { formatGram, roundGram } from "./nutritionFormat";
 
 type NutritionChartProps = {
   carbohydrateG: number | null;
@@ -29,7 +30,6 @@ const MACROS: Omit<Macro, "grams">[] = [
   { key: "fat", label: "지방", kcalPerGram: 9, color: "var(--chart-fat)" },
 ];
 
-const EMPTY = "-";
 const RADIUS = 42;
 const STROKE = 16;
 // 조각 길이를 둘레 기준으로 직접 계산한다. pathLength는 일부 브라우저(예전 iOS Safari)에서 dasharray에 반영되지 않는다.
@@ -52,15 +52,6 @@ function toPercents(energies: number[]) {
     rest -= 1;
   }
   return floors;
-}
-
-// 서버 값은 소수 둘째 자리까지 와서 g은 소수 한 자리, kcal은 정수로 보여 준다.
-function roundGram(value: number) {
-  return Math.round(value * 10) / 10;
-}
-
-function formatGram(value: number | null) {
-  return value === null ? EMPTY : `${roundGram(value)}g`;
 }
 
 function percentToLength(percent: number) {

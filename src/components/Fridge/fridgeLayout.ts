@@ -23,6 +23,9 @@ export const sectionType: Record<SectionId, SectionType> = {
 };
 export const sectionIds: SectionId[] = ["shelf", "leftDoor", "rightDoor"];
 
+// 문칸은 이 칸 수만큼만 그리고, 가득 차면 다른 칸에서 옮겨 넣지 못하게 한다. 피드 냉장고도 같은 칸 수로 그린다.
+export const DOOR_SLOT_COUNT = 5;
+
 export const emptyFridgeContents: FridgeContents = {
   fridge: { shelf: [], leftDoor: [], rightDoor: [] },
   freezer: { shelf: [], leftDoor: [], rightDoor: [] },
@@ -44,6 +47,11 @@ function toZone(storage: StorageContents): ZoneIngredients {
 
 export function toFridgeContents(response: FridgeContentsResponse): FridgeContents {
   return { fridge: toZone(response.fridge), freezer: toZone(response.freezer), pantry: toZone(response.room) };
+}
+
+// 한 구역의 선반·양쪽 문칸 재료를 모두 센다.
+export function countZoneItems(zone: ZoneIngredients) {
+  return zone.shelf.length + zone.leftDoor.length + zone.rightDoor.length;
 }
 
 export type ItemLocation = { sectionId: SectionId; index: number };
@@ -101,7 +109,32 @@ export function moveIngredientTo(contents: FridgeContents, from: ZoneLocation, t
   return { ...withoutItem, [to.zoneId]: insertIntoZone(withoutItem[to.zoneId], to.location, ingredient) };
 }
 
-export type DragTarget =
+// 재료가 어느 구역·칸에 있든 id로 찾아 next로 바꾸고, next가 null이면 뺀다.
+export function replaceIngredient(contents: FridgeContents, id: number, next: FridgeIngredient | null): FridgeContents {
+  const update = (items: FridgeIngredient[]) =>
+    items.flatMap((item) => (item.id !== id ? [item] : next ? [next] : []));
+  const updateZone = (zone: ZoneIngredients): ZoneIngredients => ({
+    shelf: update(zone.shelf),
+    leftDoor: update(zone.leftDoor),
+    rightDoor: update(zone.rightDoor),
+  });
+  return {
+    fridge: updateZone(contents.fridge),
+    freezer: updateZone(contents.freezer),
+    pantry: updateZone(contents.pantry),
+  };
+}
+
+// 서버가 새 재료를 보관 위치의 중앙 칸 맨 뒤에 놓으므로 화면에서도 선반 맨 뒤에 붙인다.
+export function appendToShelf(contents: FridgeContents, added: { zoneId: ZoneId; ingredient: FridgeIngredient }[]) {
+  const next = { ...contents };
+  for (const { zoneId, ingredient } of added) {
+    next[zoneId] = { ...next[zoneId], shelf: [...next[zoneId].shelf, ingredient] };
+  }
+  return next;
+}
+
+type DragTarget =
   | { kind: "fridge-item"; id: number }
   | { kind: "purchased"; id: number }
   | { kind: "section"; sectionId: SectionId }
@@ -121,5 +154,13 @@ export function parseDragId(id: UniqueIdentifier): DragTarget | null {
   if (kind === "fridge-item" || kind === "purchased") return { kind, id: Number(value) };
   if (kind === "section" && isSectionId(value)) return { kind: "section", sectionId: value };
   if (kind === "zone-nav" && (value === "prev" || value === "next")) return { kind: "zone-nav", direction: value };
+  return null;
+}
+
+// 놓은 곳이 재료면 그 재료 자리, 칸의 빈 곳이면 그 칸 맨 뒤다.
+export function resolveDropLocation(zone: ZoneIngredients, overId: UniqueIdentifier): ItemLocation | null {
+  const target = parseDragId(overId);
+  if (target?.kind === "section") return { sectionId: target.sectionId, index: zone[target.sectionId].length };
+  if (target?.kind === "fridge-item") return findIngredient(zone, target.id);
   return null;
 }
