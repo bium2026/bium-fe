@@ -17,6 +17,14 @@ export function getDaysLeft(expiresAt: string) {
   return Math.round((target.getTime() - today.getTime()) / DAY_MS);
 }
 
+// "YYYY-MM-DD"가 달력에 있는 날짜인지 검사한다. 날짜 입력칸은 2026-02-30처럼 없는 날짜를 빈칸으로 보여 주므로,
+// 화면에 보이는 값과 저장하는 값이 어긋나지 않게 없는 날짜는 빈 값으로 둔다.
+export function isValidDate(value: string) {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
+  const date = new Date(`${value}T00:00:00Z`);
+  return !Number.isNaN(date.getTime()) && date.toISOString().startsWith(value);
+}
+
 // 급함 단계. 지남 → 지남, D-day~D-3 → 급함, D-4~D-5 → 곧, D-6부터 → 여유.
 // 급함(D-3까지)은 알림이 보내는 범위와 같고, 냉장고 카드 애니메이션도 이 단계를 따른다(급함=흔들림·냄새, 곧=통통 튀기).
 // 곧(D-5까지)은 레시피 화면이 곧 먹어야 할 재료로 고르는 범위(URGENT_DAYS)와 같다.

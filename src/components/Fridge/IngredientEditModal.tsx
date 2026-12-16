@@ -17,6 +17,7 @@ import { findInContents, sectionIds } from "./fridgeLayout";
 import type { FridgeContents, SectionId, ZoneId } from "./fridgeTypes";
 import { sectionTitle, zoneMeta, zoneOrder } from "./fridgeZones";
 import { getEmojiError } from "../Library/libraryValidation";
+import { isValidDate } from "../Common/expiry";
 
 export type EditableIngredient = {
   id: number;
@@ -53,14 +54,6 @@ type ModalStatus = "idle" | "saving" | "deleting";
 
 // 서버(FridgeItemUpdateRequest)와 도감·영수증으로 넣을 때처럼 50자까지 받는다.
 const NAME_MAX_LENGTH = 50;
-
-// 날짜 입력칸은 2026-02-30처럼 없는 날짜를 빈칸으로 보여 준다.
-// 화면에 보이는 값과 저장하는 값이 어긋나지 않게, 없는 날짜는 처음부터 빈 값으로 둔다.
-function isValidDate(value: string) {
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
-  const date = new Date(`${value}T00:00:00Z`);
-  return !Number.isNaN(date.getTime()) && date.toISOString().startsWith(value);
-}
 
 // 서버가 준 안내(다른 멤버가 먼저 수정, 없는 재료, 입력 오류 등)를 그대로 보여 준다.
 function getErrorMessage(error: unknown, fallback: string) {

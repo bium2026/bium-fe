@@ -16,6 +16,7 @@ import LibraryModal, { ModalError } from "../Library/LibraryModal";
 import { ModalActions, ModalButton, ModalSelect } from "../Library/libraryModalStyles";
 import { storageLabel, storageOrder } from "../Library/libraryStorage";
 import { getEmojiError } from "../Library/libraryValidation";
+import { isValidDate } from "../Common/expiry";
 import { RECEIPT_IMAGE_ACCEPT, type ReceiptScan, type ReceiptScanResult } from "./receiptScan";
 
 // 입력칸에 보여 주는 값이라 비어 있는 유통기한도 빈 문자열로 둔다.
@@ -47,13 +48,6 @@ const ROW_COLUMNS = "20px 56px minmax(0, 1fr) 108px 156px";
 const addErrorCodes = ["INVALID_INPUT", "FRIDGE_NOT_FOUND", NETWORK_ERROR];
 
 let nextRowKey = 1;
-
-// 날짜 입력칸은 없는 날짜를 빈칸으로 보여 주므로, 화면과 보내는 값이 어긋나지 않게 없는 날짜는 빈 값으로 둔다.
-function isValidDate(value: string) {
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
-  const date = new Date(`${value}T00:00:00Z`);
-  return !Number.isNaN(date.getTime()) && date.toISOString().startsWith(value);
-}
 
 // AI가 정하지 못한 아이콘·유통기한은 빈칸으로 둔다. 사용자가 채우지 않으면 아이콘·유통기한 없이 넣는다.
 function toRow(item: ScannedReceiptItem): ReceiptRow {
