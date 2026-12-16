@@ -71,6 +71,7 @@ export default ChristmasScene;
 
 // --ground는 언덕 높이다. 캐릭터는 앞 언덕에 밑동이 살짝 묻히게 세운다.
 // 데스크톱은 캐릭터를 크게, 760px 이하는 작게 둔다. 높이를 바꾸면 AppLayout의 크리스마스 아래 여백도 맞춘다.
+// 내리는 눈(29)과 헤더(30)보다 아래 층이라 헤더 팝오버를 덮지 않는다.
 const Ground = styled.div`
   --ground: 88px;
 
@@ -78,7 +79,7 @@ const Ground = styled.div`
   left: 0;
   right: 0;
   bottom: 0;
-  z-index: 34;
+  z-index: 28;
   height: 210px;
   pointer-events: none;
   user-select: none;

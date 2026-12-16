@@ -221,11 +221,12 @@ function SnowfallCanvas() {
 
 export default SnowfallCanvas;
 
-// 헤더(30)와 화면 아래 눈 언덕(34) 위로 내린다. 모달(<dialog>)은 맨 위 층이라 눈에 가리지 않는다.
+// 화면 아래 눈 언덕(28) 위, 헤더(30) 아래로 내린다. 눈이 헤더 뒤로 지나가서 헤더 안 팝오버(냉장고 바꾸기·계정 메뉴)를 덮지 않는다.
+// 모달(<dialog>)은 맨 위 층이라 눈에 가리지 않는다.
 const Canvas = styled.canvas`
   position: fixed;
   inset: 0;
-  z-index: 35;
+  z-index: 29;
   width: 100%;
   height: 100%;
   pointer-events: none;
