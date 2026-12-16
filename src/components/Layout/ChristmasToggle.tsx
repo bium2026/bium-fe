@@ -9,10 +9,16 @@ import { useChristmasStore } from "../../store/christmasStore";
 function ChristmasToggle() {
   const enabled = useChristmasStore((state) => state.enabled);
   const setEnabled = useChristmasStore((state) => state.setEnabled);
-  const label = enabled ? "크리스마스 테마 끄기" : "크리스마스 테마 켜기";
 
+  // 켜짐·꺼짐은 aria-pressed로 알리므로 이름은 바꾸지 않는다(이름까지 바뀌면 화면 읽기에서 다른 버튼처럼 들린다).
   return (
-    <Button type="button" aria-label={label} aria-pressed={enabled} title={label} onClick={() => setEnabled(!enabled)}>
+    <Button
+      type="button"
+      aria-label="크리스마스 테마"
+      aria-pressed={enabled}
+      title="크리스마스 테마"
+      onClick={() => setEnabled(!enabled)}
+    >
       <TreePine size={16} aria-hidden="true" />
     </Button>
   );
