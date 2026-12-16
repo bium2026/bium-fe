@@ -12,34 +12,12 @@ import PeekingReindeer from "./PeekingReindeer";
 import Snowman from "./Snowman";
 import SnowfallCanvas from "./SnowfallCanvas";
 
-// 언덕 세 겹의 윗선(viewBox 1440×120). 아래를 닫은 모양은 hillShape로 만든다.
-const BACK_RIDGE = "M0 54 C170 22 340 28 520 46 C700 64 860 24 1040 30 C1220 36 1340 14 1440 34";
-const MID_RIDGE = "M0 70 C200 48 380 56 560 68 C740 80 900 54 1080 56 C1260 58 1360 46 1440 54";
-const FRONT_RIDGE = "M0 82 C160 64 300 68 460 82 C640 98 800 74 980 76 C1160 78 1300 62 1440 70";
+// 언덕 두 겹의 윗선(viewBox 1440×100). 아래를 닫은 모양은 hillShape로 만든다. 완만한 곡선 두어 마디로 조용하게 둔다.
+const BACK_RIDGE = "M0 44 C240 20 470 24 720 38 C960 52 1200 22 1440 30";
+const FRONT_RIDGE = "M0 66 C260 48 520 54 760 64 C1000 74 1240 54 1440 58";
 
 function hillShape(ridge: string) {
-  return `${ridge} V120 H0 Z`;
-}
-
-// 앞 언덕이 바로 뒤 언덕에 드리우는 그림자. 윗선을 조금 올려 칠한 띠로, 앞 언덕에 가려지고 윗선 위로만 보인다.
-function HillShadow({ ridge }: { ridge: string }) {
-  return <path d={hillShape(ridge)} transform="translate(0 -7)" fill="var(--snow-hill-shadow)" />;
-}
-
-// 언덕 한 겹. 눈 면 위에 윗선 그늘을 긋는다.
-function HillLayer({ ridge, fill }: { ridge: string; fill: string }) {
-  return (
-    <>
-      <path d={hillShape(ridge)} fill={fill} />
-      <path
-        d={ridge}
-        fill="none"
-        stroke="var(--snow-cap-shade)"
-        strokeWidth="1.5"
-        vectorEffect="non-scaling-stroke"
-      />
-    </>
-  );
+  return `${ridge} V100 H0 Z`;
 }
 
 function ChristmasScene() {
@@ -48,19 +26,18 @@ function ChristmasScene() {
       <SnowfallCanvas />
       <FlyingSleigh />
       <Ground aria-hidden="true">
-        <Hill viewBox="0 0 1440 120" preserveAspectRatio="none" focusable="false">
+        <Hill viewBox="0 0 1440 100" preserveAspectRatio="none" focusable="false">
           <path d={hillShape(BACK_RIDGE)} fill="var(--snow-hill-back)" />
-          <HillShadow ridge={MID_RIDGE} />
-          <HillLayer ridge={MID_RIDGE} fill="var(--snow-hill-mid)" />
-          {/* 캐릭터 위에 그늘이 지지 않게 앞 언덕 그림자는 캐릭터보다 먼저 그린다 */}
-          <HillShadow ridge={FRONT_RIDGE} />
+          {/* 앞 언덕이 뒤 언덕에 드리우는 옅은 푸른 그림자. 앞 언덕 윗선을 조금씩 올려 두 번 칠해, 윗선 가까이가 더 짙은 번진 그림자가 된다 */}
+          <path d={hillShape(FRONT_RIDGE)} transform="translate(0 -7)" fill="var(--snow-hill-shadow)" opacity="0.5" />
+          <path d={hillShape(FRONT_RIDGE)} transform="translate(0 -3)" fill="var(--snow-hill-shadow)" opacity="0.6" />
         </Hill>
         <Reindeer />
         <SnowmanArt />
-        <Tree />
         <Gifts />
-        <Hill viewBox="0 0 1440 120" preserveAspectRatio="none" focusable="false">
-          <HillLayer ridge={FRONT_RIDGE} fill="var(--snow-hill-front)" />
+        <Tree />
+        <Hill viewBox="0 0 1440 100" preserveAspectRatio="none" focusable="false">
+          <path d={hillShape(FRONT_RIDGE)} fill="var(--snow-hill-front)" />
         </Hill>
       </Ground>
     </>
@@ -69,26 +46,29 @@ function ChristmasScene() {
 
 export default ChristmasScene;
 
-// --ground는 언덕 높이다. 캐릭터는 앞 언덕에 밑동이 살짝 묻히게 세운다.
-// 데스크톱은 캐릭터를 크게, 760px 이하는 작게 둔다. 높이를 바꾸면 AppLayout의 크리스마스 아래 여백도 맞춘다.
+// --ground는 언덕 높이, --edge는 화면 가장자리에서 캐릭터까지의 여백이다. 캐릭터는 앞 언덕에 밑동이 살짝 묻히게 세우고,
+// 왼쪽(눈사람·선물)과 오른쪽(트리·고개 내미는 루돌프)에 큰 것 하나, 작은 것 하나씩 같은 여백으로 마주 둔다.
+// 높이를 바꾸면 AppLayout의 크리스마스 아래 여백도 맞춘다.
 // 내리는 눈(29)과 헤더(30)보다 아래 층이라 헤더 팝오버를 덮지 않는다.
 // 아이폰 홈 막대가 있는 화면에서는 언덕을 그만큼 높여 캐릭터가 막대 위에 서게 한다(안전 영역이 없으면 0).
 const Ground = styled.div`
   --safe-bottom: env(safe-area-inset-bottom, 0px);
-  --ground: calc(88px + var(--safe-bottom));
+  --ground: calc(72px + var(--safe-bottom));
+  --edge: max(20px, 3.5%);
 
   position: fixed;
   left: 0;
   right: 0;
   bottom: 0;
   z-index: 28;
-  height: calc(210px + var(--safe-bottom));
+  height: calc(172px + var(--safe-bottom));
   pointer-events: none;
   user-select: none;
 
   @media (max-width: 760px) {
-    --ground: calc(46px + var(--safe-bottom));
-    height: calc(100px + var(--safe-bottom));
+    --ground: calc(42px + var(--safe-bottom));
+    --edge: 10px;
+    height: calc(96px + var(--safe-bottom));
   }
 `;
 
@@ -100,59 +80,56 @@ const Hill = styled.svg`
   height: var(--ground);
 `;
 
-const Reindeer = styled(PeekingReindeer)`
+const SnowmanArt = styled(Snowman)`
   position: absolute;
-  left: max(12px, 2.5%);
-  bottom: calc(var(--ground) * 0.3);
-  width: 92px;
+  left: var(--edge);
+  bottom: calc(var(--ground) * 0.36);
+  width: 76px;
   height: 95px;
 
   @media (max-width: 760px) {
-    width: 42px;
-    height: 43px;
+    width: 38px;
+    height: 48px;
   }
 `;
 
-const SnowmanArt = styled(Snowman)`
+const Reindeer = styled(PeekingReindeer)`
   position: absolute;
-  left: calc(max(12px, 2.5%) + 104px);
-  bottom: calc(var(--ground) * 0.3);
-  width: 90px;
-  height: 112px;
+  right: calc(var(--edge) + 96px);
+  bottom: calc(var(--ground) * 0.36);
+  width: 76px;
+  height: 78px;
 
   @media (max-width: 760px) {
-    left: calc(max(12px, 2.5%) + 46px);
-    bottom: calc(var(--ground) * 0.33);
-    width: 40px;
-    height: 50px;
+    right: calc(var(--edge) + 48px);
+    width: 38px;
+    height: 39px;
   }
 `;
 
 const Tree = styled(ChristmasTree)`
   position: absolute;
-  right: max(12px, 2.5%);
-  bottom: calc(var(--ground) * 0.34);
-  width: 120px;
-  height: 160px;
+  right: var(--edge);
+  bottom: calc(var(--ground) * 0.38);
+  width: 96px;
+  height: 128px;
 
   @media (max-width: 760px) {
-    bottom: calc(var(--ground) * 0.36);
-    width: 52px;
-    height: 70px;
+    width: 48px;
+    height: 64px;
   }
 `;
 
 const Gifts = styled(GiftStack)`
   position: absolute;
-  right: calc(max(12px, 2.5%) + 106px);
-  bottom: calc(var(--ground) * 0.38);
-  width: 124px;
-  height: 78px;
+  left: calc(var(--edge) + 80px);
+  bottom: calc(var(--ground) * 0.4);
+  width: 92px;
+  height: 58px;
 
   @media (max-width: 760px) {
-    right: calc(max(12px, 2.5%) + 44px);
-    bottom: calc(var(--ground) * 0.34);
-    width: 54px;
-    height: 34px;
+    left: calc(var(--edge) + 40px);
+    width: 46px;
+    height: 29px;
   }
 `;
