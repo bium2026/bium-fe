@@ -14,6 +14,7 @@ import { zoneMeta, type ZoneMeta } from "../Fridge/fridgeZones";
 import FeedReactions from "./FeedReactions";
 import { getAvatarText } from "./feedFormat";
 import { Avatar, MineBadge, ScreenReaderText } from "./feedStyles";
+import { christmasSnowCap } from "../Christmas/christmasSnowCap";
 
 // 서버의 room(실온)은 냉장고 화면의 실온(pantry) 이름과 색으로 보여 준다.
 const feedStorages: { key: keyof FeedStorages; meta: ZoneMeta }[] = [
@@ -88,6 +89,7 @@ export default FeedCard;
 
 // 카드 전체가 구경하기 링크로 눌리므로, 올려 두면 테두리를 진하게 하고 살짝 띄워 눌린다는 걸 알린다.
 const Card = styled.article`
+  ${christmasSnowCap()}
   position: relative;
   min-width: 0;
   border: 1px solid var(--border);

@@ -15,6 +15,7 @@ import ZoneAmbience from "./ZoneAmbience";
 import { DOOR_SLOT_COUNT, fridgeItemDragId, sectionDropId } from "./fridgeLayout";
 import type { FridgeIngredient, SectionId, ZoneIngredients } from "./fridgeTypes";
 import type { ZoneMeta } from "./fridgeZones";
+import { christmasSnowCap } from "../Christmas/christmasSnowCap";
 
 type FridgeBoardProps = {
   zone: ZoneMeta;
@@ -525,6 +526,7 @@ const Foot = styled.span`
 
 // 두껍고 말랑한 흰 몸체. 빛과 그늘을 넓게·좁게 두 겹씩 넣어 비닐 장난감처럼 볼록하게 보인다.
 const Cabinet = styled.div`
+  ${christmasSnowCap("56px", "30px", "0px")}
   position: relative;
   z-index: 1;
   border-radius: 56px;

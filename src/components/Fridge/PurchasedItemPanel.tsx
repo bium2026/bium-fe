@@ -12,6 +12,7 @@ import type { PurchasedItem } from "../../api/purchasedItem";
 import { purchasedDragId } from "./fridgeLayout";
 import IngredientIcon from "../Common/IngredientIcon";
 import ExpiryDateButton from "../Common/ExpiryDateButton";
+import { CHRISTMAS_STICKY_TOP } from "../Christmas/christmasSnowCap";
 
 export type PurchasedListState =
   | { status: "loading" }
@@ -162,6 +163,11 @@ function DraggablePurchasedItem({
 const Panel = styled.aside`
   position: sticky;
   top: 80px;
+
+  /* 크리스마스에는 헤더 아래 전구 줄에 가리지 않게 더 내려 붙인다 */
+  html[data-christmas] & {
+    top: ${CHRISTMAS_STICKY_TOP};
+  }
   width: 100%;
   border-radius: 16px;
   border: 1px solid var(--border);

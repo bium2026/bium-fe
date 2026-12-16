@@ -21,6 +21,7 @@ import UrgentIngredientList from "./UrgentIngredientList";
 import { useFridgeItems } from "./urgentItems";
 import { Switch } from "../Common/Switch";
 import { playSound } from "../../sound/soundEffects";
+import { christmasSnowCap } from "../Christmas/christmasSnowCap";
 
 type FridgeState =
   | { status: "loading" }
@@ -426,6 +427,7 @@ const ActionGrid = styled.div`
 `;
 
 const ActionCard = styled.section`
+  ${christmasSnowCap()}
   min-width: 0;
   border: 1px solid var(--border);
   border-radius: 16px;
@@ -505,6 +507,7 @@ const UrgentSwitch = styled(Switch)`
 `;
 
 const ResultPanel = styled.section`
+  ${christmasSnowCap()}
   border: 1px solid var(--border);
   border-radius: 16px;
   background: var(--surface);
@@ -512,6 +515,11 @@ const ResultPanel = styled.section`
 
   @media (max-width: 760px) {
     padding: 4px 16px 8px;
+  }
+
+  /* 눈 덮개에서 흘러내린 눈 방울이 제목에 닿지 않게 위를 더 띄운다 */
+  html[data-christmas] & {
+    padding-top: 14px;
   }
 `;
 

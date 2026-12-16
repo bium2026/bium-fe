@@ -29,6 +29,7 @@ import EmptyState from "../Common/EmptyState";
 import PurchaseCalendar from "./PurchaseCalendar";
 import ShoppingAddForm from "./ShoppingAddForm";
 import ShoppingSection from "./ShoppingSection";
+import { christmasSnowCap } from "../Christmas/christmasSnowCap";
 
 type PageState =
   | { status: "loading" }
@@ -541,7 +542,13 @@ const panelStyle = `
 
 const ListPanel = styled.section`
   ${panelStyle}
+  ${christmasSnowCap()}
   padding: 8px 0;
+
+  /* 눈 덮개에서 흘러내린 눈 방울이 제목에 닿지 않게 위를 더 띄운다 */
+  html[data-christmas] & {
+    padding-top: 16px;
+  }
 `;
 
 const PanelHeader = styled.div`
@@ -714,6 +721,7 @@ const ClearError = styled.p`
 // 오류·빈 상태 안내(EmptyState)를 담는 흰 패널이다.
 const StatusPanel = styled.div`
   ${panelStyle}
+  ${christmasSnowCap()}
 `;
 
 

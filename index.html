@@ -19,6 +19,14 @@
         if (theme === "light" || theme === "dark") document.documentElement.dataset.theme = theme;
       } catch (e) {}
     </script>
+    <!-- 크리스마스 테마도 같은 방식으로 먼저 건다. 저장 이름은 src/store/christmasStore.ts와 같다. -->
+    <script>
+      try {
+        if (JSON.parse(localStorage.getItem("bium-christmas") || "{}").state?.enabled === true) {
+          document.documentElement.dataset.christmas = "";
+        }
+      } catch (e) {}
+    </script>
   </head>
   <body>
     <div id="root"></div>

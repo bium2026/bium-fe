@@ -154,3 +154,119 @@ export const darkTokens = css`
   --fridge-item-shadow: 0 0 0 1px rgba(255, 255, 255, 0.04), 0 6px 14px -6px rgba(0, 0, 0, 0.55);
   color-scheme: dark;
 `;
+
+// 크리스마스 테마. 라이트·다크와 따로 <html data-christmas>로 겹쳐 걸고, 꺼져 있으면 아무것도 바꾸지 않는다.
+// 라이트는 맑은 눈빛 톤: 거의 흰색에 아주 옅은 차가운 기운이 도는 바탕, 흰 패널, 짙은 상록 초록 버튼, 베리 빨강·금색은 장식에만 쓴다.
+// 냉장고 구역·유통기한 상태색·차트처럼 뜻이 있는 색(--zone-*, --danger, --warning, --success, --badge, --chart-*, --fridge-*)은 덮지 않는다.
+// 아래 --xmas-*, --snow*, 캐릭터 색은 크리스마스 장식(src/components/Christmas)만 쓴다. 다크는 다른 값만 christmasDarkTokens에서 다시 건다.
+export const christmasLightTokens = css`
+  --bg: #f7f9fc;
+  --bg-ivory: #f7f9fc;
+  --surface: #ffffff;
+  --surface-soft: #eff3f8;
+  /* 글자는 패널 위 16:1, 보조 글자 7:1, 부가 정보는 바탕 위에서도 5:1을 넘긴다 */
+  --text: #16202a;
+  --text-muted: #4a5765;
+  --text-subtle: #5a6775;
+  --border: #d9e2ec;
+  --border-soft: #e7edf4;
+  /* 주요 버튼은 짙은 상록 초록 + 흰 글자(8:1) */
+  --primary: #1e5a43;
+  --on-primary: #ffffff;
+  --disabled-bg: #eff3f8;
+  --disabled-text: #5a6775;
+  --accent: #b3202b;
+  --accent-strong: #8e1821;
+  --accent-soft: #f6dadc;
+  --shadow-sm: 0 4px 16px rgba(22, 32, 42, 0.06);
+  --shadow-md: 0 18px 38px rgba(22, 32, 42, 0.1);
+  --selection: rgba(30, 90, 67, 0.16);
+  --scrim: rgba(16, 24, 34, 0.55);
+
+  /* 장식 포인트 색 */
+  --xmas-red: #d23a40;
+  --xmas-red-deep: #a8242d;
+  --xmas-green: #2f8a60;
+  --xmas-green-deep: #1e5a43;
+  --xmas-gold: #f0bf4c;
+  --xmas-gold-deep: #c18a1c;
+  /* 전구 빛 */
+  --xmas-glow-red: rgba(255, 92, 92, 0.55);
+  --xmas-glow-green: rgba(86, 214, 140, 0.5);
+  --xmas-glow-gold: rgba(255, 210, 90, 0.6);
+  /* 내리는 눈. 흰 눈송이에 옅은 푸른 테두리를 둘러 흰 바탕·흰 패널 위에서도 부드럽게 보이게 한다 */
+  --snow: #ffffff;
+  --snow-edge: rgba(118, 150, 186, 0.55);
+  /* 쌓인 눈(헤더 처마·패널 덮개) 면, 아랫입술처럼 비치는 테두리, 아래로 번지는 옅은 그림자 */
+  --snow-cap: #ffffff;
+  --snow-cap-shade: #b6c9dc;
+  --snow-cap-shadow: rgba(70, 108, 150, 0.2);
+  /* 화면 아래 눈 언덕. 뒤 언덕은 옅은 그늘 눈, 앞 언덕은 흰 눈이고 앞 언덕 윗선 위로 옅은 푸른 그림자가 진다 */
+  --snow-hill-back: #e1eaf4;
+  --snow-hill-front: #ffffff;
+  --snow-hill-shadow: rgba(92, 130, 172, 0.18);
+  /* 캐릭터 */
+  --xmas-ink: #3a2b26;
+  --xmas-skin: #fcd9bd;
+  --xmas-cheek: #f6a3a3;
+  --xmas-fur: #ffffff;
+  --xmas-fur-shade: #dbe6ee;
+  --xmas-reindeer: #b07547;
+  --xmas-reindeer-deep: #8a5631;
+  --xmas-reindeer-light: #efd3b0;
+  --xmas-antler: #7d5333;
+  --xmas-nose: #ef3b45;
+  --xmas-nose-glow: rgba(255, 80, 90, 0.5);
+  --xmas-carrot: #f28a2e;
+  --xmas-trunk: #8a5a36;
+  --xmas-tree: #2f8a60;
+  --xmas-tree-deep: #1f6a49;
+  --xmas-tree-light: #49a877;
+  --xmas-ornament-blue: #5b8fd6;
+`;
+
+// 다크 크리스마스. 한밤 겨울 하늘 남색 바탕에 별빛 금색·민트 초록 포인트를 둔다.
+// 여기 없는 캐릭터 색(--xmas-ink, --xmas-skin, --xmas-cheek, --xmas-reindeer*, --xmas-nose*, --xmas-carrot, --xmas-trunk, --xmas-tree*, --xmas-ornament-blue, --xmas-glow-*)은
+// 두 테마에서 같아 christmasLightTokens 값을 그대로 쓴다.
+export const christmasDarkTokens = css`
+  --bg: #0b1620;
+  --bg-ivory: #0b1620;
+  --surface: #13232f;
+  --surface-soft: #1c3040;
+  /* 글자는 패널 위 14:1, 보조 글자 7:1, 부가 정보 5.8:1 */
+  --text: #eef3f1;
+  --text-muted: #9db0aa;
+  --text-subtle: #8b9fa8;
+  --border: #2a4152;
+  --border-soft: #1e3342;
+  /* 민트 초록 버튼 + 짙은 글자(9.6:1) */
+  --primary: #6ccb9b;
+  --on-primary: #08130e;
+  --disabled-bg: #1e3342;
+  --disabled-text: #9db0aa;
+  --accent: #f0cb6e;
+  --accent-strong: #ffe39a;
+  --accent-soft: #3a3320;
+  --shadow-sm: 0 0 0 1px rgba(255, 255, 255, 0.03), 0 4px 14px rgba(0, 0, 0, 0.4);
+  --shadow-md: 0 0 0 1px rgba(255, 255, 255, 0.04), 0 16px 36px rgba(0, 0, 0, 0.5);
+  --selection: rgba(108, 203, 155, 0.24);
+  --scrim: rgba(2, 8, 14, 0.66);
+
+  --xmas-red: #e2484e;
+  --xmas-red-deep: #b02f36;
+  --xmas-green: #3e9e70;
+  --xmas-green-deep: #2a7653;
+  --xmas-gold: #f5cf6b;
+  --xmas-gold-deep: #c9952a;
+  /* 어두운 하늘에서는 흰 눈이 잘 보여 눈송이 테두리를 두지 않는다 */
+  --snow: #f4f8fb;
+  --snow-edge: rgba(244, 248, 251, 0);
+  --snow-cap: #e9f1f6;
+  --snow-cap-shade: #a9bfcf;
+  --snow-cap-shadow: rgba(0, 6, 12, 0.45);
+  --snow-hill-back: #22394a;
+  --snow-hill-front: #dfe9f0;
+  --snow-hill-shadow: rgba(2, 8, 14, 0.4);
+  --xmas-fur: #f4f8fb;
+  --xmas-fur-shade: #c9d7e1;
+`;

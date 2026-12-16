@@ -50,6 +50,7 @@ import IngredientImageModal from "./IngredientImageModal";
 import { categoryLabel, categoryOrder, isCategoryFilter } from "./libraryCategories";
 import type { CategoryFilter } from "./libraryCategories";
 import { storageLabel } from "./libraryStorage";
+import { christmasSnowCap } from "../Christmas/christmasSnowCap";
 
 type CatalogState =
   | { status: "loading" }
@@ -642,6 +643,7 @@ const Layout = styled.div`
 `;
 
 const CatalogPanel = styled.div`
+  ${christmasSnowCap()}
   flex: 999 1 560px;
   min-width: 0;
   border: 1px solid var(--border);

@@ -9,10 +9,14 @@ import styled from "@emotion/styled";
 import { BellRing, BookOpen, Bot, Newspaper, Refrigerator, ShoppingCart, Users } from "lucide-react";
 import { Link, NavLink, useLocation } from "react-router";
 import AccountMenu from "./AccountMenu";
+import ChristmasToggle from "./ChristmasToggle";
 import FridgeSwitcher from "./FridgeSwitcher";
 import SoundToggle from "./SoundToggle";
 import ThemeToggle from "./ThemeToggle";
 import BiumLogo from "../Common/BiumLogo";
+import HeaderGarland from "../Christmas/HeaderGarland";
+import SantaHat from "../Christmas/SantaHat";
+import { useChristmasStore } from "../../store/christmasStore";
 
 const menus = [
   { to: "/fridge", label: "내 냉장고", icon: Refrigerator },
@@ -26,6 +30,7 @@ const menus = [
 function AppHeader() {
   const { pathname } = useLocation();
   const menuRef = useRef<HTMLElement>(null);
+  const christmas = useChristmasStore((state) => state.enabled);
 
   // 좁은 화면에서는 메뉴가 한 줄을 넘쳐 가로로 밀리므로, 지금 화면의 메뉴가 가운데 보이도록 메뉴 줄을 옮긴다.
   // 메뉴가 다 들어가는 넓은 화면에서는 옮길 곳이 없어 그대로다.
@@ -50,7 +55,10 @@ function AppHeader() {
   return (
     <Header>
       <Brand to="/fridge" aria-label="Bium 홈, 내 냉장고로 이동">
-        <BiumLogo size={26} />
+        <LogoMark>
+          <BiumLogo size={26} />
+          {christmas && <LogoHat />}
+        </LogoMark>
         <BrandName>Bium</BrandName>
       </Brand>
 
@@ -68,6 +76,7 @@ function AppHeader() {
 
       <Actions>
         <FridgeSwitcher />
+        <ChristmasToggle />
         <ThemeToggle />
         <SoundToggle />
         <NotificationLink to="/notifications" aria-label="유통기한 알림" title="유통기한 알림">
@@ -75,6 +84,8 @@ function AppHeader() {
         </NotificationLink>
         <AccountMenu />
       </Actions>
+
+      {christmas && <HeaderGarland />}
     </Header>
   );
 }
@@ -91,34 +102,42 @@ const Header = styled.header`
   padding: 0 max(32px, calc((100vw - 1280px) / 2));
   display: grid;
   /* 메뉴가 가운데에서 벗어나는 정도는 (왼쪽 칸 - 오른쪽 칸) / 2라서, 왼쪽 칸을 오른쪽 칸에 되도록 가깝게 둔다.
-     오른쪽 칸 376px = 이름 140px + 냉장고 버튼의 나머지 68px(테두리·여백·아이콘 둘·간격) + (간격 6px + 버튼 36px) × 4(테마·효과음·알림·계정).
-     왼쪽 칸(브랜드는 86px)은 100% - (오른쪽 칸 376 + 칸 사이 간격 둘 + 메뉴 폭)만큼 남겨 둔다.
+     오른쪽 칸 418px = 이름 140px + 냉장고 버튼의 나머지 68px(테두리·여백·아이콘 둘·간격) + (간격 6px + 버튼 36px) × 5(크리스마스·테마·효과음·알림·계정).
+     왼쪽 칸(브랜드는 86px)은 100% - (오른쪽 칸 418 + 칸 사이 간격 둘 + 메뉴 폭)만큼 남겨 둔다.
      메뉴 폭은 글자 폭 621px + 항목 좌우 여백 24px + 항목 사이 간격 5개라서, 여기서는 621 + 24 + 10 × 5 = 695px이다.
-     헤더 본문 폭이 1265px(세로 스크롤바 15px을 뺀 폭)이면 왼쪽 칸 178px로 메뉴가 99px, 1280px이면 193px로 91.5px 왼쪽에 온다.
+     헤더 본문 폭이 1265px(세로 스크롤바 15px을 뺀 폭)이면 왼쪽 칸 136px로 메뉴가 141px, 1280px이면 151px로 133.5px 왼쪽에 온다.
      냉장고 이름이 잘리지 않는 쪽을 메뉴가 정가운데 오는 것보다 앞에 둔다. */
-  grid-template-columns: clamp(86px, calc(100% - 1087px), 376px) minmax(0, 1fr) 376px;
+  grid-template-columns: clamp(86px, calc(100% - 1129px), 418px) minmax(0, 1fr) 418px;
   align-items: center;
   column-gap: 8px;
 
-  /* 헤더 좌우 여백을 줄여 본문 끝선보다 16px 바깥에 둔다. 메뉴 폭은 그대로 695px이다. */
-  @media (max-width: 1270px) {
+  /* 헤더 좌우 여백 32px로는 브랜드 86 + 메뉴 695 + 오른쪽 칸 418 + 간격 16이 1279px부터 들어가서,
+     그보다 좁으면 좌우 여백을 16px로 줄인다. 메뉴 폭은 그대로 695px이다. */
+  @media (max-width: 1278px) {
     padding: 0 16px;
   }
 
-  /* 메뉴 폭 671px(항목 사이 간격 10px, 항목 좌우 여백 없음). 1169px에서 브랜드 86px, 오른쪽 칸 376px, 칸 사이 간격 둘 12px, 좌우 여백 24px이 들어간다. */
-  @media (max-width: 1218px) {
+  /* 여백 16px로는 1247px부터 들어가서, 그보다 좁으면 메뉴 폭을 671px(항목 사이 간격 10px, 항목 좌우 여백 없음)로 줄인다.
+     1211px에서 브랜드 86px, 메뉴 671px, 오른쪽 칸 418px, 칸 사이 간격 둘 12px, 좌우 여백 24px이 들어간다. */
+  @media (max-width: 1246px) {
     padding: 0 12px;
-    grid-template-columns: clamp(86px, calc(100% - 1059px), 376px) minmax(0, 1fr) 376px;
+    grid-template-columns: clamp(86px, calc(100% - 1101px), 418px) minmax(0, 1fr) 418px;
     column-gap: 6px;
   }
 
-  /* 메뉴 여섯 개가 한 줄에 들어가지 않는 폭부터는 첫 줄에 브랜드와 냉장고 바꾸기, 둘째 줄에 메뉴를 둔다.
+  /* 메뉴 여섯 개가 한 줄에 들어가지 않는 폭(1210px 이하)부터는 첫 줄에 브랜드와 냉장고 바꾸기, 둘째 줄에 메뉴를 둔다.
      좁은 폰에서 오른쪽 버튼들이 로고 자리까지 밀어내지 않게, 로고 칸은 제 폭을 지키고 냉장고 이름이 줄어든다. */
-  @media (max-width: 1168px) {
+  @media (max-width: 1210px) {
     height: auto;
     padding: 8px 14px 0;
     grid-template-columns: auto minmax(0, 1fr);
     gap: 4px 12px;
+  }
+
+  /* 좁은 폰(320px까지)에서 첫 줄에 로고 26px, 냉장고 버튼, 버튼 다섯 개가 넘치지 않게 여백과 간격을 줄인다. */
+  @media (max-width: 400px) {
+    padding: 8px 10px 0;
+    column-gap: 8px;
   }
 `;
 
@@ -136,13 +155,29 @@ const Brand = styled(Link)`
   }
 `;
 
+// 크리스마스 테마에서 산타 모자를 로고 왼쪽 위에 비스듬히 씌운다.
+const LogoMark = styled.span`
+  position: relative;
+  display: flex;
+`;
+
+const LogoHat = styled(SantaHat)`
+  position: absolute;
+  left: -6px;
+  top: -10px;
+  width: 25px;
+  height: 19px;
+  transform: rotate(-16deg);
+  pointer-events: none;
+`;
+
 const BrandName = styled.span`
   font-size: 24px;
   font-weight: 700;
   letter-spacing: -0.26px;
 
-  /* 첫 줄에 브랜드 86px, 오른쪽 칸 294px, 헤더 좌우 여백 28px, 간격 12px(합 420px)이 들어가지 않는 폭에서는 냉장고 이름을 지키려고 글자를 숨기고 로고만 남긴다. 5px은 여유로 둔다. */
-  @media (max-width: 425px) {
+  /* 첫 줄에 브랜드 86px, 오른쪽 칸 336px(이름 58px + 냉장고 버튼 나머지 68px + 버튼 다섯 개 210px), 헤더 좌우 여백 28px, 간격 12px(합 462px)이 들어가지 않는 폭에서는 냉장고 이름을 지키려고 글자를 숨기고 로고만 남긴다. 5px은 여유로 둔다. */
+  @media (max-width: 467px) {
     display: none;
   }
 `;
@@ -155,7 +190,7 @@ const Menu = styled.nav`
   gap: 10px;
   min-width: 0;
 
-  @media (max-width: 1168px) {
+  @media (max-width: 1210px) {
     grid-column: 1 / -1;
     grid-row: 2;
     justify-content: flex-start;
@@ -195,11 +230,11 @@ const MenuLink = styled(NavLink)`
     outline-offset: -2px;
   }
 
-  @media (min-width: 1169px) and (max-width: 1218px) {
+  @media (min-width: 1211px) and (max-width: 1246px) {
     padding: 0;
   }
 
-  @media (max-width: 1168px) {
+  @media (max-width: 1210px) {
     height: 42px;
   }
 `;
@@ -211,6 +246,10 @@ const Actions = styled.div`
   display: flex;
   align-items: center;
   gap: 6px;
+
+  @media (max-width: 400px) {
+    gap: 4px;
+  }
 `;
 
 // 유통기한 알림 설정 화면으로 가는 링크. 옆의 효과음·로그아웃 버튼과 같은 모양이고, 알림 화면에 있으면 NavLink가 aria-current="page"를 붙인다.

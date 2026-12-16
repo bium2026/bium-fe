@@ -13,6 +13,7 @@ import { Link } from "react-router";
 import type { PurchasedItem } from "../../api/purchasedItem";
 import IngredientIcon from "../Common/IngredientIcon";
 import ExpiryDateButton from "../Common/ExpiryDateButton";
+import { CHRISTMAS_STICKY_TOP } from "../Christmas/christmasSnowCap";
 
 type GroceryBagProps = {
   items: PurchasedItem[];
@@ -111,6 +112,11 @@ export default GroceryBag;
 const Panel = styled.aside`
   position: sticky;
   top: 80px;
+
+  /* 크리스마스에는 헤더 아래 전구 줄에 가리지 않게 더 내려 붙인다 */
+  html[data-christmas] & {
+    top: ${CHRISTMAS_STICKY_TOP};
+  }
   flex: 1 1 340px;
   min-width: 0;
   border: 1px solid var(--border);
