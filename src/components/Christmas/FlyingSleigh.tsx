@@ -268,19 +268,20 @@ const shimmer = keyframes`
   50% { opacity: 0.8; }
 `;
 
-// 썰매 날 높이에서 뒤로 짧게 옅어지는 금빛 꼬리와 그 위의 작은 반짝이 셋. 바짝 쫓는 괴물과 이어져 밧줄처럼 보이지 않게 짧게 둔다
+// 썰매 날 높이에서 뒤로 짧게 옅어지는 금빛 꼬리와 그 위의 작은 반짝이 셋. 바짝 쫓는 괴물 손끝과 이어져 밧줄처럼 보이지 않게
+// 짧게 두고, 반짝이는 썰매 쪽 절반에만 찍어 괴물 쪽 끝은 투명하게 사라진다.
 const Trail = styled.span`
   position: absolute;
   right: 86%;
   top: 74%;
-  width: 34%;
+  width: 16%;
   height: 8px;
   margin-top: -4px;
   background:
-    radial-gradient(circle, var(--xmas-gold) 0 1.1px, transparent 1.7px) 22% 0 / 6px 6px no-repeat,
-    radial-gradient(circle, var(--xmas-gold) 0 1.3px, transparent 1.9px) 58% 100% / 6px 6px no-repeat,
-    radial-gradient(circle, var(--xmas-gold) 0 0.9px, transparent 1.5px) 8% 100% / 6px 6px no-repeat,
-    linear-gradient(90deg, transparent, var(--xmas-glow-gold)) 0 50% / 100% 2px no-repeat;
+    radial-gradient(circle, var(--xmas-gold) 0 1.1px, transparent 1.7px) 66% 0 / 6px 6px no-repeat,
+    radial-gradient(circle, var(--xmas-gold) 0 1.3px, transparent 1.9px) 98% 100% / 6px 6px no-repeat,
+    radial-gradient(circle, var(--xmas-gold) 0 0.9px, transparent 1.5px) 52% 100% / 6px 6px no-repeat,
+    linear-gradient(90deg, transparent 40%, var(--xmas-glow-gold)) 0 50% / 100% 2px no-repeat;
   border-radius: 999px;
   animation: ${shimmer} 1.4s ease-in-out infinite;
 `;
