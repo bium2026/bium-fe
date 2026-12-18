@@ -194,6 +194,17 @@ export const christmasLightTokens = css`
   --xmas-glow-red: rgba(255, 92, 92, 0.55);
   --xmas-glow-green: rgba(86, 214, 140, 0.5);
   --xmas-glow-gold: rgba(255, 210, 90, 0.6);
+  --xmas-glow-blue: rgba(110, 168, 255, 0.5);
+  /* 흐릿한 빛 망울(냉장고 뒤, 화면 가장자리) */
+  --xmas-bokeh-gold: rgba(255, 214, 140, 0.32);
+  --xmas-bokeh-pink: rgba(255, 182, 198, 0.3);
+  --xmas-bokeh-sky: rgba(160, 205, 255, 0.32);
+  /* 몽환적인 공기(ChristmasAtmosphere): 화면 위·가장자리를 감싸는 빛 안개와 아주 옅은 빛 띠. 콘텐츠 뒤에만 깐다 */
+  --xmas-haze-warm: rgba(255, 226, 196, 0.6);
+  --xmas-haze-pink: rgba(255, 212, 224, 0.55);
+  --xmas-haze-sky: rgba(204, 226, 250, 0.6);
+  --xmas-aurora-1: rgba(255, 200, 214, 0.28);
+  --xmas-aurora-2: rgba(196, 222, 255, 0.3);
   /* 내리는 눈. 흰 눈송이에 옅은 푸른 테두리를 둘러 흰 바탕·흰 패널 위에서도 부드럽게 보이게 한다 */
   --snow: #ffffff;
   --snow-edge: rgba(118, 150, 186, 0.55);
@@ -201,6 +212,8 @@ export const christmasLightTokens = css`
   --snow-cap: #ffffff;
   --snow-cap-shade: #b6c9dc;
   --snow-cap-shadow: rgba(70, 108, 150, 0.2);
+  /* 고드름 끝의 얼음빛 */
+  --xmas-ice: #bcdaf2;
   /* 화면 아래 눈 언덕. 뒤 언덕은 옅은 그늘 눈, 앞 언덕은 흰 눈이고 앞 언덕 윗선 위로 옅은 푸른 그림자가 진다 */
   --snow-hill-back: #e1eaf4;
   --snow-hill-front: #ffffff;
@@ -223,6 +236,10 @@ export const christmasLightTokens = css`
   --xmas-tree-deep: #1f6a49;
   --xmas-tree-light: #49a877;
   --xmas-ornament-blue: #5b8fd6;
+  /* 썰매를 쫓는 연두색 꼬마 괴물(몸, 팔다리·점무늬, 배) */
+  --xmas-monster: #9bd46a;
+  --xmas-monster-deep: #5e9e3c;
+  --xmas-monster-light: #d6f0bb;
 `;
 
 // 다크 크리스마스. 한밤 겨울 하늘 남색 바탕에 별빛 금색·민트 초록 포인트를 둔다.
@@ -264,9 +281,22 @@ export const christmasDarkTokens = css`
   --snow-cap: #e9f1f6;
   --snow-cap-shade: #a9bfcf;
   --snow-cap-shadow: rgba(0, 6, 12, 0.45);
+  --xmas-ice: #8fb8d6;
+  --xmas-bokeh-gold: rgba(255, 208, 110, 0.3);
+  --xmas-bokeh-pink: rgba(255, 132, 156, 0.24);
+  --xmas-bokeh-sky: rgba(128, 188, 255, 0.28);
+  /* 밤하늘: 남색 빛 안개와 아주 옅은 초록·푸른 오로라 띠 */
+  --xmas-haze-warm: rgba(58, 84, 150, 0.42);
+  --xmas-haze-pink: rgba(92, 70, 150, 0.32);
+  --xmas-haze-sky: rgba(24, 70, 104, 0.5);
+  --xmas-aurora-1: rgba(84, 230, 170, 0.15);
+  --xmas-aurora-2: rgba(116, 146, 255, 0.14);
   --snow-hill-back: #22394a;
   --snow-hill-front: #dfe9f0;
   --snow-hill-shadow: rgba(2, 8, 14, 0.4);
   --xmas-fur: #f4f8fb;
   --xmas-fur-shade: #c9d7e1;
+  --xmas-monster: #8fcb5e;
+  --xmas-monster-deep: #5a9c39;
+  --xmas-monster-light: #c8e8a8;
 `;
