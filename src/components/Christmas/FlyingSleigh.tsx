@@ -1,11 +1,13 @@
 /*
  * 루돌프가 끄는 산타 썰매가 헤더 아래 전구 줄 밑의 하늘 띠를 왼쪽에서 오른쪽으로 가로질러 날아가며, 뒤로 옅은 금빛 꼬리를 남긴다.
+ * 그 꼬리 끝에서 눈썰매를 탄 연두색 꼬마 괴물(SleighChaser)이 같은 간격으로 쫓아온다.
  * 테마를 켜면 곧 한 번 날고, 그 뒤로는 40~70초마다 한 번씩 다시 난다.
  * 움직임 줄이기를 켠 사용자에게는 날리지 않는다.
  */
 import { useEffect, useState } from "react";
 import { keyframes } from "@emotion/react";
 import styled from "@emotion/styled";
+import SleighChaser from "./SleighChaser";
 
 const REDUCED_MOTION_QUERY = "(prefers-reduced-motion: reduce)";
 
@@ -49,6 +51,7 @@ function FlyingSleigh() {
         if (event.target === event.currentTarget) setFlying(false);
       }}
     >
+      <SleighChaser />
       <Bob>
         <Trail />
         <SleighArt />
@@ -150,9 +153,10 @@ function SleighArt() {
   );
 }
 
+// 끝점은 뒤따르는 꼬마 괴물(썰매 왼쪽 약 110px)까지 화면 밖으로 나간 뒤다.
 const fly = keyframes`
   from { transform: translateX(-180px); }
-  to { transform: translateX(calc(100vw + 40px)); }
+  to { transform: translateX(calc(100vw + 160px)); }
 `;
 
 const bob = keyframes`
@@ -177,7 +181,7 @@ const Track = styled.div`
   height: 38px;
   pointer-events: none;
   will-change: transform;
-  animation: ${fly} 16s linear both;
+  animation: ${fly} 17s linear both;
 
   @media (max-width: 1210px) {
     top: 131px;
@@ -189,7 +193,7 @@ const Track = styled.div`
     top: 124px;
     width: 84px;
     height: 31px;
-    animation-duration: 11s;
+    animation-duration: 13s;
   }
 
   @media (prefers-reduced-motion: reduce) {

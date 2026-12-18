@@ -236,6 +236,10 @@ export const christmasLightTokens = css`
   --xmas-tree-deep: #1f6a49;
   --xmas-tree-light: #49a877;
   --xmas-ornament-blue: #5b8fd6;
+  /* 썰매를 쫓는 연두색 꼬마 괴물(몸, 팔다리·점무늬, 배) */
+  --xmas-monster: #9bd46a;
+  --xmas-monster-deep: #5e9e3c;
+  --xmas-monster-light: #d6f0bb;
 `;
 
 // 다크 크리스마스. 한밤 겨울 하늘 남색 바탕에 별빛 금색·민트 초록 포인트를 둔다.
@@ -292,4 +296,7 @@ export const christmasDarkTokens = css`
   --snow-hill-shadow: rgba(2, 8, 14, 0.4);
   --xmas-fur: #f4f8fb;
   --xmas-fur-shade: #c9d7e1;
+  --xmas-monster: #8fcb5e;
+  --xmas-monster-deep: #5a9c39;
+  --xmas-monster-light: #c8e8a8;
 `;
