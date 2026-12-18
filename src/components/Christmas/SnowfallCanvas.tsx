@@ -21,35 +21,59 @@ function SnowfallCanvas() {
     const root = rootRef.current;
     if (!root) return;
 
-    // 캔버스를 워커로 넘기면 되돌릴 수 없어서, 효과가 다시 돌 때(StrictMode 등)마다 새 캔버스를 만든다.
-    const canvas = document.createElement("canvas");
-    root.appendChild(canvas);
+    const mobileQuery = window.matchMedia(MOBILE_QUERY);
+    const reducedQuery = window.matchMedia(REDUCED_MOTION_QUERY);
+    let canvas: HTMLCanvasElement | null = null;
+    let send: (message: SnowMessage) => void = () => undefined;
+    let dispose: () => void = () => undefined;
+    let width = 0;
+    let height = 0;
+    let color = "";
+    let edge = "";
 
-    let send: (message: SnowMessage) => void;
-    let dispose: () => void;
-    if (typeof canvas.transferControlToOffscreen === "function" && typeof Worker === "function") {
-      const offscreen = canvas.transferControlToOffscreen();
-      const worker = new Worker(new URL("./snowfallWorker.ts", import.meta.url), { type: "module" });
-      worker.postMessage({ kind: "canvas", canvas: offscreen }, [offscreen]);
-      send = (message) => worker.postMessage(message);
-      dispose = () => worker.terminate();
-    } else {
-      const context = canvas.getContext("2d");
+    // 캔버스를 워커로 넘기면 되돌릴 수 없어서, 그리는 쪽을 정할 때(효과가 다시 돌 때, 워커가 실패할 때)마다 새 캔버스를 만든다.
+    const createCanvas = () => {
+      canvas?.remove();
+      canvas = document.createElement("canvas");
+      root.appendChild(canvas);
+      return canvas;
+    };
+
+    // 워커를 못 쓰거나 워커가 실패하면 같은 코드로 메인 스레드에서 그린다.
+    const drawOnMainThread = () => {
+      dispose();
+      const context = createCanvas().getContext("2d");
       if (!context) {
-        canvas.remove();
+        send = () => undefined;
+        dispose = () => undefined;
         return;
       }
       const snowfall = createSnowfall(context);
       send = snowfall.receive;
       dispose = snowfall.stop;
-    }
+    };
 
-    const mobileQuery = window.matchMedia(MOBILE_QUERY);
-    const reducedQuery = window.matchMedia(REDUCED_MOTION_QUERY);
-    let width = 0;
-    let height = 0;
-    let color = "";
-    let edge = "";
+    // 모듈 워커를 만들 수 있을 때만 캔버스를 넘긴다(만들다 실패하는 브라우저도 있다).
+    const drawInWorker = () => {
+      const target = createCanvas();
+      if (typeof target.transferControlToOffscreen !== "function" || typeof Worker !== "function") return false;
+      let worker: Worker;
+      try {
+        worker = new Worker(new URL("./snowfallWorker.ts", import.meta.url), { type: "module" });
+      } catch {
+        return false;
+      }
+      const offscreen = target.transferControlToOffscreen();
+      worker.postMessage({ kind: "canvas", canvas: offscreen }, [offscreen]);
+      worker.addEventListener("error", () => {
+        drawOnMainThread();
+        sendSettings();
+        handleVisibility();
+      });
+      send = (message) => worker.postMessage(message);
+      dispose = () => worker.terminate();
+      return true;
+    };
 
     // 눈 색과 테두리 색은 테마 토큰(--snow, --snow-edge)에서 읽는다. 라이트·다크나 크리스마스 색이 바뀌면 다시 읽는다.
     const readColor = () => {
@@ -60,8 +84,8 @@ function SnowfallCanvas() {
 
     const sendSettings = () => {
       // 캔버스가 실제로 차지한 크기(고정 캔버스라 세로 스크롤 막대를 뺀 화면 크기)를 쓴다.
-      width = canvas.clientWidth;
-      height = canvas.clientHeight;
+      width = root.clientWidth;
+      height = root.clientHeight;
       const settings: SnowSettings = {
         width,
         height,
@@ -78,7 +102,7 @@ function SnowfallCanvas() {
 
     // 창 resize 이벤트는 모바일 주소창이 오르내릴 때도 잦게 오므로, 캔버스 크기가 실제로 바뀔 때만 다시 잡는다.
     const sizeObserver = new ResizeObserver(() => {
-      if (canvas.clientWidth === width && canvas.clientHeight === height) return;
+      if (root.clientWidth === width && root.clientHeight === height) return;
       sendSettings();
     });
 
@@ -87,11 +111,12 @@ function SnowfallCanvas() {
       sendSettings();
     });
 
+    if (!drawInWorker()) drawOnMainThread();
     readColor();
     sendSettings();
     handleVisibility();
 
-    sizeObserver.observe(canvas);
+    sizeObserver.observe(root);
     document.addEventListener("visibilitychange", handleVisibility);
     reducedQuery.addEventListener("change", sendSettings);
     mobileQuery.addEventListener("change", sendSettings);
@@ -99,7 +124,7 @@ function SnowfallCanvas() {
 
     return () => {
       dispose();
-      canvas.remove();
+      canvas?.remove();
       sizeObserver.disconnect();
       document.removeEventListener("visibilitychange", handleVisibility);
       reducedQuery.removeEventListener("change", sendSettings);
