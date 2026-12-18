@@ -28,12 +28,14 @@ function AppLayout() {
 export default AppLayout;
 
 // 크리스마스에는 틀을 쌓임 맥락으로 만들어, 콘텐츠 뒤(z-index -1)에 까는 빛 안개(ChristmasAtmosphere)가 틀 바탕 위·콘텐츠 아래에 그려지게 한다.
+// 냉장고 옆 빛 망울처럼 화면 밖으로 번지는 장식이 가로 스크롤을 만들지 않게 가로로 자른다. hidden은 sticky 헤더를 깨므로 clip을 쓴다.
 const Shell = styled.div`
   min-height: 100vh;
   background: var(--bg);
 
   html[data-christmas] & {
     isolation: isolate;
+    overflow-x: clip;
   }
 `;
 

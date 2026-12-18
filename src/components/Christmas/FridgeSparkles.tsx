@@ -25,10 +25,11 @@ const SPARKLES = [
 ];
 
 // 냉장고 뒤로 은은히 번지는 큰 빛 망울. 움직이지 않고 머문다.
+// 가운데를 보드 안(0~100%)에 두어 보드 밖으로 덜 삐져나오게 한다. 남는 부분은 AppLayout이 가로로 잘라 가로 스크롤이 생기지 않는다.
 const BOKEH = [
-  { x: -2, y: 26, size: 220, glow: "var(--xmas-bokeh-gold)" },
-  { x: 102, y: 40, size: 240, glow: "var(--xmas-bokeh-pink)" },
-  { x: 50, y: 100, size: 300, glow: "var(--xmas-bokeh-sky)" },
+  { x: 0, y: 26, size: 220, glow: "var(--xmas-bokeh-gold)" },
+  { x: 99, y: 40, size: 210, glow: "var(--xmas-bokeh-pink)" },
+  { x: 50, y: 90, size: 300, glow: "var(--xmas-bokeh-sky)" },
 ];
 
 function FridgeSparkles({ className }: FridgeSparklesProps) {
@@ -82,7 +83,8 @@ const Root = styled.div`
   user-select: none;
 `;
 
-// 보드(isolation: isolate) 안에서 냉장고 뒤에 깐다.
+// 보드(FridgeBoard의 Shell, isolation: isolate) 안에서 냉장고 뒤에 깐다. z-index -2는 Shell이 쌓임 맥락을 만들어 줄 때만
+// 보드 바탕 위·냉장고 아래에 머무르므로, Shell의 isolation을 없애면 빛 망울이 페이지 바탕 뒤로 숨는다.
 const Bokeh = styled.span`
   position: absolute;
   z-index: -2;
