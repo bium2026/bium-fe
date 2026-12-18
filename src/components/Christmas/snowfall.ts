@@ -202,6 +202,15 @@ export function createSnowfall(context: SnowContext) {
 
   const update = (next: SnowSettings) => {
     const resized = next.width !== settings.width || next.height !== settings.height || next.dpr !== settings.dpr;
+    // 멈춘 눈송이는 저절로 퍼지지 않으므로, 창 크기가 바뀌면 자리를 새 크기 비율만큼 늘이거나 줄여 화면 전체에 고르게 둔다.
+    if (next.still && settings.width > 0 && settings.height > 0) {
+      const sx = next.width / settings.width;
+      const sy = next.height / settings.height;
+      for (const flake of flakes) {
+        flake.x *= sx;
+        flake.y *= sy;
+      }
+    }
     settings = next;
     if (resized) {
       context.canvas.width = Math.round(next.width * next.dpr);
