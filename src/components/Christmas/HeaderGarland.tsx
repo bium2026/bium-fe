@@ -2,17 +2,18 @@
  * 크리스마스 테마에서 헤더 아랫변에 얹힌 얇은 눈 처마와, 처마에 매달려 완만하게 늘어진 전구 줄이다.
  * 헤더 폭을 넓은 마디(데스크톱 약 200px, 좁은 화면 약 130px)로 나누고, 전선은 마디마다 한 번 늘어지며 전구 둘을 단다.
  * 처마의 눈 덩어리는 전선을 매단 자리에 맞춰 두어, 처마와 전구 줄이 한 덩어리로 보인다.
- * 전구 빛은 opacity만 천천히 움직여 가볍고(760px 이하는 세 개 중 하나만 깜빡인다), 움직임 줄이기를 켜면 켜진 채로 멈춘다.
+ * 전구 빛은 전구 줄 SVG 밖 HTML 원으로 떼어 opacity만 천천히 움직여 가볍고(데스크톱은 둘 중 하나, 760px 이하는 셋 중 하나만 깜빡인다),
+ * 움직임 줄이기를 켜면 켜진 채로 멈춘다.
  */
-import { useEffect, useId, useRef, useState } from "react";
-import { keyframes } from "@emotion/react";
+import { useEffect, useRef, useState } from "react";
+import { css, keyframes } from "@emotion/react";
 import styled from "@emotion/styled";
 
 // 전구 색은 빨강·금·초록 순서로 되풀이한다.
 const BULBS = [
-  { key: "red", fill: "var(--xmas-red)", glow: "var(--xmas-glow-red)" },
-  { key: "gold", fill: "var(--xmas-gold)", glow: "var(--xmas-glow-gold)" },
-  { key: "green", fill: "var(--xmas-green)", glow: "var(--xmas-glow-green)" },
+  { fill: "var(--xmas-red)", glow: "var(--xmas-glow-red)" },
+  { fill: "var(--xmas-gold)", glow: "var(--xmas-glow-gold)" },
+  { fill: "var(--xmas-green)", glow: "var(--xmas-glow-green)" },
 ] as const;
 const DURATIONS = [2.6, 3.4, 3, 3.8];
 
@@ -37,15 +38,13 @@ function eaveSegment(start: number, end: number) {
 function HeaderGarland() {
   const rootRef = useRef<HTMLDivElement>(null);
   const [layout, setLayout] = useState<Layout>({ width: 0, compact: false });
-  // useId 값에는 콜론 같은 기호가 섞여 url(#...) 참조가 깨질 수 있어 글자와 숫자만 남긴다.
-  const glowId = `garland-${useId().replace(/[^a-zA-Z0-9]/g, "")}`;
 
   useEffect(() => {
     const root = rootRef.current;
     if (!root) return;
     const update = () => {
       const width = Math.round(root.clientWidth);
-      setLayout({ width, compact: width <= 760 });
+      setLayout((prev) => (prev.width === width ? prev : { width, compact: width <= 760 }));
     };
     update();
     const observer = new ResizeObserver(update);
@@ -85,44 +84,50 @@ function HeaderGarland() {
   return (
     <Root ref={rootRef} aria-hidden="true">
       {width > 0 && (
-        <Art viewBox={`0 0 ${width} 40`} focusable="false">
-          <defs>
-            {BULBS.map((bulb) => (
-              <radialGradient key={bulb.key} id={`${glowId}-${bulb.key}`}>
-                <stop offset="0" stopColor={bulb.glow} />
-                <stop offset="1" stopColor={bulb.glow} stopOpacity="0" />
-              </radialGradient>
-            ))}
-          </defs>
+        <>
+          <Art viewBox={`0 0 ${width} 40`} focusable="false">
+            <path d={wire} fill="none" stroke="var(--xmas-green-deep)" strokeWidth="1.4" strokeLinecap="round" />
+          </Art>
 
-          <path d={wire} fill="none" stroke="var(--xmas-green-deep)" strokeWidth="1.4" strokeLinecap="round" />
-
+          {/* 전구 빛은 전선과 전구 사이에 HTML 원으로 깐다. SVG 안에서 깜빡이면 전구 줄 전체를 매 프레임 다시 칠하므로,
+              따로 떼어 opacity만 GPU 합성으로 움직인다. 전구 그림 (0, 10)을 중심으로 반지름 13인 빛을 전구와 같이 돌리고 키운 자리에 둔다. */}
           {bulbs.map(({ index, x, y, tilt }) => {
-            const bulb = BULBS[index % BULBS.length];
+            const angle = (tilt * Math.PI) / 180;
+            const r = 13 * scale;
+            const cx = x - Math.sin(angle) * 10 * scale;
+            const cy = y + Math.cos(angle) * 10 * scale;
             return (
-              <g key={index} transform={`translate(${x.toFixed(1)} ${y.toFixed(1)}) rotate(${tilt.toFixed(1)}) scale(${scale})`}>
-                <Glow
-                  $mobileStill={index % 3 !== 0}
-                  cy="10"
-                  r="13"
-                  fill={`url(#${glowId}-${bulb.key})`}
-                  style={{
-                    animationDuration: `${DURATIONS[index % DURATIONS.length]}s`,
-                    animationDelay: `${(index * 0.53) % 2.4}s`,
-                  }}
-                />
-                <rect x="-2.8" y="-0.5" width="5.6" height="5" rx="1.4" fill="var(--xmas-green-deep)" />
-                <path d="M-2.6 4.4 C-5.6 6.6 -5.4 14.6 0 16.4 C5.4 14.6 5.6 6.6 2.6 4.4 Z" fill={bulb.fill} />
-                <ellipse cx="-1.5" cy="8.6" rx="1.1" ry="2.4" fill="var(--xmas-fur)" opacity="0.7" />
-              </g>
+              <Glow
+                key={index}
+                $still={index % (compact ? 3 : 2) !== 0}
+                style={{
+                  left: cx - r,
+                  top: cy - r,
+                  width: r * 2,
+                  height: r * 2,
+                  background: `radial-gradient(closest-side, ${BULBS[index % BULBS.length].glow}, transparent)`,
+                  animationDuration: `${DURATIONS[index % DURATIONS.length]}s`,
+                  animationDelay: `${(index * 0.53) % 2.4}s`,
+                }}
+              />
             );
           })}
 
-          {/* 처마는 전선보다 나중에 그려 전선 끝을 덮는다. 아래로 1px 민 테두리와 번진 그림자를 먼저 깐다 */}
-          <path d={eave} transform="translate(0 2.5)" fill="var(--snow-cap-shadow)" />
-          <path d={eave} transform="translate(0 1)" fill="var(--snow-cap-shade)" />
-          <path d={eave} fill="var(--snow-cap)" />
-        </Art>
+          <Art viewBox={`0 0 ${width} 40`} focusable="false">
+            {bulbs.map(({ index, x, y, tilt }) => (
+              <g key={index} transform={`translate(${x.toFixed(1)} ${y.toFixed(1)}) rotate(${tilt.toFixed(1)}) scale(${scale})`}>
+                <rect x="-2.8" y="-0.5" width="5.6" height="5" rx="1.4" fill="var(--xmas-green-deep)" />
+                <path d="M-2.6 4.4 C-5.6 6.6 -5.4 14.6 0 16.4 C5.4 14.6 5.6 6.6 2.6 4.4 Z" fill={BULBS[index % BULBS.length].fill} />
+                <ellipse cx="-1.5" cy="8.6" rx="1.1" ry="2.4" fill="var(--xmas-fur)" opacity="0.7" />
+              </g>
+            ))}
+
+            {/* 처마는 전선보다 나중에 그려 전선 끝을 덮는다. 아래로 1px 민 테두리와 번진 그림자를 먼저 깐다 */}
+            <path d={eave} transform="translate(0 2.5)" fill="var(--snow-cap-shadow)" />
+            <path d={eave} transform="translate(0 1)" fill="var(--snow-cap-shade)" />
+            <path d={eave} fill="var(--snow-cap)" />
+          </Art>
+        </>
       )}
     </Root>
   );
@@ -146,20 +151,21 @@ const Root = styled.div`
   user-select: none;
 `;
 
+// 전선·전구 몸통·처마 두 겹을 같은 자리에 겹쳐 그린다.
 const Art = styled.svg`
+  position: absolute;
+  inset: 0;
   display: block;
   width: 100%;
   height: 100%;
   overflow: visible;
 `;
 
-// 760px 이하에서는 휴대폰 부담을 줄이려고 전구 세 개 중 하나만 깜빡이고 나머지는 켜 둔 채로 둔다.
-const Glow = styled.circle<{ $mobileStill: boolean }>`
-  animation: ${twinkle} 3s ease-in-out infinite;
-
-  @media (max-width: 760px) {
-    ${({ $mobileStill }) => ($mobileStill ? "animation: none; opacity: 0.6;" : "")}
-  }
+// 휴대폰 부담을 줄이려고 데스크톱은 전구 둘 중 하나, 760px 이하는 셋 중 하나만 깜빡이고 나머지는 켜 둔 채로 둔다.
+const Glow = styled.span<{ $still: boolean }>`
+  position: absolute;
+  border-radius: 50%;
+  ${({ $still }) => ($still ? "opacity: 0.6;" : css`animation: ${twinkle} 3s ease-in-out infinite;`)}
 
   @media (prefers-reduced-motion: reduce) {
     animation: none;
