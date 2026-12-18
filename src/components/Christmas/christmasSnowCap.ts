@@ -3,7 +3,7 @@
  * 패널 styled 안에 `${christmasSnowCap()}`로 넣으면 <html data-christmas>일 때만 걸리고, 꺼져 있으면 아무것도 바꾸지 않는다.
  *
  * ::after는 눈 이불이다. 패널 바깥 윗변에 정확히 맞춘 상자의 윗 테두리만 눈 색으로 칠하고,
- * 모서리 둥글기를 가로는 패널과 같게, 세로는 눈 두께만큼 크게 잡는다. 그러면 테두리 안쪽 선은 패널 모서리 곡선과 똑같고,
+ * 위 두 모서리 둥글기를 가로는 패널과 같게, 세로는 눈 두께만큼 크게 잡는다. 그러면 테두리 안쪽 선은 패널 모서리 곡선과 똑같고,
  * 바깥 선은 가운데에서 눈 두께만큼 위에 있다가 모서리를 따라 내려가며 얇아져 패널 옆면에서 0이 된다.
  * ::before는 이불 아래로 흘러내린 눈 방울 하나와 그 옆의 작은 방울 하나(box-shadow로 복제)다.
  * 둘 다 filter로 옅은 테두리, 아랫입술처럼 비치는 그늘 한 줄, 아래로 번진 그림자를 그려 흰 바탕·흰 패널 위에서도 눈 덩어리로 읽힌다.
@@ -50,7 +50,10 @@ export function christmasSnowCap(radius = "16px", mobileRadius = radius, border 
       right: -${border};
       height: calc(var(--snow-cap-radius) + var(--snow-cap-depth));
       border-top: var(--snow-cap-depth) solid var(--snow-cap);
-      border-radius: var(--snow-cap-radius) / calc(var(--snow-cap-radius) + var(--snow-cap-depth));
+      /* 위 두 모서리만 둥글린다. 네 모서리에 다 걸면 위·아래 세로 둥글기 합이 상자 높이를 넘어 브라우저가 반으로 줄여 버려 패널 곡선과 어긋난다 */
+      border-radius:
+        var(--snow-cap-radius) var(--snow-cap-radius) 0 0 /
+        calc(var(--snow-cap-radius) + var(--snow-cap-depth)) calc(var(--snow-cap-radius) + var(--snow-cap-depth)) 0 0;
     }
 
     /* 흘러내린 눈 방울. 위끝은 이불 속에 묻히고(이불이 나중에 그려져 덮는다) 아래끝만 패널 윗변 아래로 둥글게 내려온다 */
