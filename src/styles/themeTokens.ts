@@ -194,6 +194,11 @@ export const christmasLightTokens = css`
   --xmas-glow-red: rgba(255, 92, 92, 0.55);
   --xmas-glow-green: rgba(86, 214, 140, 0.5);
   --xmas-glow-gold: rgba(255, 210, 90, 0.6);
+  --xmas-glow-blue: rgba(110, 168, 255, 0.5);
+  /* 흐릿한 빛 망울(냉장고 뒤, 화면 가장자리) */
+  --xmas-bokeh-gold: rgba(255, 210, 120, 0.42);
+  --xmas-bokeh-pink: rgba(255, 168, 186, 0.36);
+  --xmas-bokeh-sky: rgba(148, 198, 255, 0.4);
   /* 내리는 눈. 흰 눈송이에 옅은 푸른 테두리를 둘러 흰 바탕·흰 패널 위에서도 부드럽게 보이게 한다 */
   --snow: #ffffff;
   --snow-edge: rgba(118, 150, 186, 0.55);
@@ -201,6 +206,8 @@ export const christmasLightTokens = css`
   --snow-cap: #ffffff;
   --snow-cap-shade: #b6c9dc;
   --snow-cap-shadow: rgba(70, 108, 150, 0.2);
+  /* 고드름 끝의 얼음빛 */
+  --xmas-ice: #bcdaf2;
   /* 화면 아래 눈 언덕. 뒤 언덕은 옅은 그늘 눈, 앞 언덕은 흰 눈이고 앞 언덕 윗선 위로 옅은 푸른 그림자가 진다 */
   --snow-hill-back: #e1eaf4;
   --snow-hill-front: #ffffff;
@@ -264,6 +271,10 @@ export const christmasDarkTokens = css`
   --snow-cap: #e9f1f6;
   --snow-cap-shade: #a9bfcf;
   --snow-cap-shadow: rgba(0, 6, 12, 0.45);
+  --xmas-ice: #8fb8d6;
+  --xmas-bokeh-gold: rgba(255, 208, 110, 0.3);
+  --xmas-bokeh-pink: rgba(255, 132, 156, 0.24);
+  --xmas-bokeh-sky: rgba(128, 188, 255, 0.28);
   --snow-hill-back: #22394a;
   --snow-hill-front: #dfe9f0;
   --snow-hill-shadow: rgba(2, 8, 14, 0.4);

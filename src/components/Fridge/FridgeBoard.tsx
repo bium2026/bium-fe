@@ -15,7 +15,12 @@ import ZoneAmbience from "./ZoneAmbience";
 import { DOOR_SLOT_COUNT, fridgeItemDragId, sectionDropId } from "./fridgeLayout";
 import type { FridgeIngredient, SectionId, ZoneIngredients } from "./fridgeTypes";
 import type { ZoneMeta } from "./fridgeZones";
-import { christmasSnowCap } from "../Christmas/christmasSnowCap";
+import FridgeGarland from "../Christmas/FridgeGarland";
+import FridgeSnowCap from "../Christmas/FridgeSnowCap";
+import FridgeSparkles from "../Christmas/FridgeSparkles";
+import GiftStack from "../Christmas/GiftStack";
+import RibbonBow from "../Christmas/RibbonBow";
+import { useChristmasStore } from "../../store/christmasStore";
 
 type FridgeBoardProps = {
   zone: ZoneMeta;
@@ -51,9 +56,11 @@ function FridgeBoard({
     contents.leftDoor.length === 0 &&
     contents.rightDoor.length === 0;
   const { setNodeRef: setShelfRef } = useDroppable({ id: sectionDropId("shelf"), disabled: loading });
+  const christmas = useChristmasStore((state) => state.enabled);
 
   return (
     <Shell $tone={zone.tone} aria-busy={loading}>
+      {christmas && <FridgeSparkles />}
       <Door
         side="left"
         items={contents.leftDoor}
@@ -69,7 +76,15 @@ function FridgeBoard({
           <Foot />
           <Foot />
         </Feet>
+        {christmas && (
+          <>
+            <GiftsLeft />
+            <GiftsRight />
+          </>
+        )}
         <Cabinet>
+          {christmas && <FridgeGarland />}
+          {christmas && <FridgeSnowCap variant="body" />}
           <Cavity>
             <ZoneAmbience zoneId={zone.id} />
             <ShelfArea $highlighted={highlightedSection === "shelf"}>
@@ -159,9 +174,16 @@ function Door({ side, items, loading, showSkeleton, dragDisabled, highlighted, o
   const emptySlotCount = Math.max(DOOR_SLOT_COUNT - items.length, 0);
   // 문칸 받침은 재료와 따로 그려, 끌어서 순서를 바꾸는 동안 재료만 움직이고 받침은 제자리에 남게 한다.
   const pocketCount = loading ? DOOR_SLOT_COUNT : Math.max(DOOR_SLOT_COUNT, items.length);
+  const christmas = useChristmasStore((state) => state.enabled);
 
   return (
     <DoorPanel $side={side}>
+      {christmas && (
+        <>
+          <FridgeSnowCap variant="door" seed={side === "left" ? 11 : 23} />
+          <HandleBow $side={side} />
+        </>
+      )}
       <Handle $side={side} viewBox="0 0 36 140" aria-hidden="true" focusable="false">
         <path className="shade" d={HANDLE_PATH} />
         <path className="body" d={HANDLE_PATH} />
@@ -524,9 +546,59 @@ const Foot = styled.span`
   }
 `;
 
+// 크리스마스 장식: 몸체 앞 다리 옆에 쌓아 둔 선물 상자. 몸체 아래 테두리까지만 올라와 재료 칸을 가리지 않는다.
+const GiftsLeft = styled(GiftStack)`
+  position: absolute;
+  z-index: 2;
+  left: 5%;
+  bottom: -34px;
+  width: 90px;
+  height: 56px;
+  pointer-events: none;
+
+  @media (max-width: 760px) {
+    left: 3%;
+    bottom: -22px;
+    width: 44px;
+    height: 28px;
+  }
+`;
+
+const GiftsRight = styled(GiftsLeft)`
+  left: auto;
+  right: 6%;
+  width: 66px;
+  height: 41px;
+  transform: scaleX(-1);
+
+  @media (max-width: 760px) {
+    left: auto;
+    right: 4%;
+    width: 34px;
+    height: 21px;
+  }
+`;
+
+// 크리스마스 장식: 손잡이 위쪽에 호랑가시 잎을 받친 나비 리본을 묶는다. 손잡이 세로 막대 가운데에 맞춘다.
+const HandleBow = styled(RibbonBow)<{ $side: DoorSide }>`
+  position: absolute;
+  z-index: 3;
+  top: calc(50% - 74px);
+  ${(props) => (props.$side === "left" ? "left: -38px;" : "right: -38px;")}
+  width: 48px;
+  height: 45px;
+  pointer-events: none;
+
+  @media (max-width: 760px) {
+    top: calc(50% - 38px);
+    ${(props) => (props.$side === "left" ? "left: -17px;" : "right: -17px;")}
+    width: 24px;
+    height: 22.5px;
+  }
+`;
+
 // 두껍고 말랑한 흰 몸체. 빛과 그늘을 넓게·좁게 두 겹씩 넣어 비닐 장난감처럼 볼록하게 보인다.
 const Cabinet = styled.div`
-  ${christmasSnowCap("56px", "30px", "0px")}
   position: relative;
   z-index: 1;
   border-radius: 56px;
