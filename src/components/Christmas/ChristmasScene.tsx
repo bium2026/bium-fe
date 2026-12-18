@@ -1,10 +1,11 @@
 /*
  * 크리스마스 테마를 켰을 때 화면 위에 얹는 장식 묶음이다(AppLayout이 켜져 있을 때만 그린다).
- * 내리는 눈, 하늘을 나는 산타 썰매, 화면 아래 눈 언덕과 그 위의 눈사람·루돌프·트리·선물을 둔다.
+ * 콘텐츠 뒤의 빛 안개·빛 망울(ChristmasAtmosphere), 내리는 눈, 하늘을 나는 산타 썰매, 화면 아래 눈 언덕과 그 위의 눈사람·루돌프·트리·선물을 둔다.
  * 모두 클릭을 막지 않고(pointer-events: none) 화면 읽기에서 빠진다(aria-hidden).
  * 언덕이 본문 끝을 가리지 않도록 AppLayout이 크리스마스일 때 본문 아래 여백을 늘린다.
  */
 import styled from "@emotion/styled";
+import ChristmasAtmosphere from "./ChristmasAtmosphere";
 import ChristmasTree from "./ChristmasTree";
 import FlyingSleigh from "./FlyingSleigh";
 import GiftStack from "./GiftStack";
@@ -23,6 +24,7 @@ function hillShape(ridge: string) {
 function ChristmasScene() {
   return (
     <>
+      <ChristmasAtmosphere />
       <SnowfallCanvas />
       <FlyingSleigh />
       <Ground aria-hidden="true">

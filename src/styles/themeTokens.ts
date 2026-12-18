@@ -199,6 +199,12 @@ export const christmasLightTokens = css`
   --xmas-bokeh-gold: rgba(255, 210, 120, 0.42);
   --xmas-bokeh-pink: rgba(255, 168, 186, 0.36);
   --xmas-bokeh-sky: rgba(148, 198, 255, 0.4);
+  /* 몽환적인 공기(ChristmasAtmosphere): 화면 위·가장자리를 감싸는 빛 안개와 아주 옅은 빛 띠. 콘텐츠 뒤에만 깐다 */
+  --xmas-haze-warm: rgba(255, 226, 196, 0.6);
+  --xmas-haze-pink: rgba(255, 212, 224, 0.55);
+  --xmas-haze-sky: rgba(204, 226, 250, 0.6);
+  --xmas-aurora-1: rgba(255, 200, 214, 0.28);
+  --xmas-aurora-2: rgba(196, 222, 255, 0.3);
   /* 내리는 눈. 흰 눈송이에 옅은 푸른 테두리를 둘러 흰 바탕·흰 패널 위에서도 부드럽게 보이게 한다 */
   --snow: #ffffff;
   --snow-edge: rgba(118, 150, 186, 0.55);
@@ -275,6 +281,12 @@ export const christmasDarkTokens = css`
   --xmas-bokeh-gold: rgba(255, 208, 110, 0.3);
   --xmas-bokeh-pink: rgba(255, 132, 156, 0.24);
   --xmas-bokeh-sky: rgba(128, 188, 255, 0.28);
+  /* 밤하늘: 남색 빛 안개와 아주 옅은 초록·푸른 오로라 띠 */
+  --xmas-haze-warm: rgba(58, 84, 150, 0.42);
+  --xmas-haze-pink: rgba(92, 70, 150, 0.32);
+  --xmas-haze-sky: rgba(24, 70, 104, 0.5);
+  --xmas-aurora-1: rgba(84, 230, 170, 0.15);
+  --xmas-aurora-2: rgba(116, 146, 255, 0.14);
   --snow-hill-back: #22394a;
   --snow-hill-front: #dfe9f0;
   --snow-hill-shadow: rgba(2, 8, 14, 0.4);
