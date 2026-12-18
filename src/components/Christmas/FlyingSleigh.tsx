@@ -33,14 +33,14 @@ function FlyingSleigh() {
 
   return (
     <>
-      <Track data-paused={hidden}>
+      <Track data-paused={hidden} aria-hidden="true">
         <Bob>
           <Trail />
           <SleighArt />
         </Bob>
       </Track>
       {/* 바짝 붙었을 때 괴물이 금빛 꼬리 위에 그려지도록 썰매 뒤(같은 z-index에서 나중)에 둔다 */}
-      <ChaseTrack data-paused={hidden}>
+      <ChaseTrack data-paused={hidden} aria-hidden="true">
         <SleighChaser />
       </ChaseTrack>
     </>
