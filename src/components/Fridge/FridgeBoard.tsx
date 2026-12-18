@@ -589,6 +589,11 @@ const HandleBow = styled(RibbonBow)<{ $side: DoorSide }>`
   height: 45px;
   pointer-events: none;
 
+  /* 문이 좁아지는 폭에서는 리본이 화면 밖으로 나가 호랑가시가 잘리지 않게 손잡이 쪽으로 당긴다. */
+  @media (max-width: 900px) {
+    ${(props) => (props.$side === "left" ? "left: -26px;" : "right: -26px;")}
+  }
+
   @media (max-width: 760px) {
     top: calc(50% - 38px);
     ${(props) => (props.$side === "left" ? "left: -17px;" : "right: -17px;")}
