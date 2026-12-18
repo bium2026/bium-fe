@@ -13,7 +13,9 @@ import PeekingReindeer from "./PeekingReindeer";
 import Snowman from "./Snowman";
 import SnowfallCanvas from "./SnowfallCanvas";
 
-// 언덕 두 겹의 윗선(viewBox 1440×100). 아래를 닫은 모양은 hillShape로 만든다. 완만한 곡선 두어 마디로 조용하게 둔다.
+// 언덕 세 겹의 윗선(viewBox 1440×100). 아래를 닫은 모양은 hillShape로 만든다. 완만한 곡선 두어 마디로 조용하게 두고,
+// 가장 먼 언덕은 더 높이 솟되 옅게 칠해 뒤로 물러나 보이게 한다.
+const FAR_RIDGE = "M0 30 C180 8 400 4 600 22 C820 40 1040 6 1240 12 C1340 15 1400 22 1440 26";
 const BACK_RIDGE = "M0 44 C240 20 470 24 720 38 C960 52 1200 22 1440 30";
 const FRONT_RIDGE = "M0 66 C260 48 520 54 760 64 C1000 74 1240 54 1440 58";
 
@@ -29,11 +31,16 @@ function ChristmasScene() {
       <FlyingSleigh />
       <Ground aria-hidden="true">
         <Hill viewBox="0 0 1440 100" preserveAspectRatio="none" focusable="false">
+          <path d={hillShape(FAR_RIDGE)} fill="var(--snow-hill-back)" opacity="0.45" />
           <path d={hillShape(BACK_RIDGE)} fill="var(--snow-hill-back)" />
           {/* 앞 언덕이 뒤 언덕에 드리우는 옅은 푸른 그림자. 앞 언덕 윗선을 조금씩 올려 두 번 칠해, 윗선 가까이가 더 짙은 번진 그림자가 된다 */}
           <path d={hillShape(FRONT_RIDGE)} transform="translate(0 -7)" fill="var(--snow-hill-shadow)" opacity="0.5" />
           <path d={hillShape(FRONT_RIDGE)} transform="translate(0 -3)" fill="var(--snow-hill-shadow)" opacity="0.6" />
         </Hill>
+        {/* 캐릭터 발밑에 옅은 타원 그림자를 깔아 언덕 위에 서 있는 느낌을 낸다. 앞 언덕이 발과 그림자를 반쯤 덮는다 */}
+        <SnowmanShadow />
+        <GiftsShadow />
+        <TreeShadow />
         <Reindeer />
         <SnowmanArt />
         <Gifts />
@@ -133,5 +140,52 @@ const Gifts = styled(GiftStack)`
     left: calc(var(--edge) + 40px);
     width: 46px;
     height: 29px;
+  }
+`;
+
+const FootShadow = styled.span`
+  position: absolute;
+  height: 14px;
+  border-radius: 50%;
+  background: radial-gradient(closest-side, var(--snow-hill-shadow), transparent);
+
+  @media (max-width: 760px) {
+    height: 8px;
+  }
+`;
+
+const SnowmanShadow = styled(FootShadow)`
+  left: calc(var(--edge) + 6px);
+  bottom: calc(var(--ground) * 0.36 - 6px);
+  width: 64px;
+
+  @media (max-width: 760px) {
+    left: calc(var(--edge) + 3px);
+    bottom: calc(var(--ground) * 0.36 - 4px);
+    width: 32px;
+  }
+`;
+
+const GiftsShadow = styled(FootShadow)`
+  left: calc(var(--edge) + 80px);
+  bottom: calc(var(--ground) * 0.4 - 6px);
+  width: 92px;
+
+  @media (max-width: 760px) {
+    left: calc(var(--edge) + 40px);
+    bottom: calc(var(--ground) * 0.4 - 4px);
+    width: 46px;
+  }
+`;
+
+const TreeShadow = styled(FootShadow)`
+  right: calc(var(--edge) + 4px);
+  bottom: calc(var(--ground) * 0.38 - 6px);
+  width: 88px;
+
+  @media (max-width: 760px) {
+    right: calc(var(--edge) + 2px);
+    bottom: calc(var(--ground) * 0.38 - 4px);
+    width: 44px;
   }
 `;
