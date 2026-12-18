@@ -11,9 +11,10 @@ BIUM 프론트엔드에서 AI에게 개발을 맡길 때 따르는 규칙이다.
 - 스타일: Emotion (`@emotion/styled`)
 - 드래그 앤 드롭: dnd-kit
 - 아이콘: lucide-react, react-icons
+- 라우팅: react-router (`src/routes.tsx`)
 - 기준 문서: API 명세서, 노션 스프린트 계획, 요구사항 목록
-- 디자인 기준: [yunho09/Bium-v1](https://github.com/yunho09/Bium-v1) 레포지토리, 레포 안의 `DESIGN.md`, `src/styles/GlobalStyle.tsx`
-- 협업: 기능 단위 브랜치 → Pull Request 리뷰 → main 병합
+- 디자인 기준: 레포 안의 `DESIGN.md`(Bium 디자인 시스템), `src/styles/themeTokens.ts`
+- 협업: 기능 단위 브랜치(`develop`에서 생성) → Pull Request 리뷰 → `develop` 병합
 
 ### 폴더 구조
 
@@ -24,6 +25,7 @@ src/
   store/        Zustand 스토어
   styles/       전역 스타일
   assets/       이미지
+  routes.tsx    화면 라우트 목록
 ```
 
 ## 2. 기본 규칙
@@ -51,6 +53,7 @@ src/
 - 컴포넌트는 기능 폴더(`components/Fridge` 등) 안에 둔다. 여러 기능에서 쓰는 것만 공통 폴더로 뺀다.
 - 파일 이름과 컴포넌트 이름은 PascalCase로 맞춘다. (예: `IngredientItem.tsx`)
 - 한 컴포넌트가 너무 커지면 화면 단위로 나누되, 한 번만 쓰는 작은 조각까지 억지로 나누지 않는다.
+- 새 화면의 주소는 `src/routes.tsx`에 추가한다. `App.tsx`나 `main.tsx`에서 직접 화면을 고르지 않는다.
 - 스타일은 같은 파일 아래쪽에 Emotion `styled`로 작성하는 기존 방식을 따른다.
 - 색상, 간격 등은 기존 값과 전역 스타일을 먼저 확인해서 맞춘다.
 
@@ -88,9 +91,9 @@ src/
 ### 디자인
 - 디자인은 [yunho09/Bium-v1](https://github.com/yunho09/Bium-v1) 레포지토리를 참고해서 따라간다.
 - 새 화면을 만들기 전에 Bium-v1의 비슷한 화면(냉장고, 레시피, 재료 라이브러리, 헤더)과 `DESIGN.md`를 먼저 확인하고 레이아웃과 스타일을 맞춘다. 코드는 복사하지 않고 TypeScript로 새로 작성한다.
-- 색상은 `src/styles/GlobalStyle.tsx`의 CSS 변수(`--bg`, `--text`, `--border`, `--block-lime` 등)를 사용한다. 새 색상 값을 직접 쓰지 않고, 필요한 색이 없으면 먼저 알린다.
-- 기본 톤은 흰 배경에 검은 글자·강조색이고, 카드와 블록에는 파스텔 색(라임, 라일락, 크림, 핑크, 민트, 코랄)을 쓴다.
-- 글꼴은 전역 설정(Inter, Pretendard)을 그대로 쓴다.
+- 색상은 `src/styles/themeTokens.ts`의 CSS 변수(`--bg`, `--surface`, `--text`, `--primary`, `--border` 등)만 사용한다. 새 색상 값을 직접 쓰지 않고, 필요한 색이 없으면 라이트·다크 값을 함께 더하고 알린다.
+- 기본 톤은 흰 바탕(다크: 검은 바탕)의 흰 패널과 글자다. 페이지 머리에 색 상자를 두지 않고, 파스텔은 작은 표시와 냉장고 구역에만 쓴다. 화면은 라이트·다크 두 테마에서 모두 확인한다.
+- 글꼴은 전역 설정(Pretendard Variable, `index.html`에서 불러옴)을 그대로 쓴다.
 - 모서리 둥글기, 그림자(`--shadow-sm`, `--shadow-md`), 글자 굵기는 기존 컴포넌트에서 쓰는 값을 재사용한다.
 - 모바일 기준은 기존 코드의 `@media (max-width: 760px)`를 따른다.
 - 아이콘은 이미 쓰고 있는 lucide-react, react-icons 안에서 고른다.
@@ -107,7 +110,7 @@ src/
 - 브랜치 이름: `feat/기능명`, `fix/버그명`
 - 커밋 메시지: `feat: 로그인 화면 추가`, `fix: 레시피 로딩 오류 수정`
 - 한 커밋에는 한 가지 변경만 담는다.
-- main에 직접 푸시하지 않고 Pull Request로 합친다.
+- 기능 브랜치는 `develop`에서 만들고, Pull Request로 `develop`에 합친다. `main`과 `develop`에 직접 푸시하지 않는다.
 
 ## 6. 요구사항 작성 형식 (스프린트 시작 때 작성)
 

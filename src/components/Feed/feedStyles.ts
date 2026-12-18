@@ -1,0 +1,116 @@
+/*
+ * 냉장고 피드 화면들이 함께 쓰는 페이지 틀, 버튼 스타일이다.
+ */
+import { keyframes } from "@emotion/react";
+import styled from "@emotion/styled";
+import Chip from "../Common/Chip";
+import { christmasSnowCap } from "../Christmas/christmasSnowCap";
+
+export const Wrapper = styled.section`
+  width: min(1180px, 100%);
+  margin: 0 auto;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 24px;
+`;
+
+export const PageTitle = styled.h1`
+  font-size: 28px;
+  line-height: 1.3;
+  font-weight: 700;
+  letter-spacing: -0.6px;
+  overflow-wrap: anywhere;
+`;
+
+export const Panel = styled.section`
+  ${christmasSnowCap()}
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  background: var(--surface);
+  padding: 24px;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 20px;
+
+  @media (max-width: 760px) {
+    padding: 16px;
+  }
+`;
+
+
+const shimmer = keyframes`
+  from { background-position: 100% 0; }
+  to { background-position: -100% 0; }
+`;
+
+// $hidden: 첫 로딩 1초 동안은 자리만 차지하고 그리지 않는다.
+export const Skeleton = styled.div<{ $height?: number; $hidden?: boolean }>`
+  height: ${(props) => props.$height ?? 260}px;
+  visibility: ${(props) => (props.$hidden ? "hidden" : "visible")};
+  border-radius: 16px;
+  background: linear-gradient(90deg, var(--surface-soft) 25%, var(--border-soft) 50%, var(--surface-soft) 75%);
+  background-size: 200% 100%;
+  animation: ${shimmer} 1.2s linear infinite;
+
+  @media (prefers-reduced-motion: reduce) {
+    animation: none;
+  }
+`;
+
+// 보조 버튼. 테두리만 있는 알약이라 흰 패널과 페이지 바탕 어디에 놓여도 같은 모습이다.
+export const OutlineButton = styled.button`
+  min-height: 44px;
+  border: 1px solid var(--border);
+  border-radius: 9999px;
+  background: transparent;
+  color: var(--text);
+  padding: 0 20px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  font-size: 15px;
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+
+  &:focus-visible {
+    outline: 2px solid var(--text);
+    outline-offset: 2px;
+  }
+
+  /* 요청 중에는 aria-disabled로 막아 눌렀던 버튼에서 포커스가 빠지지 않게 한다. */
+  &[aria-disabled="true"] {
+    cursor: not-allowed;
+    border-color: transparent;
+    background: var(--disabled-bg);
+    color: var(--disabled-text);
+  }
+`;
+
+export const MineBadge = styled(Chip)`
+  flex: none;
+  color: var(--text-muted);
+`;
+export const ScreenReaderText = styled.span`
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+`;
+
+// 냉장고 주인이나 코멘트 쓴 사람을 닉네임 첫 글자로 보여 주는 동그란 표시다.
+export const Avatar = styled.span<{ $size?: number }>`
+  width: ${(props) => props.$size ?? 40}px;
+  height: ${(props) => props.$size ?? 40}px;
+  flex: none;
+  border-radius: 9999px;
+  background: var(--surface-soft);
+  color: var(--text-muted);
+  display: grid;
+  place-items: center;
+  font-size: ${(props) => ((props.$size ?? 40) < 40 ? 14 : 15)}px;
+  font-weight: 700;
+`;
