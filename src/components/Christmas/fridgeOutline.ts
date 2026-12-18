@@ -69,12 +69,21 @@ export function useParentShape<T extends HTMLElement>() {
     if (!root || !parent) return;
     const update = () => {
       const style = getComputedStyle(parent);
-      setShape({
+      const next = {
         width: Math.round(root.clientWidth),
         leftRadius: parseFloat(style.borderTopLeftRadius) || 0,
         rightRadius: parseFloat(style.borderTopRightRadius) || 0,
         compact: window.matchMedia("(max-width: 760px)").matches,
-      });
+      };
+      // 처음 관찰할 때처럼 같은 윤곽으로 다시 불리면 이전 값을 그대로 돌려줘 장식을 다시 그리지 않는다.
+      setShape((prev) =>
+        prev.width === next.width &&
+        prev.leftRadius === next.leftRadius &&
+        prev.rightRadius === next.rightRadius &&
+        prev.compact === next.compact
+          ? prev
+          : next,
+      );
     };
     update();
     const observer = new ResizeObserver(update);
