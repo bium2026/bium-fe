@@ -49,94 +49,104 @@ function FlyingSleigh() {
 
 export default FlyingSleigh;
 
+// 깜빡이는 코 빛을 SVG 안에 두면 썰매 그림 전체를 매 프레임 다시 칠하므로, 같은 viewBox의 SVG 세 겹(루돌프 얼굴까지, 코 빛, 코와 썰매)으로
+// 나눠 코 빛 겹만 opacity로 GPU 합성해 움직인다. 코 빛은 썰매·산타와 겹치지 않아 겹 순서를 바꿔도 그림은 같다.
+const SLEIGH_VIEW_BOX = "0 0 300 110";
+
 function SleighArt() {
   return (
-    <svg viewBox="0 0 300 110" width="100%" height="100%" aria-hidden="true" focusable="false">
-      {/* 고삐 */}
-      <path d="M128 50 C160 44 190 50 214 58" fill="none" stroke="var(--xmas-gold-deep)" strokeWidth="1.6" strokeLinecap="round" />
-      <path d="M146 76 C170 74 190 70 206 66" fill="none" stroke="var(--xmas-gold-deep)" strokeWidth="1.6" strokeLinecap="round" />
+    <>
+      <Layer viewBox={SLEIGH_VIEW_BOX} aria-hidden="true" focusable="false">
+        {/* 고삐 */}
+        <path d="M128 50 C160 44 190 50 214 58" fill="none" stroke="var(--xmas-gold-deep)" strokeWidth="1.6" strokeLinecap="round" />
+        <path d="M146 76 C170 74 190 70 206 66" fill="none" stroke="var(--xmas-gold-deep)" strokeWidth="1.6" strokeLinecap="round" />
 
-      {/* 루돌프: 뒷다리·몸통·앞다리 */}
-      <g strokeLinecap="round" fill="none" stroke="var(--xmas-reindeer-deep)" strokeWidth="5.5">
-        <path d="M209 70 L194 78" />
-        <path d="M216 72 L203 84" />
-        <path d="M238 70 L254 78" />
-        <path d="M232 72 L246 84" />
-      </g>
-      <g fill="var(--xmas-ink)">
-        <circle cx="193" cy="78.5" r="3.2" />
-        <circle cx="202" cy="84.5" r="3.2" />
-        <circle cx="255" cy="78.5" r="3.2" />
-        <circle cx="247" cy="84.5" r="3.2" />
-      </g>
-      <ellipse cx="203" cy="56" rx="6" ry="4" transform="rotate(-25 203 56)" fill="var(--xmas-reindeer-light)" />
-      <ellipse cx="224" cy="63" rx="24" ry="13" fill="var(--xmas-reindeer)" />
-      <ellipse cx="226" cy="69" rx="16" ry="5.5" fill="var(--xmas-reindeer-light)" />
-      <path d="M238 56 C244 50 248 44 252 40 L262 48 C256 54 250 62 244 68 Z" fill="var(--xmas-reindeer)" />
-      {/* 방울 목걸이 */}
-      <path d="M241 55 C245 60 251 60 255 55" fill="none" stroke="var(--xmas-red)" strokeWidth="3.2" strokeLinecap="round" />
-      <circle cx="248" cy="60" r="3" fill="var(--xmas-gold)" />
-      {/* 루돌프 머리 */}
-      <g fill="none" stroke="var(--xmas-antler)" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round">
-        <path d="M251 26 C248 19 244 15 237 13" />
-        <path d="M247 19 C243 19 240 17 238 14" />
-        <path d="M258 25 C260 17 264 13 270 11" />
-        <path d="M262 18 C266 18 269 15 270 12" />
-      </g>
-      <ellipse cx="246" cy="32" rx="7" ry="3.4" transform="rotate(-28 246 32)" fill="var(--xmas-reindeer)" />
-      <ellipse cx="246.5" cy="32" rx="4" ry="1.6" transform="rotate(-28 246.5 32)" fill="var(--xmas-reindeer-light)" />
-      <circle cx="258" cy="38" r="13.5" fill="var(--xmas-reindeer)" />
-      <ellipse cx="268" cy="44" rx="9" ry="7" fill="var(--xmas-reindeer-light)" />
-      <circle cx="259.5" cy="35" r="2.1" fill="var(--xmas-ink)" />
-      <circle cx="260.2" cy="34.3" r="0.7" fill="var(--xmas-fur)" />
-      <ellipse cx="258" cy="43" rx="2.8" ry="2" fill="var(--xmas-cheek)" opacity="0.8" />
-      <NoseGlow cx="276" cy="42" r="10" fill="var(--xmas-nose-glow)" />
-      <circle cx="276" cy="42" r="4.6" fill="var(--xmas-nose)" />
-      <circle cx="274.8" cy="40.8" r="1.2" fill="var(--xmas-fur)" opacity="0.8" />
+        {/* 루돌프: 뒷다리·몸통·앞다리 */}
+        <g strokeLinecap="round" fill="none" stroke="var(--xmas-reindeer-deep)" strokeWidth="5.5">
+          <path d="M209 70 L194 78" />
+          <path d="M216 72 L203 84" />
+          <path d="M238 70 L254 78" />
+          <path d="M232 72 L246 84" />
+        </g>
+        <g fill="var(--xmas-ink)">
+          <circle cx="193" cy="78.5" r="3.2" />
+          <circle cx="202" cy="84.5" r="3.2" />
+          <circle cx="255" cy="78.5" r="3.2" />
+          <circle cx="247" cy="84.5" r="3.2" />
+        </g>
+        <ellipse cx="203" cy="56" rx="6" ry="4" transform="rotate(-25 203 56)" fill="var(--xmas-reindeer-light)" />
+        <ellipse cx="224" cy="63" rx="24" ry="13" fill="var(--xmas-reindeer)" />
+        <ellipse cx="226" cy="69" rx="16" ry="5.5" fill="var(--xmas-reindeer-light)" />
+        <path d="M238 56 C244 50 248 44 252 40 L262 48 C256 54 250 62 244 68 Z" fill="var(--xmas-reindeer)" />
+        {/* 방울 목걸이 */}
+        <path d="M241 55 C245 60 251 60 255 55" fill="none" stroke="var(--xmas-red)" strokeWidth="3.2" strokeLinecap="round" />
+        <circle cx="248" cy="60" r="3" fill="var(--xmas-gold)" />
+        {/* 루돌프 머리 */}
+        <g fill="none" stroke="var(--xmas-antler)" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round">
+          <path d="M251 26 C248 19 244 15 237 13" />
+          <path d="M247 19 C243 19 240 17 238 14" />
+          <path d="M258 25 C260 17 264 13 270 11" />
+          <path d="M262 18 C266 18 269 15 270 12" />
+        </g>
+        <ellipse cx="246" cy="32" rx="7" ry="3.4" transform="rotate(-28 246 32)" fill="var(--xmas-reindeer)" />
+        <ellipse cx="246.5" cy="32" rx="4" ry="1.6" transform="rotate(-28 246.5 32)" fill="var(--xmas-reindeer-light)" />
+        <circle cx="258" cy="38" r="13.5" fill="var(--xmas-reindeer)" />
+        <ellipse cx="268" cy="44" rx="9" ry="7" fill="var(--xmas-reindeer-light)" />
+        <circle cx="259.5" cy="35" r="2.1" fill="var(--xmas-ink)" />
+        <circle cx="260.2" cy="34.3" r="0.7" fill="var(--xmas-fur)" />
+        <ellipse cx="258" cy="43" rx="2.8" ry="2" fill="var(--xmas-cheek)" opacity="0.8" />
+      </Layer>
+      <NoseGlow viewBox={SLEIGH_VIEW_BOX} aria-hidden="true" focusable="false">
+        <circle cx="276" cy="42" r="10" fill="var(--xmas-nose-glow)" />
+      </NoseGlow>
+      <Layer viewBox={SLEIGH_VIEW_BOX} aria-hidden="true" focusable="false">
+        <circle cx="276" cy="42" r="4.6" fill="var(--xmas-nose)" />
+        <circle cx="274.8" cy="40.8" r="1.2" fill="var(--xmas-fur)" opacity="0.8" />
 
-      {/* 썰매 날 */}
-      <g fill="none" stroke="var(--xmas-gold-deep)" strokeWidth="3" strokeLinecap="round">
-        <path d="M44 97 H140 C150 97 157 91 156 84" />
-        <path d="M66 88 V97" />
-        <path d="M124 88 V97" />
-      </g>
+        {/* 썰매 날 */}
+        <g fill="none" stroke="var(--xmas-gold-deep)" strokeWidth="3" strokeLinecap="round">
+          <path d="M44 97 H140 C150 97 157 91 156 84" />
+          <path d="M66 88 V97" />
+          <path d="M124 88 V97" />
+        </g>
 
-      {/* 선물 자루 */}
-      <path d="M44 52 C40 36 50 26 62 26 C74 26 82 36 78 52 Z" fill="var(--xmas-reindeer-light)" />
-      <rect x="50" y="20" width="12" height="11" rx="2" fill="var(--xmas-green)" />
-      <rect x="54.6" y="20" width="2.8" height="11" fill="var(--xmas-gold)" />
-      <rect x="61" y="17" width="11" height="13" rx="2" fill="var(--xmas-gold)" />
-      <rect x="65" y="17" width="2.8" height="13" fill="var(--xmas-red)" />
+        {/* 선물 자루 */}
+        <path d="M44 52 C40 36 50 26 62 26 C74 26 82 36 78 52 Z" fill="var(--xmas-reindeer-light)" />
+        <rect x="50" y="20" width="12" height="11" rx="2" fill="var(--xmas-green)" />
+        <rect x="54.6" y="20" width="2.8" height="11" fill="var(--xmas-gold)" />
+        <rect x="61" y="17" width="11" height="13" rx="2" fill="var(--xmas-gold)" />
+        <rect x="65" y="17" width="2.8" height="13" fill="var(--xmas-red)" />
 
-      {/* 산타 */}
-      <rect x="80" y="34" width="34" height="30" rx="13" fill="var(--xmas-red)" />
-      <path d="M108 44 C116 46 121 48 126 50" fill="none" stroke="var(--xmas-red)" strokeWidth="8" strokeLinecap="round" />
-      <rect x="117" y="44.5" width="6" height="9" rx="3" transform="rotate(14 120 49)" fill="var(--xmas-fur)" />
-      <circle cx="128" cy="51" r="4.2" fill="var(--xmas-green-deep)" />
-      <path d="M84 26 C84 42 91 49 96 49 C101 49 108 42 108 26 C103 31 89 31 84 26 Z" fill="var(--xmas-fur)" />
-      <circle cx="96" cy="24" r="11" fill="var(--xmas-skin)" />
-      <path d="M84 27 C84 41 91 47 96 47 C101 47 108 41 108 27 C104 32 99 31 96 33 C93 31 88 32 84 27 Z" fill="var(--xmas-fur)" />
-      <ellipse cx="92.5" cy="30.5" rx="4.2" ry="2.4" fill="var(--xmas-fur)" />
-      <ellipse cx="99.5" cy="30.5" rx="4.2" ry="2.4" fill="var(--xmas-fur)" />
-      <circle cx="96" cy="28" r="2.4" fill="var(--xmas-cheek)" />
-      <circle cx="91" cy="23.5" r="1.5" fill="var(--xmas-ink)" />
-      <circle cx="101" cy="23.5" r="1.5" fill="var(--xmas-ink)" />
-      <circle cx="87.5" cy="27" r="2.2" fill="var(--xmas-cheek)" opacity="0.7" />
-      <circle cx="104.5" cy="27" r="2.2" fill="var(--xmas-cheek)" opacity="0.7" />
-      {/* 산타 모자: 끝은 바람에 뒤로 날린다 */}
-      <path d="M85 17 C86 7 94 3 102 5 C108 7 110 12 108 17 Z" fill="var(--xmas-red)" />
-      <path d="M90 8 C84 4 76 6 72 13" fill="none" stroke="var(--xmas-red)" strokeWidth="6" strokeLinecap="round" />
-      <circle cx="71" cy="15" r="4.4" fill="var(--xmas-fur)" />
-      <rect x="82" y="14" width="29" height="6.5" rx="3.25" fill="var(--xmas-fur)" />
+        {/* 산타 */}
+        <rect x="80" y="34" width="34" height="30" rx="13" fill="var(--xmas-red)" />
+        <path d="M108 44 C116 46 121 48 126 50" fill="none" stroke="var(--xmas-red)" strokeWidth="8" strokeLinecap="round" />
+        <rect x="117" y="44.5" width="6" height="9" rx="3" transform="rotate(14 120 49)" fill="var(--xmas-fur)" />
+        <circle cx="128" cy="51" r="4.2" fill="var(--xmas-green-deep)" />
+        <path d="M84 26 C84 42 91 49 96 49 C101 49 108 42 108 26 C103 31 89 31 84 26 Z" fill="var(--xmas-fur)" />
+        <circle cx="96" cy="24" r="11" fill="var(--xmas-skin)" />
+        <path d="M84 27 C84 41 91 47 96 47 C101 47 108 41 108 27 C104 32 99 31 96 33 C93 31 88 32 84 27 Z" fill="var(--xmas-fur)" />
+        <ellipse cx="92.5" cy="30.5" rx="4.2" ry="2.4" fill="var(--xmas-fur)" />
+        <ellipse cx="99.5" cy="30.5" rx="4.2" ry="2.4" fill="var(--xmas-fur)" />
+        <circle cx="96" cy="28" r="2.4" fill="var(--xmas-cheek)" />
+        <circle cx="91" cy="23.5" r="1.5" fill="var(--xmas-ink)" />
+        <circle cx="101" cy="23.5" r="1.5" fill="var(--xmas-ink)" />
+        <circle cx="87.5" cy="27" r="2.2" fill="var(--xmas-cheek)" opacity="0.7" />
+        <circle cx="104.5" cy="27" r="2.2" fill="var(--xmas-cheek)" opacity="0.7" />
+        {/* 산타 모자: 끝은 바람에 뒤로 날린다 */}
+        <path d="M85 17 C86 7 94 3 102 5 C108 7 110 12 108 17 Z" fill="var(--xmas-red)" />
+        <path d="M90 8 C84 4 76 6 72 13" fill="none" stroke="var(--xmas-red)" strokeWidth="6" strokeLinecap="round" />
+        <circle cx="71" cy="15" r="4.4" fill="var(--xmas-fur)" />
+        <rect x="82" y="14" width="29" height="6.5" rx="3.25" fill="var(--xmas-fur)" />
 
-      {/* 썰매 몸통(산타 앞을 가린다) */}
-      <path d="M44 70 C40 56 44 44 54 44 C62 44 64 52 62 60 L60 60 Z" fill="var(--xmas-red-deep)" />
-      <path d="M46 60 H128 C141 60 147 66 147 74 C147 83 139 89 127 89 H60 C51 89 45 82 45 72 Z" fill="var(--xmas-red)" />
-      <path d="M141 82 C153 80 159 68 153 59 C149 53 141 56 144 62" fill="none" stroke="var(--xmas-red)" strokeWidth="6" strokeLinecap="round" />
-      <rect x="45" y="60" width="98" height="4.5" rx="2.25" fill="var(--xmas-gold)" />
-      <path d="M58 76 C70 70 82 82 94 76 C106 70 118 82 130 76" fill="none" stroke="var(--xmas-gold)" strokeWidth="2" strokeLinecap="round" />
-      <path d="M118 63 C128 63 136 65 140 70" fill="none" stroke="var(--xmas-fur)" strokeWidth="2" strokeLinecap="round" opacity="0.35" />
-    </svg>
+        {/* 썰매 몸통(산타 앞을 가린다) */}
+        <path d="M44 70 C40 56 44 44 54 44 C62 44 64 52 62 60 L60 60 Z" fill="var(--xmas-red-deep)" />
+        <path d="M46 60 H128 C141 60 147 66 147 74 C147 83 139 89 127 89 H60 C51 89 45 82 45 72 Z" fill="var(--xmas-red)" />
+        <path d="M141 82 C153 80 159 68 153 59 C149 53 141 56 144 62" fill="none" stroke="var(--xmas-red)" strokeWidth="6" strokeLinecap="round" />
+        <rect x="45" y="60" width="98" height="4.5" rx="2.25" fill="var(--xmas-gold)" />
+        <path d="M58 76 C70 70 82 82 94 76 C106 70 118 82 130 76" fill="none" stroke="var(--xmas-gold)" strokeWidth="2" strokeLinecap="round" />
+        <path d="M118 63 C128 63 136 65 140 70" fill="none" stroke="var(--xmas-fur)" strokeWidth="2" strokeLinecap="round" opacity="0.35" />
+      </Layer>
+    </>
   );
 }
 
@@ -285,6 +295,13 @@ const Trail = styled.span`
   animation: ${shimmer} 1.4s ease-in-out infinite;
 `;
 
-const NoseGlow = styled.circle`
+const Layer = styled.svg`
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+`;
+
+const NoseGlow = styled(Layer)`
   animation: ${noseGlow} 0.9s ease-in-out infinite;
 `;

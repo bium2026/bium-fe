@@ -74,4 +74,4 @@
 - 화려함은 냉장고 테두리 바깥과 배경에 모으고, 글자·카드·칸 안쪽은 깨끗하게 둔다: 헤더 전구는 넓은 마디에 둘씩(데스크톱 약 14개), 패널 눈 덮개 방울은 패널당 둘, 빨강·금색은 작은 포인트에만 쓴다. 반짝임은 주기의 대부분 꺼져 있다가 서로 어긋나게 맺히고, 깜빡이는 전구는 일부만 둔다(모바일은 더 줄인다).
 - 꺼진 상태의 화면은 바뀌지 않아야 한다. 크리스마스 스타일은 모두 `html[data-christmas]` 아래에 건다.
 - 크리스마스일 때 AppLayout 틀은 가로로 잘라(`overflow-x: clip`, sticky 헤더를 깨는 `hidden`은 쓰지 않는다) 화면 밖으로 번지는 장식이 가로 스크롤을 만들지 않게 한다.
-- 부드럽게 움직이도록 장식 애니메이션은 `transform`·`opacity`만 쓰고, SVG 안쪽 요소(`circle`, `path`, `g`)에는 걸지 않는다. SVG 안에서 움직이면 GPU 합성이 안 돼 그 SVG 전체를 매 프레임 다시 칠한다. 깜빡이는 빛·반짝임은 HTML 요소나 같은 viewBox의 SVG 겹으로 떼어 그 겹만 움직인다(`FridgeGarland`·`HeaderGarland`의 전구 빛, `FridgeSnowCap`의 반짝임, `ChristmasTree`·`PeekingReindeer`). 내리는 눈 캔버스는 느린 기기에서 프레임이 밀리면 눈송이를 절반까지 줄인다.
+- 부드럽게 움직이도록 장식 애니메이션은 `transform`·`opacity`만 쓰고, SVG 안쪽 요소(`circle`, `path`, `g`)에는 걸지 않는다. SVG 안에서 움직이면 GPU 합성이 안 돼 그 SVG 전체를 매 프레임 다시 칠한다. 깜빡이는 빛·반짝임은 HTML 요소나 같은 viewBox의 SVG 겹으로 떼어 그 겹만 움직인다(`FridgeGarland`·`HeaderGarland`의 전구 빛, `FridgeSnowCap`의 반짝임, `ChristmasTree`·`PeekingReindeer`, `FlyingSleigh`의 코 빛, `SleighChaser`의 다리·팔·손톱·눈구름). 내리는 눈 캔버스는 느린 기기에서 프레임이 밀리면 눈송이를 절반까지 줄인다.
