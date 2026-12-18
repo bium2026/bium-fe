@@ -1,8 +1,9 @@
 /*
- * 산타 썰매 뒤를 쫓아 날아오는 연두색 장난꾸러기 꼬마 괴물이다. 동글동글한 한 덩어리 몸에 작은 뿔 둘, 큰 눈과
- * 송곳니 두 개가 삐죽 나온 함박웃음을 하고, 등에 몰래 챙긴 선물 자루를 멘 채 나무 눈썰매를 타고
- * 뾰족한 손톱을 산타 쪽으로 뻗는다. 무섭지 않게 둥글고 볼이 발그레하게 그린다.
- * FlyingSleigh의 Track 안, 썰매 뒤쪽 금빛 꼬리 끝에 붙어 같이 움직이므로 경로·속도·간격이 썰매와 같다.
+ * 산타 썰매를 잡으러 하늘을 달려오는 연두색 장난꾸러기 꼬마 괴물이다. 동글동글한 한 덩어리 몸에 작은 뿔 둘, 큰 눈과
+ * 송곳니 두 개가 보이게 벌린 입을 하고, 두 팔을 산타 쪽으로 쭉 뻗어 손톱을 꼼지락거리며 눈구름을 박차고 뛴다.
+ * 무섭지 않게 둥글고 볼이 발그레하게 그린다.
+ * 하늘을 가로지르는 이동은 FlyingSleigh의 ChaseTrack이 맡고(썰매와 같은 길, 거리가 줄었다 늘었다 한다),
+ * 여기서는 앞으로 기운 몸이 통통 튀고, 두 다리가 번갈아 구르고, 손이 오므렸다 펴지는 달리기 동작만 그린다.
  */
 import { keyframes } from "@emotion/react";
 import styled from "@emotion/styled";
@@ -10,84 +11,98 @@ import styled from "@emotion/styled";
 function SleighChaser() {
   return (
     <Chaser>
-      <svg viewBox="0 0 150 110" width="100%" height="100%" aria-hidden="true" focusable="false">
-        {/* 썰매 뒤로 날리는 눈 가루 */}
+      <svg viewBox="0 0 130 110" width="100%" height="100%" aria-hidden="true" focusable="false">
+        {/* 발이 박차고 간 자리에 퍽퍽 피어나는 작은 눈구름 */}
         <g fill="var(--snow)" stroke="var(--snow-edge)" strokeWidth="1">
-          <circle cx="16" cy="92" r="5" />
-          <circle cx="6" cy="85" r="3.4" />
-          <circle cx="9" cy="99" r="2.6" />
+          <Puff cx="40" cy="96" r="6" />
+          <Puff cx="26" cy="93" r="4.6" $delay={-0.2} />
+          <Puff cx="14" cy="98" r="3.4" $delay={-0.4} />
         </g>
 
-        {/* 등에 멘 훔친 선물 자루: 불룩하고, 입구로 선물 상자 둘이 삐져나왔다 */}
-        <rect x="27" y="22" width="14" height="13" rx="2" transform="rotate(-14 34 28)" fill="var(--xmas-red)" />
-        <rect x="32" y="22" width="3.2" height="13" transform="rotate(-14 34 28)" fill="var(--xmas-gold)" />
-        <rect x="40" y="20" width="12" height="12" rx="2" transform="rotate(10 46 26)" fill="var(--xmas-ornament-blue)" />
-        <rect x="44.4" y="20" width="3" height="12" transform="rotate(10 46 26)" fill="var(--xmas-fur)" />
-        <path d="M24 56 C20 40 30 31 42 31 C54 31 62 40 58 56 C55 66 27 66 24 56 Z" fill="var(--xmas-reindeer-light)" />
-        <path d="M30 36 C36 33 46 33 52 36" fill="none" stroke="var(--xmas-gold-deep)" strokeWidth="2.6" strokeLinecap="round" />
+        {/* 뒷다리(몸 뒤) */}
+        <Leg $delay={-0.25} style={{ transformOrigin: "62px 66px" }}>
+          <path d="M62 66 L62 86" stroke="var(--xmas-monster-deep)" strokeWidth="8.5" strokeLinecap="round" />
+          <ellipse cx="66" cy="89" rx="6.4" ry="3.8" fill="var(--xmas-monster-deep)" />
+        </Leg>
 
-        {/* 짧은 다리와 발가락 손톱 */}
-        <path d="M82 78 C90 80 96 80 102 78" fill="none" stroke="var(--xmas-monster-deep)" strokeWidth="9" strokeLinecap="round" />
-        <g fill="var(--xmas-fur)" stroke="var(--xmas-monster-deep)" strokeWidth="0.8" strokeLinejoin="round">
-          <path d="M105 73.5 L110 72 L106 76.5 Z" />
-          <path d="M106 77.5 L111.5 77.5 L106 80.5 Z" />
-        </g>
-
-        {/* 나무 눈썰매: 앞이 둥글게 말려 올라간 판과 금빛 날 */}
-        <rect x="24" y="82" width="94" height="8" rx="4" fill="var(--xmas-reindeer)" />
-        <path d="M114 86 C124 86 128 78 125 71 C123 67 118 68 119 72" fill="none" stroke="var(--xmas-reindeer-deep)" strokeWidth="5" strokeLinecap="round" />
-        <g fill="none" stroke="var(--xmas-gold-deep)" strokeWidth="3" strokeLinecap="round">
-          <path d="M28 98 H118 C126 98 131 93 129 87" />
-          <path d="M44 90 V98" />
-          <path d="M100 90 V98" />
-        </g>
+        {/* 뒤쪽 팔: 산타 쪽으로 쭉 뻗어 손톱을 벌렸다 오므린다 */}
+        <Reach $delay={-0.25} style={{ transformOrigin: "80px 52px" }}>
+          <path d="M80 52 C92 48 102 44 110 41" fill="none" stroke="var(--xmas-monster-deep)" strokeWidth="6.5" strokeLinecap="round" />
+          <circle cx="111" cy="40" r="3.9" fill="var(--xmas-monster-deep)" />
+          <Grab
+            $delay={-0.18}
+            style={{ transformOrigin: "111px 40px" }}
+            fill="var(--xmas-fur)"
+            stroke="var(--xmas-monster-deep)"
+            strokeWidth="0.8"
+            strokeLinejoin="round"
+          >
+            <path d="M113.5 36.5 L118 33.5 L115.5 38.5 Z" />
+            <path d="M115 39.5 L120.5 39 L115.5 42 Z" />
+            <path d="M113.5 42.6 L117.5 45.8 L112.5 44.8 Z" />
+          </Grab>
+        </Reach>
 
         {/* 작은 뿔 둘 */}
-        <path d="M64.5 39 C62 34 62 29 64.5 25 C68 28 71 32 72 37 Z" fill="var(--xmas-reindeer-light)" />
-        <path d="M82 37 C83 32 86 28 90.5 26 C91 31 90 35 88.5 39 Z" fill="var(--xmas-reindeer-light)" />
-
-        {/* 자루 끈을 쥔 뒷팔 */}
-        <path d="M58 58 C54 52 52 46 50 40" fill="none" stroke="var(--xmas-monster-deep)" strokeWidth="6.5" strokeLinecap="round" />
-        <circle cx="50" cy="38.5" r="4" fill="var(--xmas-monster-deep)" />
+        <path d="M56 31 C53.5 26 53.5 21 56 17 C59.5 20 62.5 24 63.5 29 Z" fill="var(--xmas-reindeer-light)" />
+        <path d="M74 28.5 C75 23.5 78 19.5 82.5 17.5 C83 22.5 82 26.5 80.5 30.5 Z" fill="var(--xmas-reindeer-light)" />
 
         {/* 몸: 머리와 몸이 한 덩어리인 동그란 몸, 밝은 배, 등의 짙은 점무늬 */}
-        <ellipse cx="76" cy="58" rx="23" ry="24" fill="var(--xmas-monster)" />
-        <ellipse cx="80" cy="70" rx="13" ry="9" fill="var(--xmas-monster-light)" />
+        <ellipse cx="68" cy="48" rx="21" ry="22" fill="var(--xmas-monster)" />
+        <ellipse cx="70" cy="60" rx="12" ry="8" fill="var(--xmas-monster-light)" />
         <g fill="var(--xmas-monster-deep)" opacity="0.7">
-          <circle cx="60" cy="50" r="3.2" />
-          <circle cx="62" cy="62" r="2.3" />
-          <circle cx="67" cy="40" r="2" />
+          <circle cx="52" cy="42" r="3" />
+          <circle cx="54.5" cy="55" r="2.2" />
+          <circle cx="58" cy="31.5" r="1.8" />
         </g>
 
-        {/* 큰 눈: 한쪽 눈썹을 치켜올린 장난스러운 표정 */}
-        <circle cx="78" cy="48" r="6" fill="var(--xmas-fur)" />
-        <circle cx="91" cy="48.5" r="5.2" fill="var(--xmas-fur)" />
-        <circle cx="80" cy="48.5" r="2.8" fill="var(--xmas-ink)" />
-        <circle cx="92.6" cy="49" r="2.5" fill="var(--xmas-ink)" />
-        <circle cx="81" cy="47.4" r="0.9" fill="var(--xmas-fur)" />
-        <circle cx="93.5" cy="48" r="0.8" fill="var(--xmas-fur)" />
-        <g fill="none" stroke="var(--xmas-monster-deep)" strokeWidth="2.2" strokeLinecap="round">
-          <path d="M73 39 C76 36.5 80 36.5 83 38.5" />
-          <path d="M88 42 C90 41 93 41 95 42" />
+        {/* 큰 눈: 산타를 똑바로 바라보며 한쪽 눈썹을 치켜올렸다 */}
+        <circle cx="70" cy="39" r="5.6" fill="var(--xmas-fur)" />
+        <circle cx="82" cy="40" r="4.8" fill="var(--xmas-fur)" />
+        <circle cx="72" cy="39.4" r="2.6" fill="var(--xmas-ink)" />
+        <circle cx="83.6" cy="40.4" r="2.3" fill="var(--xmas-ink)" />
+        <circle cx="72.9" cy="38.4" r="0.85" fill="var(--xmas-fur)" />
+        <circle cx="84.4" cy="39.5" r="0.75" fill="var(--xmas-fur)" />
+        <g fill="none" stroke="var(--xmas-monster-deep)" strokeWidth="2.1" strokeLinecap="round">
+          <path d="M65 31 C68 28.5 72 28.5 75 30.5" />
+          <path d="M79.5 33.5 C81.5 32.5 84.5 32.5 86.5 33.5" />
         </g>
 
-        {/* 송곳니 두 개가 삐죽 나온 함박웃음과 발그레한 볼 */}
-        <path d="M78 58 C82 60 92 60 98 55 C98 63 92 68 86 67 C81 66 78 62 78 58 Z" fill="var(--xmas-red-deep)" />
-        <path d="M84 64.5 C86 62.5 90 62.5 92 64.5 C90 66.6 86 66.8 84 64.5 Z" fill="var(--xmas-cheek)" />
+        {/* 신나서 크게 벌린 입, 삐죽 나온 송곳니 둘, 발그레한 볼 */}
+        <path d="M70 50 C75 52 83 51 88 47 C89 56 83 62 77 61 C72 60 70 55 70 50 Z" fill="var(--xmas-red-deep)" />
+        <path d="M75 58 C77 56 81 56 84 57.5 C82 60.5 77 60.8 75 58 Z" fill="var(--xmas-cheek)" />
         <g fill="var(--xmas-fur)">
-          <path d="M82.5 58.8 L86.5 59.6 L84 63 Z" />
-          <path d="M92 59 L96 57.4 L94.6 61.6 Z" />
+          <path d="M73.8 50.8 L77.8 51.6 L75.4 55 Z" />
+          <path d="M83.4 50.4 L87.4 48.4 L86.2 52.8 Z" />
         </g>
-        <ellipse cx="73" cy="57" rx="3.4" ry="2.2" fill="var(--xmas-cheek)" opacity="0.7" />
+        <ellipse cx="62.5" cy="48.5" rx="3.3" ry="2.1" fill="var(--xmas-cheek)" opacity="0.7" />
 
-        {/* 산타 쪽으로 쭉 뻗은 앞팔과 뾰족한 손톱 셋 */}
-        <path d="M90 70 C96 69 101 66 106 62" fill="none" stroke="var(--xmas-monster)" strokeWidth="7" strokeLinecap="round" />
-        <circle cx="107" cy="61" r="4.4" fill="var(--xmas-monster)" />
-        <g fill="var(--xmas-fur)" stroke="var(--xmas-monster-deep)" strokeWidth="0.8" strokeLinejoin="round">
-          <path d="M109 56.5 L113.5 52.5 L111.5 58.5 Z" />
-          <path d="M110.8 59.6 L116.4 58 L111.6 62.4 Z" />
-          <path d="M110 63 L114.6 65.6 L108.8 65.6 Z" />
-        </g>
+        {/* 앞다리(몸 앞) */}
+        <Leg style={{ transformOrigin: "72px 68px" }}>
+          <path d="M72 68 L72 88" stroke="var(--xmas-monster)" strokeWidth="8.5" strokeLinecap="round" />
+          <ellipse cx="76" cy="91" rx="6.4" ry="3.8" fill="var(--xmas-monster)" />
+          <g fill="var(--xmas-fur)" stroke="var(--xmas-monster-deep)" strokeWidth="0.7" strokeLinejoin="round">
+            <path d="M80.5 88.6 L85 88.4 L81.6 91 Z" />
+            <path d="M81 91.6 L85.2 93 L80.4 93.6 Z" />
+          </g>
+        </Leg>
+
+        {/* 앞쪽 팔 */}
+        <Reach style={{ transformOrigin: "84px 58px" }}>
+          <path d="M84 58 C96 57 106 55 114 52" fill="none" stroke="var(--xmas-monster)" strokeWidth="7" strokeLinecap="round" />
+          <circle cx="116" cy="51" r="4.5" fill="var(--xmas-monster)" />
+          <Grab
+            style={{ transformOrigin: "116px 51px" }}
+            fill="var(--xmas-fur)"
+            stroke="var(--xmas-monster-deep)"
+            strokeWidth="0.8"
+            strokeLinejoin="round"
+          >
+            <path d="M118.5 46.5 L123 43.5 L120.5 48.5 Z" />
+            <path d="M120 50 L125.5 49.5 L120.5 52.5 Z" />
+            <path d="M118.5 54.1 L122.5 57.3 L117.5 56.3 Z" />
+          </Grab>
+        </Reach>
       </svg>
     </Chaser>
   );
@@ -95,29 +110,65 @@ function SleighChaser() {
 
 export default SleighChaser;
 
-const bob = keyframes`
-  0%, 100% { transform: translateY(-1px) rotate(1deg); }
-  50% { transform: translateY(-7px) rotate(-2deg); }
+// 한 걸음(0.5초)에 두 번 통통 튀며, 산타 쪽으로 몸을 앞으로 기울인 채 달린다.
+const bounce = keyframes`
+  0%, 50%, 100% { transform: translateY(0) rotate(8deg); }
+  25%, 75% { transform: translateY(-4px) rotate(10deg); }
 `;
 
-// 썰매(Track)의 왼쪽, 금빛 꼬리 끝 바로 뒤에 붙는다. 썰매와 박자가 어긋나게 출렁여 따라잡으려 애쓰는 느낌을 낸다.
+// 엉덩이를 축으로 다리를 앞뒤로 흔든다. 두 다리는 반 박자 어긋나 번갈아 구른다.
+const stride = keyframes`
+  0%, 100% { transform: rotate(-34deg); }
+  50% { transform: rotate(30deg); }
+`;
+
+// 어깨를 축으로 뻗은 팔을 위아래로 조금씩 휘젓는다.
+const reach = keyframes`
+  0%, 100% { transform: rotate(-7deg); }
+  50% { transform: rotate(6deg); }
+`;
+
+// 손톱을 오므렸다 펴며 움켜쥐려 한다.
+const grab = keyframes`
+  0%, 100% { transform: scale(1.12); }
+  50% { transform: scale(0.72); }
+`;
+
+// 박찬 자리의 눈구름이 부풀며 사라진다.
+const puff = keyframes`
+  0% { transform: scale(0.5); opacity: 0.95; }
+  100% { transform: scale(1.25); opacity: 0; }
+`;
+
+type DelayProps = {
+  $delay?: number;
+};
+
 const Chaser = styled.div`
-  position: absolute;
-  right: calc(100% + 50px);
-  top: 4px;
-  width: 50px;
-  height: 37px;
-  animation: ${bob} 1.4s ease-in-out -0.5s infinite;
+  width: 100%;
+  height: 100%;
+  transform-origin: 50% 85%;
+  animation: ${bounce} 0.5s ease-in-out infinite;
+`;
 
-  @media (max-width: 1210px) {
-    right: calc(100% + 46px);
-    width: 46px;
-    height: 34px;
-  }
+// 아래 SVG 조각의 transform-origin은 viewBox 좌표(px)로 style에 준다.
+const Leg = styled.g<DelayProps>`
+  transform-box: view-box;
+  animation: ${stride} 0.5s ease-in-out ${(props) => props.$delay ?? 0}s infinite;
+`;
 
-  @media (max-width: 760px) {
-    right: calc(100% + 42px);
-    width: 40px;
-    height: 29px;
-  }
+const Reach = styled.g<DelayProps>`
+  transform-box: view-box;
+  animation: ${reach} 0.5s ease-in-out ${(props) => props.$delay ?? 0}s infinite;
+`;
+
+const Grab = styled.g<DelayProps>`
+  transform-box: view-box;
+  animation: ${grab} 0.36s ease-in-out ${(props) => props.$delay ?? 0}s infinite;
+`;
+
+const Puff = styled.circle<DelayProps>`
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: ${puff} 0.6s ease-out ${(props) => props.$delay ?? 0}s infinite;
 `;

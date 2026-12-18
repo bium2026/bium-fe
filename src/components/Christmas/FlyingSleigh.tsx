@@ -1,25 +1,19 @@
 /*
  * 루돌프가 끄는 산타 썰매가 헤더 아래 전구 줄 밑의 하늘 띠를 왼쪽에서 오른쪽으로 가로질러 날아가며, 뒤로 옅은 금빛 꼬리를 남긴다.
- * 그 꼬리 끝에서 눈썰매를 탄 연두색 꼬마 괴물(SleighChaser)이 같은 간격으로 쫓아온다.
- * 테마를 켜면 곧 한 번 날고, 그 뒤로는 40~70초마다 한 번씩 다시 난다.
+ * 그 뒤를 연두색 꼬마 괴물(SleighChaser)이 두 팔을 뻗고 하늘을 달려 같은 길로 쫓아오는데, 거의 따라잡았다가 다시 멀어지기를 되풀이한다.
+ * 쉬는 틈 없이 계속 날아, 오른쪽 끝으로 빠지면 곧바로 왼쪽에서 다시 들어온다. 탭이 숨겨지면 멈춘다.
  * 움직임 줄이기를 켠 사용자에게는 날리지 않는다.
  */
 import { useEffect, useState } from "react";
-import { keyframes } from "@emotion/react";
+import { css, keyframes } from "@emotion/react";
 import styled from "@emotion/styled";
 import SleighChaser from "./SleighChaser";
 
 const REDUCED_MOTION_QUERY = "(prefers-reduced-motion: reduce)";
 
-function nextDelay() {
-  return 40000 + Math.random() * 30000;
-}
-
 function FlyingSleigh() {
-  // flight는 지금까지 난 횟수다. 날 때마다 key를 바꿔 애니메이션을 처음부터 다시 튼다.
-  const [flight, setFlight] = useState(0);
-  const [flying, setFlying] = useState(false);
   const [reduced, setReduced] = useState(() => window.matchMedia(REDUCED_MOTION_QUERY).matches);
+  const [hidden, setHidden] = useState(() => document.hidden);
 
   // 앱을 연 채로 움직임 줄이기 설정을 바꿔도 바로 따른다.
   useEffect(() => {
@@ -30,33 +24,26 @@ function FlyingSleigh() {
   }, []);
 
   useEffect(() => {
-    if (flying || reduced) return;
-    const timer = window.setTimeout(
-      () => {
-        setFlight((value) => value + 1);
-        setFlying(true);
-      },
-      flight === 0 ? 1500 : nextDelay(),
-    );
-    return () => window.clearTimeout(timer);
-  }, [flying, flight, reduced]);
+    const handleVisibility = () => setHidden(document.hidden);
+    document.addEventListener("visibilitychange", handleVisibility);
+    return () => document.removeEventListener("visibilitychange", handleVisibility);
+  }, []);
 
-  if (!flying || reduced) return null;
+  if (reduced) return null;
 
   return (
-    <Track
-      key={flight}
-      onAnimationEnd={(event) => {
-        // 안쪽의 흔들림·코 빛은 끝나지 않으니, 가로지르는 애니메이션이 끝났을 때만 내린다.
-        if (event.target === event.currentTarget) setFlying(false);
-      }}
-    >
-      <SleighChaser />
-      <Bob>
-        <Trail />
-        <SleighArt />
-      </Bob>
-    </Track>
+    <>
+      <Track data-paused={hidden}>
+        <Bob>
+          <Trail />
+          <SleighArt />
+        </Bob>
+      </Track>
+      {/* 바짝 붙었을 때 괴물이 금빛 꼬리 위에 그려지도록 썰매 뒤(같은 z-index에서 나중)에 둔다 */}
+      <ChaseTrack data-paused={hidden}>
+        <SleighChaser />
+      </ChaseTrack>
+    </>
   );
 }
 
@@ -153,11 +140,41 @@ function SleighArt() {
   );
 }
 
-// 끝점은 뒤따르는 꼬마 괴물(썰매 왼쪽 약 110px)까지 화면 밖으로 나간 뒤다.
+// 썰매는 화면 왼쪽 밖(-180px)에서 오른쪽 밖까지 한 바퀴에 (100vw + 310px)를 간다. 끝점은 뒤따르는 괴물까지 화면 밖으로 나간 뒤다.
 const fly = keyframes`
   from { transform: translateX(-180px); }
-  to { transform: translateX(calc(100vw + 160px)); }
+  to { transform: translateX(calc(100vw + 130px)); }
 `;
+
+// 괴물은 썰매와 같은 길·같은 주기로 달리되, 마디마다 썰매와의 거리(썰매 왼쪽 끝과 괴물 왼쪽 끝 사이 px)를 달리 두어
+// 손끝이 썰매 뒤 끝에 닿을락 말락(약 15px)했다가 썰매 하나 길이(약 100px)만큼 벌어지기를 되풀이한다.
+// 처음과 끝 거리가 같아야 한 바퀴가 끊김 없이 이어진다.
+function chaseKeyframes(gaps: [number, number][]) {
+  const frames = gaps
+    .map(([percent, gap]) => `${percent}% { transform: translateX(calc((100vw + 310px) * ${percent / 100} - ${180 + gap}px)); }`)
+    .join("\n");
+  return keyframes`${frames}`;
+}
+
+const chase = chaseKeyframes([
+  [0, 90],
+  [16, 48],
+  [30, 128],
+  [47, 45],
+  [62, 132],
+  [80, 52],
+  [100, 90],
+]);
+
+const chaseMobile = chaseKeyframes([
+  [0, 70],
+  [16, 38],
+  [30, 100],
+  [47, 35],
+  [62, 104],
+  [80, 42],
+  [100, 70],
+]);
 
 const bob = keyframes`
   0%, 100% { transform: translateY(-1px) rotate(-1.5deg); }
@@ -171,33 +188,71 @@ const noseGlow = keyframes`
 
 // 헤더 아래 전구 줄과 페이지 제목 사이에 비워 둔 하늘 띠를 난다. 위아래로 흔들려도(최대 6px) 전구와 제목에 닿지 않게
 // 데스크톱(헤더 56px)·두 줄 헤더(91px)·휴대폰마다 전구 줄 아래에서 시작하고, AppLayout의 크리스마스 위 여백이 그 아래를 비운다.
-// 헤더(z-index 30)보다 한 칸 아래에 두어 헤더 팝오버를 덮지 않는다.
-const Track = styled.div`
+// 헤더(z-index 30)보다 한 칸 아래에 두어 헤더 팝오버를 덮지 않는다. 썰매와 괴물이 같은 주기(데스크톱 18초, 휴대폰 14초)로 돈다.
+const skyLane = css`
   position: fixed;
   z-index: 29;
   top: 96px;
   left: 0;
-  width: 104px;
-  height: 38px;
   pointer-events: none;
   will-change: transform;
-  animation: ${fly} 17s linear both;
+  animation-duration: 18s;
+  animation-timing-function: linear;
+  animation-iteration-count: infinite;
+
+  /* 탭이 숨겨지면 이동과 안쪽 흔들림·코 빛·괴물 동작까지 모두 멈춘다 */
+  &[data-paused="true"],
+  &[data-paused="true"] * {
+    animation-play-state: paused;
+  }
 
   @media (max-width: 1210px) {
     top: 131px;
+  }
+
+  @media (max-width: 760px) {
+    top: 124px;
+    animation-duration: 14s;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    display: none;
+  }
+`;
+
+const Track = styled.div`
+  ${skyLane};
+  width: 104px;
+  height: 38px;
+  animation-name: ${fly};
+
+  @media (max-width: 1210px) {
     width: 96px;
     height: 35px;
   }
 
   @media (max-width: 760px) {
-    top: 124px;
     width: 84px;
     height: 31px;
-    animation-duration: 13s;
+  }
+`;
+
+const ChaseTrack = styled.div`
+  ${skyLane};
+  width: 48px;
+  height: 41px;
+  margin-top: -2px;
+  animation-name: ${chase};
+
+  @media (max-width: 1210px) {
+    width: 44px;
+    height: 37px;
   }
 
-  @media (prefers-reduced-motion: reduce) {
-    display: none;
+  @media (max-width: 760px) {
+    width: 38px;
+    height: 32px;
+    animation-name: ${chaseMobile};
   }
 `;
 
@@ -213,12 +268,12 @@ const shimmer = keyframes`
   50% { opacity: 0.8; }
 `;
 
-// 썰매 날 높이에서 뒤로 옅어지는 금빛 꼬리와 그 위의 작은 반짝이 셋
+// 썰매 날 높이에서 뒤로 짧게 옅어지는 금빛 꼬리와 그 위의 작은 반짝이 셋. 바짝 쫓는 괴물과 이어져 밧줄처럼 보이지 않게 짧게 둔다
 const Trail = styled.span`
   position: absolute;
   right: 86%;
   top: 74%;
-  width: 72%;
+  width: 34%;
   height: 8px;
   margin-top: -4px;
   background:
