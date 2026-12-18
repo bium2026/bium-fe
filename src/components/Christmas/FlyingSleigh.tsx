@@ -157,16 +157,11 @@ const fly = keyframes`
 `;
 
 // 괴물은 썰매와 같은 길·같은 주기로 달리되, 마디마다 썰매와의 거리(썰매 왼쪽 끝과 괴물 왼쪽 끝 사이 px)를 달리 두어
-// 손끝이 썰매 뒤 끝에 닿을락 말락(약 15px)했다가 썰매 하나 길이(약 100px)만큼 벌어지기를 되풀이한다.
-// 처음과 끝 거리가 같아야 한 바퀴가 끊김 없이 이어진다.
-function chaseKeyframes(gaps: [number, number][]) {
-  const frames = gaps
-    .map(([percent, gap]) => `${percent}% { transform: translateX(calc((100vw + 310px) * ${percent / 100} - ${180 + gap}px)); }`)
-    .join("\n");
-  return keyframes`${frames}`;
-}
-
-const chase = chaseKeyframes([
+// 손끝이 썰매 뒤 끝에 닿을락 말락(데스크톱 약 14px, 390px 약 11px)했다가 썰매 하나 길이(데스크톱 약 101px, 390px 약 80px)만큼
+// 벌어지기를 되풀이한다. 처음과 끝 거리가 같아야 한 바퀴가 끊김 없이 이어진다.
+// 좁은 화면에서는 애니메이션을 바꾸지 않고 거리 배율(--chase-k)만 줄인다. 이름을 바꾸면 폭이 760px를 넘나들 때(폰 회전 등)
+// 괴물 애니메이션만 처음부터 다시 시작해 썰매와 영영 어긋난다.
+const CHASE_GAPS: [number, number][] = [
   [0, 90],
   [16, 48],
   [30, 128],
@@ -174,17 +169,12 @@ const chase = chaseKeyframes([
   [62, 132],
   [80, 52],
   [100, 90],
-]);
+];
 
-const chaseMobile = chaseKeyframes([
-  [0, 70],
-  [16, 38],
-  [30, 100],
-  [47, 35],
-  [62, 104],
-  [80, 42],
-  [100, 70],
-]);
+const chase = keyframes`${CHASE_GAPS.map(
+  ([percent, gap]) =>
+    `${percent}% { transform: translateX(calc((100vw + 310px) * ${percent / 100} - 180px - ${gap}px * var(--chase-k, 1))); }`,
+).join("\n")}`;
 
 const bob = keyframes`
   0%, 100% { transform: translateY(-1px) rotate(-1.5deg); }
@@ -262,7 +252,7 @@ const ChaseTrack = styled.div`
   @media (max-width: 760px) {
     width: 38px;
     height: 32px;
-    animation-name: ${chaseMobile};
+    --chase-k: 0.78;
   }
 `;
 
