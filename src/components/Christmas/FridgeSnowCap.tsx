@@ -159,7 +159,7 @@ function FridgeSnowCap({ variant, seed = 7, className }: FridgeSnowCapProps) {
             </linearGradient>
           </defs>
           {/* 아래로 번진 그림자와 아랫입술 테두리를 먼저 깔고 눈을 얹는다 */}
-          <path d={snow} transform="translate(0 3)" fill="var(--snow-cap-shadow)" />
+          <path d={snow} transform="translate(0 2.2)" fill="var(--snow-cap-shadow)" />
           <path d={icicles} transform="translate(0 1.5)" fill="var(--snow-cap-shadow)" />
           <path d={snow} transform="translate(0 1.2)" fill="var(--snow-cap-shade)" />
           <path d={icicles} fill={`url(#${gradientId}-ice)`} stroke="var(--snow-cap-shade)" strokeWidth="0.6" />

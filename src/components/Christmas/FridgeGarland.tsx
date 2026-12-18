@@ -148,7 +148,7 @@ function FridgeGarland() {
           {bulbs.map(({ x, y, tilt, index }) => {
             const bulb = BULBS[index % BULBS.length];
             return (
-              <g key={index} transform={`translate(${x.toFixed(1)} ${y.toFixed(1)}) rotate(${tilt.toFixed(1)}) scale(${compact ? 0.55 : 0.85})`}>
+              <g key={index} transform={`translate(${x.toFixed(1)} ${y.toFixed(1)}) rotate(${tilt.toFixed(1)}) scale(${compact ? 0.45 : 0.85})`}>
                 <Glow
                   $still={compact ? index % 3 !== 0 : index % 2 !== 0}
                   cy="10"

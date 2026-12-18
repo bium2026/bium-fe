@@ -44,7 +44,7 @@ function ChristmasAtmosphere() {
             top: `${bokeh.y}%`,
             width: bokeh.size,
             height: bokeh.size,
-            background: `radial-gradient(circle, ${bokeh.color} 0 52%, transparent 70%)`,
+            background: `radial-gradient(circle, ${bokeh.color} 0 38%, transparent 72%)`,
             animationDelay: `${bokeh.delay}s`,
           }}
         />

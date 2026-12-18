@@ -196,9 +196,9 @@ export const christmasLightTokens = css`
   --xmas-glow-gold: rgba(255, 210, 90, 0.6);
   --xmas-glow-blue: rgba(110, 168, 255, 0.5);
   /* 흐릿한 빛 망울(냉장고 뒤, 화면 가장자리) */
-  --xmas-bokeh-gold: rgba(255, 210, 120, 0.42);
-  --xmas-bokeh-pink: rgba(255, 168, 186, 0.36);
-  --xmas-bokeh-sky: rgba(148, 198, 255, 0.4);
+  --xmas-bokeh-gold: rgba(255, 214, 140, 0.32);
+  --xmas-bokeh-pink: rgba(255, 182, 198, 0.3);
+  --xmas-bokeh-sky: rgba(160, 205, 255, 0.32);
   /* 몽환적인 공기(ChristmasAtmosphere): 화면 위·가장자리를 감싸는 빛 안개와 아주 옅은 빛 띠. 콘텐츠 뒤에만 깐다 */
   --xmas-haze-warm: rgba(255, 226, 196, 0.6);
   --xmas-haze-pink: rgba(255, 212, 224, 0.55);
