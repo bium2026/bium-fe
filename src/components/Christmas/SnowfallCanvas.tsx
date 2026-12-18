@@ -100,6 +100,18 @@ function SnowfallCanvas() {
 
     const handleVisibility = () => send({ kind: "visible", visible: !document.hidden });
 
+    // 창을 다른 배율의 모니터로 옮기는 등 화면 배율만 바뀌면 크기 변화가 없으므로, 지금 배율을 벗어날 때를 따로 지켜본다.
+    let resolutionQuery: MediaQueryList | null = null;
+    const watchResolution = () => {
+      resolutionQuery?.removeEventListener("change", handleResolution);
+      resolutionQuery = window.matchMedia(`(resolution: ${window.devicePixelRatio || 1}dppx)`);
+      resolutionQuery.addEventListener("change", handleResolution);
+    };
+    function handleResolution() {
+      watchResolution();
+      sendSettings();
+    }
+
     // 창 resize 이벤트는 모바일 주소창이 오르내릴 때도 잦게 오므로, 캔버스 크기가 실제로 바뀔 때만 다시 잡는다.
     const sizeObserver = new ResizeObserver(() => {
       if (root.clientWidth === width && root.clientHeight === height) return;
@@ -115,6 +127,7 @@ function SnowfallCanvas() {
     readColor();
     sendSettings();
     handleVisibility();
+    watchResolution();
 
     sizeObserver.observe(root);
     document.addEventListener("visibilitychange", handleVisibility);
@@ -126,6 +139,7 @@ function SnowfallCanvas() {
       dispose();
       canvas?.remove();
       sizeObserver.disconnect();
+      resolutionQuery?.removeEventListener("change", handleResolution);
       document.removeEventListener("visibilitychange", handleVisibility);
       reducedQuery.removeEventListener("change", sendSettings);
       mobileQuery.removeEventListener("change", sendSettings);
