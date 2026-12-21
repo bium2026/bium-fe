@@ -301,6 +301,8 @@ function FridgePage() {
         name: values.name,
         emoji: values.emoji || null,
         expiresAt: values.expiresAt || null,
+        quantity: ingredient.quantity,
+        unit: ingredient.unit,
         version: ingredient.version,
       });
       setFridgeContents((prev) => replaceIngredient(prev, ingredient.id, toIngredient(updated)));
@@ -508,6 +510,14 @@ function FridgePage() {
             ? "다른 멤버가 먼저 넣었거나 뺀 장본 음식이에요. 냉장고를 다시 불러왔어요."
             : "다른 멤버가 먼저 넣었거나 뺀 장본 음식이에요. 새로고침해서 냉장고를 확인해 주세요.",
         );
+      } else if (error instanceof ApiError && error.code === "FRIDGE_DOOR_FULL") {
+        // 화면에서는 자리가 있었는데 그사이 다른 멤버가 문칸을 채웠다. 다시 받지 않으면 몇 번을 다시 해도 실패한다.
+        const reloaded = (await refreshContents(targetFridgeId)) !== null;
+        showNotice(
+          reloaded
+            ? "문칸이 가득 차서 넣지 못했어요. 냉장고를 다시 불러왔어요."
+            : "문칸이 가득 차서 넣지 못했어요. 새로고침해서 확인해 주세요.",
+        );
       } else {
         showNotice(getSaveErrorMessage(error, `${item.name}을(를) 넣지 못했어요. 다시 시도해 주세요.`));
       }
@@ -631,7 +641,7 @@ function FridgePage() {
     activeDrag?.kind === "fridge-item"
       ? activeDrag.ingredient
       : activeDrag?.kind === "purchased"
-        ? { ...activeDrag.item, version: 0 }
+        ? { ...activeDrag.item, quantity: null, unit: null, version: 0 }
         : null;
 
   return (
