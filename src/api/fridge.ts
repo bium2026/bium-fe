@@ -36,6 +36,10 @@ export type FridgeItemResponse = {
   expiresAt: string | null;
   // 냉장고에 넣은(산) 날 "YYYY-MM-DD", 모르면 null
   purchasedAt: string | null;
+  // 화면에는 보여 주지 않지만, 수정할 때 받은 그대로 다시 보내야 서버의 수량이 지워지지 않는다.
+  // 수량을 세지 않는 재료("있음")는 둘 다 null이다.
+  quantity: number | null;
+  unit: string | null;
   // 재료를 수정·삭제할 때 함께 보내 다른 멤버의 수정과 겹치지 않게 한다.
   version: number;
 };
@@ -141,6 +145,9 @@ export type FridgeItemUpdateRequest = {
   // 비우면 아이콘·유통기한을 지운다.
   emoji: string | null;
   expiresAt: string | null;
+  // 서버는 비어 있으면 수량을 세지 않는 재료로 바꾼다. 재료를 받을 때 온 값을 계산하지 않고 그대로, 둘을 함께 보낸다.
+  quantity: number | null;
+  unit: string | null;
   // 화면이 재료를 불러올 때 받은 값. 그사이 다른 멤버가 고쳤으면 409 CONCURRENT_MODIFICATION으로 실패한다.
   version: number;
 };
