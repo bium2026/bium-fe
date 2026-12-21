@@ -301,6 +301,8 @@ function FridgePage() {
         name: values.name,
         emoji: values.emoji || null,
         expiresAt: values.expiresAt || null,
+        quantity: ingredient.quantity,
+        unit: ingredient.unit,
         version: ingredient.version,
       });
       setFridgeContents((prev) => replaceIngredient(prev, ingredient.id, toIngredient(updated)));
@@ -631,7 +633,7 @@ function FridgePage() {
     activeDrag?.kind === "fridge-item"
       ? activeDrag.ingredient
       : activeDrag?.kind === "purchased"
-        ? { ...activeDrag.item, version: 0 }
+        ? { ...activeDrag.item, quantity: null, unit: null, version: 0 }
         : null;
 
   return (
