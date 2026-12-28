@@ -4,7 +4,7 @@
  */
 import { useId, useState } from "react";
 import styled from "@emotion/styled";
-import { CircleAlert, Eye, EyeOff, LockKeyhole, Mail, UserRound } from "lucide-react";
+import { CircleAlert, Eye, EyeOff } from "lucide-react";
 
 type AuthFieldProps = {
   label: string;
@@ -13,7 +13,6 @@ type AuthFieldProps = {
   onChange: (value: string) => void;
   onBlur?: () => void;
   autoComplete: string;
-  placeholder?: string;
   maxLength?: number;
   hint?: string;
   error?: string;
@@ -26,7 +25,6 @@ function AuthField({
   onChange,
   onBlur,
   autoComplete,
-  placeholder,
   maxLength,
   hint,
   error,
@@ -36,15 +34,11 @@ function AuthField({
   const [isPasswordVisible, setIsPasswordVisible] = useState(false);
 
   const isPassword = type === "password";
-  const Icon = isPassword ? LockKeyhole : type === "email" ? Mail : UserRound;
   const message = error ?? hint;
 
   return (
     <Wrapper>
-      <Label htmlFor={id}>{label}</Label>
-
       <InputBox>
-        <Icon size={19} strokeWidth={1.7} aria-hidden="true" />
         <Input
           id={id}
           type={isPassword ? (isPasswordVisible ? "text" : "password") : type}
@@ -52,7 +46,7 @@ function AuthField({
           onChange={(event) => onChange(event.target.value)}
           onBlur={onBlur}
           autoComplete={autoComplete}
-          placeholder={placeholder}
+          placeholder=" "
           maxLength={maxLength}
           // 모바일 키보드가 이메일 첫 글자를 대문자로 바꾸지 않게 한다.
           autoCapitalize="none"
@@ -60,14 +54,15 @@ function AuthField({
           aria-invalid={error ? true : undefined}
           aria-describedby={message ? messageId : undefined}
           $hasToggle={isPassword}
-          $invalid={Boolean(error)}
         />
+        <Label htmlFor={id}>{label}</Label>
 
         {isPassword && (
           <ToggleButton
             type="button"
             onClick={() => setIsPasswordVisible((prev) => !prev)}
-            aria-label={isPasswordVisible ? "비밀번호 숨기기" : "비밀번호 보기"}
+            aria-label={`${label} ${isPasswordVisible ? "숨기기" : "보기"}`}
+            aria-controls={id}
           >
             {isPasswordVisible ? <EyeOff size={18} aria-hidden="true" /> : <Eye size={18} aria-hidden="true" />}
           </ToggleButton>
@@ -88,45 +83,59 @@ export default AuthField;
 
 const Wrapper = styled.div`
   display: grid;
-  gap: 8px;
-`;
-
-const Label = styled.label`
-  font-size: 14px;
-  font-weight: 600;
-  color: var(--text);
+  gap: 6px;
+  min-width: 0;
 `;
 
 const InputBox = styled.div`
   position: relative;
+`;
 
-  > svg {
-    position: absolute;
-    left: 16px;
-    top: 50%;
-    transform: translateY(-50%);
-    pointer-events: none;
-    color: var(--text-muted);
+// 빈 placeholder로 브라우저 자동 완성까지 감지해, 값이 있을 때는 라벨을 위에 남긴다.
+const Label = styled.label`
+  position: absolute;
+  left: 16px;
+  top: 8px;
+  font-size: 16px;
+  line-height: 20px;
+  color: var(--scene-muted);
+  pointer-events: none;
+  transform-origin: left top;
+  transform: scale(0.75);
+
+  input:placeholder-shown:not(:focus) + & {
+    transform: translateY(10px);
+  }
+
+  input:focus + & {
+    color: var(--scene-accent);
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    transition: transform 0.16s ease;
   }
 `;
 
-const Input = styled.input<{ $hasToggle: boolean; $invalid: boolean }>`
+const Input = styled.input<{ $hasToggle: boolean }>`
+  display: block;
   width: 100%;
-  height: 52px;
-  border: 1px solid ${(props) => (props.$invalid ? "var(--danger)" : "var(--border)")};
-  border-radius: 14px;
-  padding: 0 ${(props) => (props.$hasToggle ? "52px" : "16px")} 0 46px;
-  background: color-mix(in srgb, var(--surface-soft) 42%, var(--surface));
-  box-shadow: inset 0 2px 3px color-mix(in srgb, var(--border) 18%, transparent);
+  height: 56px;
+  border: 1px solid color-mix(in srgb, currentColor 22%, transparent);
+  border-radius: 12px;
+  padding: 20px ${(props) => (props.$hasToggle ? "52px" : "16px")} 4px 15px;
+  background: color-mix(in srgb, var(--kitchen-caption) 7%, var(--kitchen-shade));
   font-size: 16px;
-  color: var(--text);
-  &:focus-visible {
-    background: var(--surface);
-    outline-color: var(--primary);
+  line-height: 20px;
+  color: var(--kitchen-caption);
+  caret-color: var(--scene-accent);
+
+  &:focus {
+    outline: 2px solid var(--scene-accent);
+    outline-offset: -2px;
   }
 
-  &::placeholder {
-    color: var(--text-subtle);
+  &[aria-invalid="true"] {
+    border-color: var(--scene-error);
   }
 `;
 
@@ -134,18 +143,18 @@ const ToggleButton = styled.button`
   position: absolute;
   top: 6px;
   right: 6px;
-  width: 40px;
-  height: 40px;
+  width: 44px;
+  height: 44px;
   border: 0;
   border-radius: 9999px;
   background: transparent;
-  color: var(--text-muted);
+  color: var(--scene-muted);
   display: grid;
   place-items: center;
   cursor: pointer;
 
   &:hover {
-    color: var(--text);
+    color: var(--kitchen-caption);
   }
 `;
 
@@ -157,11 +166,11 @@ const Message = styled.p<{ $error: boolean }>`
   font-size: 13px;
   font-weight: ${(props) => (props.$error ? 500 : 400)};
   line-height: 1.4;
-  color: ${(props) => (props.$error ? "var(--text)" : "var(--text-muted)")};
+  color: ${(props) => (props.$error ? "var(--scene-error)" : "var(--scene-muted)")};
 
   svg {
     flex-shrink: 0;
     margin-top: 1px;
-    color: var(--danger);
+    color: var(--scene-error);
   }
 `;

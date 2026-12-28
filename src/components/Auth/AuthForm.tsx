@@ -5,7 +5,7 @@
  */
 import type { FormEvent, ReactNode } from "react";
 import styled from "@emotion/styled";
-import { ArrowRight, CircleAlert, CircleCheck, Clock } from "lucide-react";
+import { CircleAlert, CircleCheck, Clock } from "lucide-react";
 
 type AuthFormProps = {
   submitLabel: string;
@@ -28,7 +28,7 @@ function AuthForm({ submitLabel, canSubmit, onSubmit, notice, error, children }:
     // 브라우저 기본 검증 말풍선 대신 각 입력 칸 아래에 직접 메시지를 보여 준다.
     <Form noValidate onSubmit={handleSubmit}>
       {notice && (
-        <FormMessage role="status" $iconColor={notice.tone === "success" ? "var(--success)" : "var(--warning)"}>
+        <FormMessage role="status" $iconColor="var(--scene-accent)">
           {notice.tone === "success" ? (
             <CircleCheck size={18} aria-hidden="true" />
           ) : (
@@ -39,14 +39,13 @@ function AuthForm({ submitLabel, canSubmit, onSubmit, notice, error, children }:
       )}
       {children}
       {error && (
-        <FormMessage role="alert" $iconColor="var(--danger)">
+        <FormMessage role="alert" $iconColor="var(--scene-error)">
           <CircleAlert size={18} aria-hidden="true" />
           {error}
         </FormMessage>
       )}
       <SubmitButton type="submit" disabled={!canSubmit}>
         {submitLabel}
-        <ArrowRight size={19} aria-hidden="true" />
       </SubmitButton>
     </Form>
   );
@@ -56,21 +55,20 @@ export default AuthForm;
 
 const Form = styled.form`
   display: grid;
-  gap: 20px;
+  gap: 14px;
 `;
 
-// 색은 아이콘에만 쓰고 바탕은 회색 칸으로 둬서 안내와 오류가 화면에서 튀지 않게 한다.
 const FormMessage = styled.p<{ $iconColor: string }>`
   display: flex;
   align-items: flex-start;
   gap: 8px;
   border-radius: 12px;
-  background: var(--surface-soft);
+  background: color-mix(in srgb, var(--kitchen-shade) 68%, transparent);
   padding: 12px 16px;
   font-size: 14px;
   font-weight: 500;
   line-height: 1.4;
-  color: var(--text);
+  color: var(--kitchen-caption);
 
   svg {
     flex-shrink: 0;
@@ -80,35 +78,23 @@ const FormMessage = styled.p<{ $iconColor: string }>`
 `;
 
 const SubmitButton = styled.button`
-  margin-top: 8px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 8px;
+  margin-top: 10px;
   height: 52px;
   border: 0;
-  border-radius: 9999px;
-  background: var(--primary);
-  color: var(--on-primary);
+  border-radius: 12px;
+  background: var(--scene-accent);
+  color: var(--kitchen-shade);
   padding: 0 20px;
   font-size: 16px;
   font-weight: 650;
-  box-shadow: inset 0 -3px 0 var(--selection), var(--shadow-sm);
   cursor: pointer;
-  transition: transform 0.12s ease;
 
-  @media (prefers-reduced-motion: no-preference) {
-    &:hover:not(:disabled) {
-      transform: translateY(-2px);
-    }
-
-    &:active:not(:disabled) {
-      transform: translateY(1px);
-    }
+  &:hover:not(:disabled) {
+    background: color-mix(in srgb, var(--scene-accent) 68%, var(--kitchen-caption));
   }
 
   &:disabled {
     cursor: not-allowed;
-    background: color-mix(in srgb, var(--primary) 78%, var(--disabled-bg));
+    background: color-mix(in srgb, var(--scene-accent) 82%, var(--kitchen-shade));
   }
 `;
