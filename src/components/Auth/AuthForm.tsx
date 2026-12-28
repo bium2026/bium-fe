@@ -28,7 +28,7 @@ function AuthForm({ submitLabel, canSubmit, onSubmit, notice, error, children }:
     // 브라우저 기본 검증 말풍선 대신 각 입력 칸 아래에 직접 메시지를 보여 준다.
     <Form noValidate onSubmit={handleSubmit}>
       {notice && (
-        <FormMessage role="status" $iconColor="var(--scene-accent)">
+        <FormMessage role="status" $iconColor={notice.tone === "success" ? "var(--primary)" : "var(--warning)"}>
           {notice.tone === "success" ? (
             <CircleCheck size={18} aria-hidden="true" />
           ) : (
@@ -39,7 +39,7 @@ function AuthForm({ submitLabel, canSubmit, onSubmit, notice, error, children }:
       )}
       {children}
       {error && (
-        <FormMessage role="alert" $iconColor="var(--scene-error)">
+        <FormMessage role="alert" $iconColor="var(--danger)">
           <CircleAlert size={18} aria-hidden="true" />
           {error}
         </FormMessage>
@@ -55,7 +55,7 @@ export default AuthForm;
 
 const Form = styled.form`
   display: grid;
-  gap: 14px;
+  gap: 12px;
 `;
 
 const FormMessage = styled.p<{ $iconColor: string }>`
@@ -63,12 +63,12 @@ const FormMessage = styled.p<{ $iconColor: string }>`
   align-items: flex-start;
   gap: 8px;
   border-radius: 12px;
-  background: color-mix(in srgb, var(--kitchen-shade) 68%, transparent);
+  background: var(--surface-soft);
   padding: 12px 16px;
   font-size: 14px;
   font-weight: 500;
   line-height: 1.4;
-  color: var(--kitchen-caption);
+  color: var(--text);
 
   svg {
     flex-shrink: 0;
@@ -78,23 +78,24 @@ const FormMessage = styled.p<{ $iconColor: string }>`
 `;
 
 const SubmitButton = styled.button`
-  margin-top: 10px;
+  margin-top: 12px;
   height: 52px;
   border: 0;
   border-radius: 12px;
-  background: var(--scene-accent);
-  color: var(--kitchen-shade);
+  background: var(--primary);
+  color: var(--on-primary);
   padding: 0 20px;
   font-size: 16px;
   font-weight: 650;
   cursor: pointer;
 
   &:hover:not(:disabled) {
-    background: color-mix(in srgb, var(--scene-accent) 68%, var(--kitchen-caption));
+    background: color-mix(in srgb, var(--primary) 84%, var(--text));
   }
 
   &:disabled {
     cursor: not-allowed;
-    background: color-mix(in srgb, var(--scene-accent) 82%, var(--kitchen-shade));
+    background: color-mix(in srgb, var(--primary) 12%, var(--surface));
+    color: var(--primary);
   }
 `;

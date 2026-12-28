@@ -98,7 +98,7 @@ const Label = styled.label`
   top: 8px;
   font-size: 16px;
   line-height: 20px;
-  color: var(--scene-muted);
+  color: var(--text-muted);
   pointer-events: none;
   transform-origin: left top;
   transform: scale(0.75);
@@ -108,7 +108,7 @@ const Label = styled.label`
   }
 
   input:focus + & {
-    color: var(--scene-accent);
+    color: var(--primary);
   }
 
   @media (prefers-reduced-motion: no-preference) {
@@ -120,22 +120,22 @@ const Input = styled.input<{ $hasToggle: boolean }>`
   display: block;
   width: 100%;
   height: 56px;
-  border: 1px solid color-mix(in srgb, currentColor 22%, transparent);
+  border: 1px solid var(--border);
   border-radius: 12px;
   padding: 20px ${(props) => (props.$hasToggle ? "52px" : "16px")} 4px 15px;
-  background: color-mix(in srgb, var(--kitchen-caption) 7%, var(--kitchen-shade));
+  background: var(--surface);
   font-size: 16px;
   line-height: 20px;
-  color: var(--kitchen-caption);
-  caret-color: var(--scene-accent);
+  color: var(--text);
+  caret-color: var(--primary);
 
   &:focus {
-    outline: 2px solid var(--scene-accent);
+    outline: 2px solid var(--primary);
     outline-offset: -2px;
   }
 
   &[aria-invalid="true"] {
-    border-color: var(--scene-error);
+    border-color: var(--danger);
   }
 `;
 
@@ -148,13 +148,13 @@ const ToggleButton = styled.button`
   border: 0;
   border-radius: 9999px;
   background: transparent;
-  color: var(--scene-muted);
+  color: var(--text-muted);
   display: grid;
   place-items: center;
   cursor: pointer;
 
   &:hover {
-    color: var(--kitchen-caption);
+    color: var(--text);
   }
 `;
 
@@ -166,11 +166,10 @@ const Message = styled.p<{ $error: boolean }>`
   font-size: 13px;
   font-weight: ${(props) => (props.$error ? 500 : 400)};
   line-height: 1.4;
-  color: ${(props) => (props.$error ? "var(--scene-error)" : "var(--scene-muted)")};
+  color: ${(props) => (props.$error ? "color-mix(in srgb, var(--danger) 72%, var(--text))" : "var(--text-muted)")};
 
   svg {
     flex-shrink: 0;
     margin-top: 1px;
-    color: var(--scene-error);
   }
 `;

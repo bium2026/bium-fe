@@ -25,10 +25,6 @@ export const lightTokens = css`
   --on-primary: #ffffff;
   --kitchen-leaf: #36734c;
   --kitchen-caption: #ffffff;
-  --kitchen-shade: #0c1918;
-  --scene-accent: #ffe4ae;
-  --scene-muted: #dcdad2;
-  --scene-error: #ffb7aa;
   /* 누를 수 없는 버튼. 흐리게(opacity) 하면 글자가 바탕에 묻혀서, 회색 칸과 그 위에서 4:1 넘게 읽히는 글자로 따로 둔다 */
   --disabled-bg: #f3f4f5;
   --disabled-text: #737881;
@@ -108,10 +104,6 @@ export const darkTokens = css`
   --on-primary: #132419;
   --kitchen-leaf: #addd9e;
   --kitchen-caption: #ffffff;
-  --kitchen-shade: #071222;
-  --scene-accent: #c7e5ff;
-  --scene-muted: #d0dce8;
-  --scene-error: #ffb7b1;
   /* --surface 위에서 칸이 보이고, 글자는 칸 위에서 5.5:1을 넘긴다 */
   --disabled-bg: #2a2d33;
   --disabled-text: #a3a8b1;
