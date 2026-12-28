@@ -194,7 +194,7 @@ const Card = styled.button<StyleProps & { $dragging: boolean; $interactive: bool
   /* 둥근 클레이 냉장고에 맞춰 모서리를 둥글게 하고 그림자를 아래로 부드럽게 둔다. */
   border-radius: ${(props) => (props.$variant === "shelf" ? "16px" : "12px")};
   background: ${(props) => (props.$freshness === "expired" ? "var(--surface-soft)" : "var(--surface)")};
-  box-shadow: var(--fridge-item-shadow);
+  box-shadow: inset 0 -3px 0 var(--surface-soft), var(--fridge-item-shadow);
   display: grid;
   min-width: 0;
   color: var(--text);
@@ -207,6 +207,18 @@ const Card = styled.button<StyleProps & { $dragging: boolean; $interactive: bool
   &:focus-visible {
     outline: 2px solid var(--text);
     outline-offset: 2px;
+  }
+
+  /* li는 끌기 좌표를 재는 기준이므로 카드 안의 재료만 들어 올린다. */
+  @media (hover: hover) and (prefers-reduced-motion: no-preference) {
+    &:enabled:hover {
+      border-color: var(--kitchen-leaf);
+      box-shadow: inset 0 -3px 0 var(--surface-soft), var(--shadow-sm);
+    }
+
+    &:enabled:hover > span:first-of-type {
+      transform: perspective(240px) translateZ(18px) rotateX(8deg);
+    }
   }
 
   ${(props) =>
@@ -257,6 +269,8 @@ const IconWrap = styled.span<{ $variant: IngredientItemProps["variant"] }>`
   display: inline-grid;
   place-items: center;
   line-height: 1;
+  transition: transform 0.2s ease-out;
+  filter: drop-shadow(0 3px 2px var(--fridge-shadow));
 `;
 
 // 아이콘 위쪽에 냄새 줄 세 개를 겹치지 않게 벌려 놓는다. 카드 밖으로 조금 나가도 되도록 클릭은 막지 않는다.
@@ -298,7 +312,7 @@ const Wisp = styled.svg<{ $index: number; $offset: number }>`
 `;
 
 const Icon = styled.span<MotionProps>`
-  font-size: ${(props) => (props.$variant === "shelf" ? "34px" : "24px")};
+  font-size: ${(props) => (props.$variant === "shelf" ? "40px" : "24px")};
   line-height: 1;
   filter: ${(props) => (props.$freshness === "expired" ? "grayscale(1)" : "none")};
   ${getIconAnimation}

@@ -1,6 +1,6 @@
 /*
  * 냉장고 본체와 양쪽 문칸을 그리는 보드다.
- * 말랑한 클레이 장난감처럼 두꺼운 흰 몸체 안에 구역 색 내부를 깊게 파고, 열린 양쪽 문에는 작은 욕조 모양 문칸과 금색 손잡이·경첩을, 몸체 아래에는 금색 다리를 단다.
+ * 세이지색 몸체 안에 구역 색 내부를 깊게 파고, 열린 양쪽 문에는 문칸과 금색 손잡이·경첩을 단다.
  * 지금 보고 있는 구역의 색으로 내부를 칠하고, 선반에는 재료 카드를, 문칸에는 정해진 칸 수만큼 재료와 빈 칸을 놓는다.
  * 선반과 문칸은 각각 재료를 끌어다 놓을 수 있는 칸이고, 칸 안에서는 끌어서 순서를 바꾼다.
  * 끌기는 화면(FridgePage)의 DndContext 안에서만 동작하고, 놓은 결과도 화면이 서버에 저장한다.
@@ -10,6 +10,7 @@ import { SortableContext, rectSortingStrategy, useSortable, verticalListSortingS
 import { CSS } from "@dnd-kit/utilities";
 import { keyframes } from "@emotion/react";
 import styled from "@emotion/styled";
+import sprout from "../../assets/kitchen/sprout.webp";
 import IngredientItem from "./IngredientItem";
 import ZoneAmbience from "./ZoneAmbience";
 import { DOOR_SLOT_COUNT, fridgeItemDragId, sectionDropId } from "./fridgeLayout";
@@ -26,6 +27,7 @@ type FridgeBoardProps = {
   zone: ZoneMeta;
   contents: ZoneIngredients;
   loading: boolean;
+  showMascot: boolean;
   // 첫 로딩이 1초를 넘겼을 때만 스켈레톤을 그린다. 그 전에는 자리만 비워 둔다.
   showSkeleton: boolean;
   // 옮기기 요청을 기다리는 동안에는 다시 끌지 못하게 막는다.
@@ -45,6 +47,7 @@ function FridgeBoard({
   zone,
   contents,
   loading,
+  showMascot,
   showSkeleton,
   dragDisabled,
   highlightedSection,
@@ -83,9 +86,11 @@ function FridgeBoard({
           </>
         )}
         <Cabinet>
+          {showMascot && !christmas && <Mascot src={sprout} alt="" draggable={false} />}
           {christmas && <FridgeGarland />}
           {christmas && <FridgeSnowCap variant="body" />}
           <Cavity>
+            <Lamp aria-hidden="true" />
             <ZoneAmbience zoneId={zone.id} />
             <ShelfArea $highlighted={highlightedSection === "shelf"}>
               <SortableContext
@@ -233,12 +238,14 @@ const shimmer = keyframes`
   100% { background-position: 160px 0; }
 `;
 
-// 손잡이·경첩·다리를 같은 금색 클레이로 칠한다. 왼쪽 위는 밝게, 오른쪽 아래는 어둡게 눌러 둥글게 보인다.
+// 경첩과 다리의 둥근 금속 표면에 세로로 빛이 비친다.
 const goldClay = `
-  background: var(--fridge-gold);
+  background: linear-gradient(100deg, var(--fridge-gold-shade), var(--fridge-gold-light) 26%,
+    var(--fridge-gold) 54%, var(--fridge-gold-shade) 88%, var(--fridge-gold-light));
   box-shadow:
     inset 2px 3px 3px -1px var(--fridge-gold-light),
-    inset -2px -4px 4px -1px var(--fridge-gold-shade);
+    inset -2px -4px 4px -1px var(--fridge-gold-shade),
+    0 3px 4px var(--fridge-shadow);
 `;
 
 // 하위 요소는 구역 색에서 만든 값만 보고 칠한다.
@@ -253,6 +260,10 @@ const Shell = styled.section<{ $tone: string }>`
   --zone-cavity: ${(props) => props.$tone};
   --zone-shade: color-mix(in srgb, ${(props) => props.$tone} 40%, var(--fridge-ink));
   --zone-drop: color-mix(in srgb, ${(props) => props.$tone} 86%, var(--text));
+  --enamel: linear-gradient(115deg, var(--fridge-body-light), transparent 14%, transparent 65%,
+    var(--fridge-body-shade) 100%), var(--fridge-body);
+  --liner: linear-gradient(to bottom, var(--fridge-body-shade), transparent 18%,
+    var(--fridge-glow) 100%), var(--zone-tone);
   --shelf-height: clamp(342px, calc(100dvh - 500px), 760px);
   --slot-row: max(56px, calc((var(--shelf-height) - 56px) / 5));
   --slot-gap: 10px;
@@ -266,7 +277,8 @@ const Shell = styled.section<{ $tone: string }>`
   align-items: start;
   padding: 0 16px 36px;
 
-  /* 바닥에 번지는 둥근 그림자 */
+  /* 몸체와 문이 바닥에 드리우는 그림자는 드롭 영역 밖에 둔다. */
+  &::before,
   &::after {
     content: "";
     position: absolute;
@@ -278,6 +290,15 @@ const Shell = styled.section<{ $tone: string }>`
     border-radius: 50%;
     background: var(--fridge-shadow);
     filter: blur(14px);
+    pointer-events: none;
+  }
+
+  &::before {
+    left: 2%;
+    right: 2%;
+    opacity: 0.48;
+    bottom: 24px;
+    height: 38px;
   }
 
   @media (max-width: 760px) {
@@ -297,20 +318,34 @@ const Shell = styled.section<{ $tone: string }>`
   }
 `;
 
-// 열린 문. 몸체와 같은 흰 클레이에, 안쪽 가장자리(몸체 쪽) 위·아래로 금색 경첩을 단다.
+// 각 문 안쪽의 경첩을 축으로 회전시킨다. 칸과 받침을 같은 평면에 둬서 드롭 위치도 함께 움직인다.
 // 경첩은 문과 몸체 사이 틈을 건너 두 쪽에 걸치도록 몸체보다 위에 그린다.
 const DoorPanel = styled.div<{ $side: DoorSide }>`
+  --hinge: ${(props) => (props.$side === "left" ? 1 : -1)};
+  --angle: 23deg;
+  --lens: 1050px;
   position: relative;
+  transform-origin: ${(props) => (props.$side === "left" ? "right" : "left")} center;
+  transform: perspective(var(--lens)) rotateY(calc(var(--hinge) * var(--angle)));
+
+  @media (prefers-reduced-motion: no-preference) {
+    transition: transform var(--door-duration, 0.72s) cubic-bezier(0.18, 0.8, 0.24, 1);
+    @starting-style {
+      transform: perspective(var(--lens)) rotateY(calc(var(--hinge) * 80deg));
+    }
+  }
+
   margin-top: 30px;
   border-radius: ${(props) => (props.$side === "left" ? "46px 26px 26px 46px" : "26px 46px 46px 26px")};
-  background: var(--fridge-body);
+  background: var(--enamel);
   padding: 14px;
   box-shadow:
     inset 3px 4px 3px -1px var(--fridge-body-light),
     inset 10px 12px 20px -10px var(--fridge-body-light),
     inset -3px -5px 5px -2px var(--fridge-body-shade),
     inset -12px -14px 24px -12px var(--fridge-body-shade),
-    0 16px 26px -18px var(--fridge-shadow);
+    0 5px 0 var(--fridge-body-shade),
+    0 22px 28px -14px var(--fridge-shadow);
 
   &::before,
   &::after {
@@ -333,6 +368,8 @@ const DoorPanel = styled.div<{ $side: DoorSide }>`
   }
 
   @media (max-width: 760px) {
+    --angle: 16deg;
+    --lens: 400px;
     margin-top: 20px;
     border-radius: ${(props) => (props.$side === "left" ? "24px 14px 14px 24px" : "14px 24px 24px 14px")};
     padding: 5px;
@@ -406,7 +443,7 @@ const DoorLiner = styled.div<{ $side: DoorSide }>`
 
   position: relative;
   border-radius: ${(props) => (props.$side === "left" ? "34px 14px 14px 34px" : "14px 34px 34px 14px")};
-  background: var(--zone-tone);
+  background: var(--liner);
   padding: var(--liner-top) var(--liner-x) var(--liner-bottom);
   box-shadow:
     inset 0 14px 16px -12px color-mix(in srgb, var(--zone-shade) 40%, transparent),
@@ -602,19 +639,34 @@ const HandleBow = styled(RibbonBow)<{ $side: DoorSide }>`
   }
 `;
 
-// 두껍고 말랑한 흰 몸체. 빛과 그늘을 넓게·좁게 두 겹씩 넣어 비닐 장난감처럼 볼록하게 보인다.
+// 캐릭터가 공구나 안내 문구를 가리지 않게 중앙의 빈 공간이 충분할 때만 보여 준다.
+const Mascot = styled.img`
+  position: absolute;
+  z-index: 2;
+  width: 106px;
+  bottom: calc(100% - 9px);
+  left: 50%;
+  transform: translateX(-50%);
+  pointer-events: none;
+
+  @media (max-width: 900px) {
+    display: none;
+  }
+`;
+
 const Cabinet = styled.div`
   position: relative;
   z-index: 1;
   border-radius: 56px;
-  background: var(--fridge-body);
+  background: var(--enamel);
   padding: 22px;
   box-shadow:
     inset 3px 4px 3px -1px var(--fridge-body-light),
     inset 16px 18px 28px -12px var(--fridge-body-light),
     inset -4px -6px 6px -2px var(--fridge-body-shade),
     inset -18px -22px 36px -16px var(--fridge-body-shade),
-    0 22px 32px -20px var(--fridge-shadow);
+    0 6px 0 var(--fridge-body-shade),
+    0 24px 32px -16px var(--fridge-shadow);
 
   @media (max-width: 760px) {
     border-radius: 30px;
@@ -633,11 +685,15 @@ const Cabinet = styled.div`
 const Cavity = styled.div`
   position: relative;
   border-radius: 38px;
-  background: var(--zone-cavity);
+  background:
+    radial-gradient(ellipse 60% 55% at 50% 0, var(--fridge-glow), transparent),
+    linear-gradient(125deg, transparent 24%, color-mix(in srgb, var(--fridge-body-light) 52%, transparent) 26%, transparent 48%),
+    var(--zone-cavity);
   padding: 20px 16px 18px;
   box-shadow:
-    inset 0 18px 22px -12px color-mix(in srgb, var(--zone-shade) 42%, transparent),
-    inset 14px 0 20px -14px color-mix(in srgb, var(--zone-shade) 32%, transparent),
+    inset 0 32px 32px -24px color-mix(in srgb, var(--zone-shade) 52%, transparent),
+    inset 22px 0 24px -14px color-mix(in srgb, var(--zone-shade) 33%, transparent),
+    inset -22px 0 24px -14px color-mix(in srgb, var(--zone-shade) 33%, transparent),
     inset -8px -10px 16px -8px var(--fridge-body-light),
     2px 3px 0 0 var(--fridge-body-light),
     -1px -2px 1px 0 var(--fridge-body-shade);
@@ -651,6 +707,32 @@ const Cavity = styled.div`
       inset -4px -6px 10px -6px var(--fridge-body-light),
       1px 2px 0 0 var(--fridge-body-light),
       -1px -1px 1px 0 var(--fridge-body-shade);
+  }
+`;
+
+const illuminate = keyframes`
+  from { opacity: 0; }
+  45% { opacity: 0.3; }
+  to { opacity: 1; }
+`;
+
+const Lamp = styled.span`
+  position: absolute;
+  top: 3px;
+  left: 41%;
+  width: 18%;
+  height: 9px;
+  border-radius: 2px 2px 50% 50% / 2px 2px 100% 100%;
+  pointer-events: none;
+  background: var(--kitchen-caption);
+  box-shadow: 0 2px 8px var(--fridge-gold-light), 0 8px 20px 6px var(--fridge-glow);
+
+  @media (prefers-reduced-motion: no-preference) {
+    animation: ${illuminate} var(--door-duration, 0.72s) ease-out;
+  }
+
+  @media (max-width: 760px) {
+    height: 5px;
   }
 `;
 
@@ -688,13 +770,14 @@ const ShelfList = styled.ul`
   scrollbar-width: thin;
   background-image: linear-gradient(
     to bottom,
-    transparent calc(var(--row) + 6px),
+    transparent calc(var(--row) - 4px),
+    color-mix(in srgb, var(--shelf-plank) 60%, transparent) calc(var(--row) - 4px),
     var(--fridge-shelf-edge) calc(var(--row) + 6px),
     var(--fridge-shelf-edge) calc(var(--row) + 8px),
-    color-mix(in srgb, var(--shelf-plank) 72%, transparent) calc(var(--row) + 8px),
-    color-mix(in srgb, var(--shelf-plank) 72%, transparent) calc(var(--row) + 16px),
-    color-mix(in srgb, var(--zone-shade) 22%, transparent) calc(var(--row) + 16px),
-    transparent calc(var(--row) + 23px)
+    color-mix(in srgb, var(--shelf-plank) 68%, transparent) calc(var(--row) + 8px),
+    color-mix(in srgb, var(--zone-shade) 16%, var(--shelf-plank)) calc(var(--row) + 14px),
+    color-mix(in srgb, var(--zone-shade) 28%, transparent) calc(var(--row) + 14px),
+    transparent calc(var(--row) + var(--gap))
   );
   background-size: 100% calc(var(--row) + var(--gap));
   background-attachment: local;
