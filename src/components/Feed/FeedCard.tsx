@@ -10,6 +10,7 @@ import { ChevronRight, MessageCircle } from "lucide-react";
 import { Link } from "react-router";
 import type { FeedFridge, FeedReaction, FeedStorages } from "../../api/feed";
 import ZoneDot from "../Common/ZoneDot";
+import { raisedCard, raisedTile } from "../Common/cardStyles";
 import { zoneMeta, type ZoneMeta } from "../Fridge/fridgeZones";
 import FeedReactions from "./FeedReactions";
 import { getAvatarText } from "./feedFormat";
@@ -36,7 +37,7 @@ function FeedCard({ fridge, onReactionChange, onSaveSettled }: FeedCardProps) {
   return (
     <Card aria-labelledby={titleId}>
       <Owner>
-        <Avatar aria-hidden="true">{getAvatarText(fridge.ownerNickname, fridge.name)}</Avatar>
+        <OwnerAvatar aria-hidden="true">{getAvatarText(fridge.ownerNickname, fridge.name)}</OwnerAvatar>
         <OwnerText>
           <Title id={titleId}>{fridge.name}</Title>
           <Meta>
@@ -92,25 +93,16 @@ const Card = styled.article`
   ${christmasSnowCap()}
   position: relative;
   min-width: 0;
-  border: 1px solid var(--border);
+  ${raisedCard}
   border-radius: 16px;
-  background: var(--surface);
   padding: 20px;
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   align-content: start;
   gap: 16px;
-  transition:
-    border-color 0.16s ease,
-    box-shadow 0.16s ease;
-
-  &:hover {
-    border-color: var(--text-subtle);
-    box-shadow: var(--shadow-sm);
-  }
 
   &:hover a {
-    border-color: var(--text-subtle);
+    border-color: var(--primary);
   }
 
   &:hover h2 {
@@ -121,10 +113,13 @@ const Card = styled.article`
   @media (max-width: 760px) {
     padding: 16px;
   }
+`;
 
-  @media (prefers-reduced-motion: reduce) {
-    transition: none;
-  }
+const OwnerAvatar = styled(Avatar)`
+  background-color: var(--block-mint);
+  color: var(--text);
+  ${raisedTile}
+  text-shadow: none;
 `;
 
 const Owner = styled.div`
@@ -229,7 +224,7 @@ const ViewLink = styled(Link)`
   border: 1px solid var(--border);
   border-radius: 9999px;
   background: var(--surface);
-  color: var(--text);
+  color: var(--primary);
   padding: 0 12px 0 16px;
   display: inline-flex;
   align-items: center;

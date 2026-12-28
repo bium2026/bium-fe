@@ -11,6 +11,7 @@ import styled from "@emotion/styled";
 import { ChevronRight, Trash2 } from "lucide-react";
 import { Link } from "react-router";
 import type { Recipe } from "../../api/recipe";
+import { raisedCard, raisedTile } from "../Common/cardStyles";
 import { formatCookTime, formatDifficulty, formatServings } from "./recipeFormat";
 import { getHoldings, type Holdings } from "./recipeHoldings";
 import { getRecipeTone } from "./recipeTone";
@@ -307,7 +308,8 @@ const Thumb = styled.span<{ $tone: string }>`
   width: 56px;
   height: 56px;
   border-radius: 12px;
-  background: ${(props) => props.$tone};
+  background-color: ${(props) => props.$tone};
+  ${raisedTile}
   color: var(--text);
   display: grid;
   place-items: center;
@@ -341,28 +343,11 @@ const Chevron = styled(ChevronRight)`
 const CardItem = styled.li`
   position: relative;
   min-width: 0;
-  border: 1px solid var(--border);
+  ${raisedCard}
   border-radius: 16px;
-  background: var(--surface);
   overflow: hidden;
   display: flex;
   flex-direction: column;
-  transition:
-    transform 0.18s ease,
-    box-shadow 0.18s ease;
-
-  &:hover {
-    transform: translateY(-2px);
-    box-shadow: var(--shadow-md);
-  }
-
-  @media (prefers-reduced-motion: reduce) {
-    transition: none;
-
-    &:hover {
-      transform: none;
-    }
-  }
 `;
 
 const CardLink = styled(Link)`
@@ -379,11 +364,11 @@ const CardLink = styled(Link)`
   }
 `;
 
-// 레시피 그림 칸. 같은 레시피는 늘 같은 파스텔 색이 되고, 가운데 옅은 원 위에 음식 이모지를 크게 둔다.
+// 레시피별 색 위에 테두리가 도톰한 접시와 음식 그림을 겹친다.
 const Cover = styled.span<{ $tone: string }>`
   position: relative;
   height: 168px;
-  background: ${(props) => props.$tone};
+  background: linear-gradient(125deg, var(--fridge-body-light), transparent 60%), ${(props) => props.$tone};
   display: grid;
   place-items: center;
 
@@ -393,8 +378,10 @@ const Cover = styled.span<{ $tone: string }>`
     width: 128px;
     height: 128px;
     border-radius: 50%;
-    background: var(--surface);
-    opacity: 0.5;
+    background: radial-gradient(circle closest-side,
+      var(--surface) 58%, var(--surface-soft) 68%, var(--border-soft) 74%,
+      var(--surface) 80%, var(--surface) 94%, var(--border) 100%);
+    box-shadow: 2px 4px 3px -2px var(--fridge-shadow), 4px 10px 14px -5px var(--fridge-shadow);
   }
 
   @media (max-width: 760px) {
@@ -409,6 +396,7 @@ const Cover = styled.span<{ $tone: string }>`
 
 const CoverEmoji = styled.span`
   position: relative;
+  text-shadow: 0 5px 4px var(--fridge-shadow);
   font-size: 72px;
   line-height: 1;
   font-weight: 700;

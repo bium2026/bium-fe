@@ -21,8 +21,11 @@ export const lightTokens = css`
   --border: #d6d9de;
   --border-soft: #e6e8eb;
   /* 주요 버튼과 고른 칩 */
-  --primary: #1a1c20;
+  --primary: #28553e;
   --on-primary: #ffffff;
+  --kitchen-leaf: #36734c;
+  --kitchen-caption: #ffffff;
+  --kitchen-shade: #141e12;
   /* 누를 수 없는 버튼. 흐리게(opacity) 하면 글자가 바탕에 묻혀서, 회색 칸과 그 위에서 4:1 넘게 읽히는 글자로 따로 둔다 */
   --disabled-bg: #f3f4f5;
   --disabled-text: #737881;
@@ -66,12 +69,12 @@ export const lightTokens = css`
   --zone-pantry: #f6e9cc;
   /* 구역 점(ZoneDot) 속을 구역 색과 글자색(--text)으로 섞는 비율. 라이트는 구역 색 그대로 쓴다 */
   --zone-dot-mix: 100%;
-  /* 3D 클레이 냉장고(FridgeBoard). 몸체·문은 분홍기 도는 따뜻한 흰색이고, 왼쪽 위 빛과 오른쪽 아래 그늘을 겹쳐 말랑하게 보인다 */
-  --fridge-body: #faf0ea;
+  /* 주방 장면 속 세이지색 에나멜. 밝은 반사광과 바닥으로 갈수록 짙어지는 그늘을 겹친다. */
+  --fridge-body: #cadbac;
   --fridge-body-light: rgba(255, 255, 255, 0.95);
-  --fridge-body-shade: rgba(150, 100, 80, 0.27);
+  --fridge-body-shade: rgba(52, 80, 40, 0.36);
   /* 몸체가 바닥에 드리우는 그림자 */
-  --fridge-shadow: rgba(110, 72, 56, 0.24);
+  --fridge-shadow: rgba(44, 62, 34, 0.28);
   /* 구역 색과 섞어 안쪽 벽 그늘을 만드는 짙은 색 */
   --fridge-ink: #4b3a34;
   /* 유리 선반 앞쪽 모서리 빛 */
@@ -98,8 +101,11 @@ export const darkTokens = css`
   --text-subtle: #8b919b;
   --border: #3a3e46;
   --border-soft: #2a2d33;
-  --primary: #eceef1;
-  --on-primary: #15161a;
+  --primary: #bde4ad;
+  --on-primary: #132419;
+  --kitchen-leaf: #addd9e;
+  --kitchen-caption: #ffffff;
+  --kitchen-shade: #09100b;
   /* --surface 위에서 칸이 보이고, 글자는 칸 위에서 5.5:1을 넘긴다 */
   --disabled-bg: #2a2d33;
   --disabled-text: #a3a8b1;
@@ -141,9 +147,8 @@ export const darkTokens = css`
   --zone-pantry: #574531;
   /* 짙은 구역 색 그대로면 점이 바탕에 묻혀서, 글자색을 섞어 한 단계 밝힌다 */
   --zone-dot-mix: 60%;
-  /* 짙은 바탕에서 흰 냉장고는 눈부셔서 따뜻한 짙은 회색 클레이로 그린다. 바탕(#111215)보다 두 단계 밝혀 윤곽이 보이게 한다 */
-  --fridge-body: #2e2b2b;
-  --fridge-body-light: rgba(255, 255, 255, 0.1);
+  --fridge-body: #344e3e;
+  --fridge-body-light: rgba(232, 255, 222, 0.23);
   --fridge-body-shade: rgba(0, 0, 0, 0.42);
   --fridge-shadow: rgba(0, 0, 0, 0.55);
   --fridge-ink: #07080a;

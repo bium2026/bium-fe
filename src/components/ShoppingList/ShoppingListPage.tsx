@@ -10,6 +10,7 @@
 import { useEffect, useId, useRef, useState } from "react";
 import { keyframes } from "@emotion/react";
 import styled from "@emotion/styled";
+import KitchenMiniature from "../Common/KitchenMiniature";
 import { ChevronDown, Refrigerator, Trash2, X } from "lucide-react";
 import { ApiError, NETWORK_ERROR } from "../../api/client";
 import { getMyFridge } from "../../api/fridge";
@@ -442,7 +443,10 @@ function ShoppingListPage() {
   return (
     <Wrapper>
       <TitleRow>
-        <h1>장보기 목록</h1>
+        <h1>
+          <KitchenMiniature name="shopping" />
+          장보기 목록
+        </h1>
       </TitleRow>
 
       {notice && (
