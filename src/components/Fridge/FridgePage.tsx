@@ -744,19 +744,19 @@ function FridgePage() {
               </ToolbarButton>
             </ToolbarGroup>
           )}
-          <Notice role="status">{notice}</Notice>
+          <Notice role="status">{notice && <span>{notice}</span>}</Notice>
           <ReceiptFileInput ref={receiptInputRef} onSelect={handleReceiptSelect} />
         </Toolbar>
 
         {load.status === "error" ? (
-          <EmptyState
+          <BoardMessage
             kind="error"
             title="냉장고 재료를 불러오지 못했어요."
             description={load.message}
             action={{ label: "다시 시도", onClick: handleRetry }}
           />
         ) : load.status === "empty" ? (
-          <EmptyState
+          <BoardMessage
             kind="first"
             icon={Refrigerator}
             title="연결된 냉장고가 없어요."
@@ -894,6 +894,13 @@ const Toolbar = styled.div`
   gap: 8px 16px;
 `;
 
+const BoardMessage = styled(EmptyState)`
+  max-width: 560px;
+  border-radius: 16px;
+  background: var(--surface);
+  box-shadow: var(--shadow-md);
+`;
+
 const ToolbarGroup = styled.div`
   display: flex;
   align-items: center;
@@ -908,6 +915,14 @@ const Notice = styled.p`
   font-size: 14px;
   font-weight: 480;
   word-break: keep-all;
+
+  > span {
+    display: inline-block;
+    background: var(--surface);
+    border-radius: 12px;
+    padding: 8px 12px;
+    box-shadow: var(--shadow-sm);
+  }
 
   &:empty {
     display: none;

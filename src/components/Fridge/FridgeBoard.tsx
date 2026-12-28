@@ -10,7 +10,7 @@ import { SortableContext, rectSortingStrategy, useSortable, verticalListSortingS
 import { CSS } from "@dnd-kit/utilities";
 import { keyframes } from "@emotion/react";
 import styled from "@emotion/styled";
-import sprout from "../../assets/kitchen/sprout.webp";
+import cat from "../../assets/kitchen/cat.webp";
 import IngredientItem from "./IngredientItem";
 import ZoneAmbience from "./ZoneAmbience";
 import { DOOR_SLOT_COUNT, fridgeItemDragId, sectionDropId } from "./fridgeLayout";
@@ -86,7 +86,7 @@ function FridgeBoard({
           </>
         )}
         <Cabinet>
-          {showMascot && !christmas && <Mascot src={sprout} alt="" draggable={false} />}
+          {showMascot && !christmas && <Mascot src={cat} alt="" draggable={false} />}
           {christmas && <FridgeGarland />}
           {christmas && <FridgeSnowCap variant="body" />}
           <Cavity>
@@ -643,10 +643,11 @@ const HandleBow = styled(RibbonBow)<{ $side: DoorSide }>`
 const Mascot = styled.img`
   position: absolute;
   z-index: 2;
-  width: 106px;
-  bottom: calc(100% - 9px);
+  width: 134px;
+  bottom: calc(100% - 11px);
   left: 50%;
   transform: translateX(-50%);
+  filter: drop-shadow(0 3px 2px var(--fridge-body-shade));
   pointer-events: none;
 
   @media (max-width: 900px) {

@@ -8,7 +8,7 @@ import { css } from "@emotion/react";
 // 라이트 테마. 남색 '내 냉장고' 카드처럼 두 테마에서 같은 모습이어야 하는 블록은 이 값을 안쪽에 다시 걸어 쓴다.
 export const lightTokens = css`
   --bg: #ffffff;
-  --bg-ivory: #ffffff;
+  --bg-ivory: #fbf8f2;
   /* 흰 패널(라이트에서는 1px --border 테두리와 함께 쓴다) */
   --surface: #ffffff;
   /* 칩, 입력칸, 타일, 회색 칸 */
@@ -25,7 +25,10 @@ export const lightTokens = css`
   --on-primary: #ffffff;
   --kitchen-leaf: #36734c;
   --kitchen-caption: #ffffff;
-  --kitchen-shade: #141e12;
+  --kitchen-shade: #0c1918;
+  --scene-accent: #ffe4ae;
+  --scene-muted: #dcdad2;
+  --scene-error: #ffb7aa;
   /* 누를 수 없는 버튼. 흐리게(opacity) 하면 글자가 바탕에 묻혀서, 회색 칸과 그 위에서 4:1 넘게 읽히는 글자로 따로 둔다 */
   --disabled-bg: #f3f4f5;
   --disabled-text: #737881;
@@ -70,11 +73,11 @@ export const lightTokens = css`
   /* 구역 점(ZoneDot) 속을 구역 색과 글자색(--text)으로 섞는 비율. 라이트는 구역 색 그대로 쓴다 */
   --zone-dot-mix: 100%;
   /* 주방 장면 속 세이지색 에나멜. 밝은 반사광과 바닥으로 갈수록 짙어지는 그늘을 겹친다. */
-  --fridge-body: #cadbac;
-  --fridge-body-light: rgba(255, 255, 255, 0.95);
-  --fridge-body-shade: rgba(52, 80, 40, 0.36);
+  --fridge-body: #b1bc8b;
+  --fridge-body-light: rgba(255, 250, 219, 0.88);
+  --fridge-body-shade: rgba(44, 58, 26, 0.42);
   /* 몸체가 바닥에 드리우는 그림자 */
-  --fridge-shadow: rgba(44, 62, 34, 0.28);
+  --fridge-shadow: rgba(54, 33, 12, 0.38);
   /* 구역 색과 섞어 안쪽 벽 그늘을 만드는 짙은 색 */
   --fridge-ink: #4b3a34;
   /* 유리 선반 앞쪽 모서리 빛 */
@@ -93,7 +96,7 @@ export const lightTokens = css`
 // 그 위 밝은 글자(--text)가 7:1 이상으로 읽히게 한다. 냉장고 구역은 냉장(하늘)·냉동(보라)·실온(나무색)이 서로 다른 색으로 보여야 한다.
 export const darkTokens = css`
   --bg: #111215;
-  --bg-ivory: #111215;
+  --bg-ivory: #0d1924;
   --surface: #1a1c20;
   --surface-soft: #26282e;
   --text: #eceef1;
@@ -105,7 +108,10 @@ export const darkTokens = css`
   --on-primary: #132419;
   --kitchen-leaf: #addd9e;
   --kitchen-caption: #ffffff;
-  --kitchen-shade: #09100b;
+  --kitchen-shade: #071222;
+  --scene-accent: #c7e5ff;
+  --scene-muted: #d0dce8;
+  --scene-error: #ffb7b1;
   /* --surface 위에서 칸이 보이고, 글자는 칸 위에서 5.5:1을 넘긴다 */
   --disabled-bg: #2a2d33;
   --disabled-text: #a3a8b1;
@@ -147,8 +153,8 @@ export const darkTokens = css`
   --zone-pantry: #574531;
   /* 짙은 구역 색 그대로면 점이 바탕에 묻혀서, 글자색을 섞어 한 단계 밝힌다 */
   --zone-dot-mix: 60%;
-  --fridge-body: #344e3e;
-  --fridge-body-light: rgba(232, 255, 222, 0.23);
+  --fridge-body: #304c48;
+  --fridge-body-light: rgba(191, 222, 255, 0.32);
   --fridge-body-shade: rgba(0, 0, 0, 0.42);
   --fridge-shadow: rgba(0, 0, 0, 0.55);
   --fridge-ink: #07080a;
