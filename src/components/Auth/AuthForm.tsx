@@ -5,7 +5,7 @@
  */
 import type { FormEvent, ReactNode } from "react";
 import styled from "@emotion/styled";
-import { CircleAlert, CircleCheck, Clock } from "lucide-react";
+import { ArrowRight, CircleAlert, CircleCheck, Clock } from "lucide-react";
 
 type AuthFormProps = {
   submitLabel: string;
@@ -46,6 +46,7 @@ function AuthForm({ submitLabel, canSubmit, onSubmit, notice, error, children }:
       )}
       <SubmitButton type="submit" disabled={!canSubmit}>
         {submitLabel}
+        <ArrowRight size={19} aria-hidden="true" />
       </SubmitButton>
     </Form>
   );
@@ -55,7 +56,7 @@ export default AuthForm;
 
 const Form = styled.form`
   display: grid;
-  gap: 16px;
+  gap: 20px;
 `;
 
 // 색은 아이콘에만 쓰고 바탕은 회색 칸으로 둬서 안내와 오류가 화면에서 튀지 않게 한다.
@@ -80,25 +81,34 @@ const FormMessage = styled.p<{ $iconColor: string }>`
 
 const SubmitButton = styled.button`
   margin-top: 8px;
-  height: 48px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  height: 52px;
   border: 0;
   border-radius: 9999px;
   background: var(--primary);
   color: var(--on-primary);
   padding: 0 20px;
-  font-size: 15px;
-  font-weight: 600;
+  font-size: 16px;
+  font-weight: 650;
+  box-shadow: inset 0 -3px 0 var(--selection), var(--shadow-sm);
   cursor: pointer;
   transition: transform 0.12s ease;
 
-  &:active:not(:disabled) {
-    transform: scale(0.98);
+  @media (prefers-reduced-motion: no-preference) {
+    &:hover:not(:disabled) {
+      transform: translateY(-2px);
+    }
+
+    &:active:not(:disabled) {
+      transform: translateY(1px);
+    }
   }
 
   &:disabled {
     cursor: not-allowed;
-    border-color: transparent;
-    background: var(--disabled-bg);
-    color: var(--disabled-text);
+    background: color-mix(in srgb, var(--primary) 78%, var(--disabled-bg));
   }
 `;

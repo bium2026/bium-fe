@@ -4,7 +4,7 @@
  */
 import { useId, useState } from "react";
 import styled from "@emotion/styled";
-import { CircleAlert, Eye, EyeOff } from "lucide-react";
+import { CircleAlert, Eye, EyeOff, LockKeyhole, Mail, UserRound } from "lucide-react";
 
 type AuthFieldProps = {
   label: string;
@@ -36,6 +36,7 @@ function AuthField({
   const [isPasswordVisible, setIsPasswordVisible] = useState(false);
 
   const isPassword = type === "password";
+  const Icon = isPassword ? LockKeyhole : type === "email" ? Mail : UserRound;
   const message = error ?? hint;
 
   return (
@@ -43,6 +44,7 @@ function AuthField({
       <Label htmlFor={id}>{label}</Label>
 
       <InputBox>
+        <Icon size={19} strokeWidth={1.7} aria-hidden="true" />
         <Input
           id={id}
           type={isPassword ? (isPasswordVisible ? "text" : "password") : type}
@@ -97,20 +99,31 @@ const Label = styled.label`
 
 const InputBox = styled.div`
   position: relative;
+
+  > svg {
+    position: absolute;
+    left: 16px;
+    top: 50%;
+    transform: translateY(-50%);
+    pointer-events: none;
+    color: var(--text-muted);
+  }
 `;
 
-// 테두리 없는 회색 칸이다. 오류일 때만 안쪽 1px 빨간 줄로 표시해 칸 크기가 바뀌지 않게 한다.
 const Input = styled.input<{ $hasToggle: boolean; $invalid: boolean }>`
   width: 100%;
-  height: 48px;
-  border: 0;
-  border-radius: 12px;
-  padding: 0 ${(props) => (props.$hasToggle ? "52px" : "16px")} 0 16px;
-  background: var(--surface-soft);
-  box-shadow: ${(props) => (props.$invalid ? "inset 0 0 0 1px var(--danger)" : "none")};
+  height: 52px;
+  border: 1px solid ${(props) => (props.$invalid ? "var(--danger)" : "var(--border)")};
+  border-radius: 14px;
+  padding: 0 ${(props) => (props.$hasToggle ? "52px" : "16px")} 0 46px;
+  background: color-mix(in srgb, var(--surface-soft) 42%, var(--surface));
+  box-shadow: inset 0 2px 3px color-mix(in srgb, var(--border) 18%, transparent);
   font-size: 16px;
   color: var(--text);
-  outline-color: var(--text);
+  &:focus-visible {
+    background: var(--surface);
+    outline-color: var(--primary);
+  }
 
   &::placeholder {
     color: var(--text-subtle);
@@ -119,8 +132,8 @@ const Input = styled.input<{ $hasToggle: boolean; $invalid: boolean }>`
 
 const ToggleButton = styled.button`
   position: absolute;
-  top: 4px;
-  right: 4px;
+  top: 6px;
+  right: 6px;
   width: 40px;
   height: 40px;
   border: 0;
