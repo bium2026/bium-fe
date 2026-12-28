@@ -56,7 +56,7 @@ function AppHeader() {
     <Header>
       <Brand to="/fridge" aria-label="Bium 홈, 내 냉장고로 이동">
         <LogoMark>
-          <BiumLogo size={32} />
+          <BiumLogo size={26} />
           {christmas && <LogoHat />}
         </LogoMark>
         <BrandName>Bium</BrandName>
@@ -147,7 +147,7 @@ const Brand = styled(Link)`
   display: flex;
   align-items: center;
   gap: 7px;
-  color: var(--primary);
+  color: var(--text);
   text-decoration: none;
 
   &:focus-visible {
@@ -174,8 +174,8 @@ const LogoHat = styled(SantaHat)`
 
 const BrandName = styled.span`
   font-size: 24px;
-  font-weight: 820;
-  letter-spacing: -1px;
+  font-weight: 700;
+  letter-spacing: -0.26px;
 
   /* 첫 줄에 브랜드 86px, 오른쪽 칸 336px(이름 58px + 냉장고 버튼 나머지 68px + 버튼 다섯 개 210px), 헤더 좌우 여백 28px, 간격 12px(합 462px)이 들어가지 않는 폭에서는 냉장고 이름을 지키려고 글자를 숨기고 로고만 남긴다. 5px은 여유로 둔다. */
   @media (max-width: 467px) {
