@@ -26,7 +26,7 @@ import {
 import type { ShoppingListItem } from "../../api/shoppingList";
 import { useFridgeStore } from "../../store/fridgeStore";
 import EmptyState from "../Common/EmptyState";
-import PurchaseCalendar from "./PurchaseCalendar";
+import PurchaseCalendar from "./PurchaseCalendar.tsx";
 import ShoppingAddForm from "./ShoppingAddForm";
 import ShoppingSection from "./ShoppingSection";
 import { christmasSnowCap } from "../Christmas/christmasSnowCap";
