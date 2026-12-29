@@ -744,19 +744,19 @@ function FridgePage() {
               </ToolbarButton>
             </ToolbarGroup>
           )}
-          <Notice role="status">{notice}</Notice>
+          <Notice role="status">{notice && <span>{notice}</span>}</Notice>
           <ReceiptFileInput ref={receiptInputRef} onSelect={handleReceiptSelect} />
         </Toolbar>
 
         {load.status === "error" ? (
-          <EmptyState
+          <BoardMessage
             kind="error"
             title="냉장고 재료를 불러오지 못했어요."
             description={load.message}
             action={{ label: "다시 시도", onClick: handleRetry }}
           />
         ) : load.status === "empty" ? (
-          <EmptyState
+          <BoardMessage
             kind="first"
             icon={Refrigerator}
             title="연결된 냉장고가 없어요."
@@ -766,11 +766,12 @@ function FridgePage() {
         ) : (
           <BoardLayout $panelOpen={isPanelOpen}>
             {/* 구역이 바뀔 때마다 key가 바뀌어 슬라이드 애니메이션이 다시 재생된다. */}
-            <SlidingStage key={zoneId} $direction={direction}>
+            <SlidingStage key={zoneId} $direction={direction} data-dragging={activeDrag !== null}>
               <FridgeBoard
                 zone={zone}
                 contents={contents}
                 loading={isLoading}
+                showMascot={!notice && !isPanelOpen}
                 showSkeleton={showSkeleton}
                 dragDisabled={isMoving}
                 highlightedSection={highlightedSection}
@@ -875,6 +876,13 @@ const Pager = styled.div`
   grid-template-columns: 48px minmax(0, 1fr) 48px;
   align-items: center;
   gap: 8px;
+
+  /* 좁은 화면에서는 구역 탭이 화살표 사이에서 접히지 않게 두 번째 줄 전체를 쓴다. */
+  @media (max-width: 480px) {
+    > button {
+      grid-row: 1;
+    }
+  }
 `;
 
 const Toolbar = styled.div`
@@ -884,6 +892,13 @@ const Toolbar = styled.div`
   justify-content: space-between;
   flex-wrap: wrap;
   gap: 8px 16px;
+`;
+
+const BoardMessage = styled(EmptyState)`
+  max-width: 560px;
+  border-radius: 16px;
+  background: var(--surface);
+  box-shadow: var(--shadow-md);
 `;
 
 const ToolbarGroup = styled.div`
@@ -900,6 +915,14 @@ const Notice = styled.p`
   font-size: 14px;
   font-weight: 480;
   word-break: keep-all;
+
+  > span {
+    display: inline-block;
+    background: var(--surface);
+    border-radius: 12px;
+    padding: 8px 12px;
+    box-shadow: var(--shadow-sm);
+  }
 
   &:empty {
     display: none;
@@ -1021,6 +1044,10 @@ const ZoneCenter = styled.div`
   display: grid;
   justify-items: center;
   gap: 14px;
+
+  @media (max-width: 480px) {
+    display: contents;
+  }
 `;
 
 const ZoneHeading = styled.div`
@@ -1028,6 +1055,10 @@ const ZoneHeading = styled.div`
   justify-items: center;
   gap: 4px;
   text-align: center;
+
+  @media (max-width: 480px) {
+    grid-area: 1 / 2;
+  }
 `;
 
 // 세 구역을 한 줄 탭 묶음으로 두고, 보고 있는 구역만 --primary 칸으로 채워 두 테마 모두 가장 진하게 보이게 한다.
@@ -1038,6 +1069,13 @@ const ZoneShortcuts = styled.div`
   display: inline-flex;
   align-items: center;
   gap: 2px;
+  box-shadow: inset 0 2px 3px var(--border-soft);
+
+  @media (max-width: 480px) {
+    grid-area: 2 / 1 / 3 / -1;
+    justify-self: center;
+    max-width: 100%;
+  }
 `;
 
 const ZoneShortcut = styled.button<{ $current: boolean }>`
@@ -1088,6 +1126,12 @@ const SlidingStage = styled.div<{ $direction: SlideDirection }>`
   display: grid;
   justify-items: center;
   animation: ${(props) => (props.$direction === "prev" ? slideFromPrev : slideFromNext)} 0.26s ease;
+
+  /* 구역을 넘기며 끌 때 dnd-kit이 처음 잰 문칸 위치와 실제로 놓을 위치가 같아야 한다. */
+  &[data-dragging="true"] {
+    animation-duration: 0s;
+    --door-duration: 0s;
+  }
 
   @media (prefers-reduced-motion: reduce) {
     animation: none;

@@ -28,7 +28,7 @@ function AuthForm({ submitLabel, canSubmit, onSubmit, notice, error, children }:
     // 브라우저 기본 검증 말풍선 대신 각 입력 칸 아래에 직접 메시지를 보여 준다.
     <Form noValidate onSubmit={handleSubmit}>
       {notice && (
-        <FormMessage role="status" $iconColor={notice.tone === "success" ? "var(--success)" : "var(--warning)"}>
+        <FormMessage role="status" $iconColor={notice.tone === "success" ? "var(--primary)" : "var(--warning)"}>
           {notice.tone === "success" ? (
             <CircleCheck size={18} aria-hidden="true" />
           ) : (
@@ -55,10 +55,9 @@ export default AuthForm;
 
 const Form = styled.form`
   display: grid;
-  gap: 16px;
+  gap: 12px;
 `;
 
-// 색은 아이콘에만 쓰고 바탕은 회색 칸으로 둬서 안내와 오류가 화면에서 튀지 않게 한다.
 const FormMessage = styled.p<{ $iconColor: string }>`
   display: flex;
   align-items: flex-start;
@@ -79,26 +78,24 @@ const FormMessage = styled.p<{ $iconColor: string }>`
 `;
 
 const SubmitButton = styled.button`
-  margin-top: 8px;
-  height: 48px;
+  margin-top: 12px;
+  height: 52px;
   border: 0;
-  border-radius: 9999px;
+  border-radius: 12px;
   background: var(--primary);
   color: var(--on-primary);
   padding: 0 20px;
-  font-size: 15px;
-  font-weight: 600;
+  font-size: 16px;
+  font-weight: 650;
   cursor: pointer;
-  transition: transform 0.12s ease;
 
-  &:active:not(:disabled) {
-    transform: scale(0.98);
+  &:hover:not(:disabled) {
+    background: color-mix(in srgb, var(--primary) 84%, var(--text));
   }
 
   &:disabled {
     cursor: not-allowed;
-    border-color: transparent;
-    background: var(--disabled-bg);
-    color: var(--disabled-text);
+    background: color-mix(in srgb, var(--primary) 12%, var(--surface));
+    color: var(--primary);
   }
 `;

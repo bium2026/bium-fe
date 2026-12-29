@@ -99,6 +99,7 @@ const Header = styled.header`
   height: 56px;
   border-bottom: 1px solid var(--border);
   background: var(--surface);
+  box-shadow: 0 2px 16px color-mix(in srgb, var(--fridge-shadow) 20%, transparent);
   padding: 0 max(32px, calc((100vw - 1280px) / 2));
   display: grid;
   /* 메뉴가 가운데에서 벗어나는 정도는 (왼쪽 칸 - 오른쪽 칸) / 2라서, 왼쪽 칸을 오른쪽 칸에 되도록 가깝게 둔다.
@@ -210,9 +211,9 @@ const Menu = styled.nav`
 const MenuLink = styled(NavLink)`
   height: 100%;
   border-bottom: 2px solid transparent;
-  color: var(--text);
+  color: var(--text-muted);
   font-size: 16px;
-  font-weight: 330;
+  font-weight: 460;
   text-decoration: none;
   padding: 0 2px;
   display: inline-flex;
@@ -220,9 +221,14 @@ const MenuLink = styled(NavLink)`
   gap: 6px;
   white-space: nowrap;
 
+  &:hover,
   &.active {
-    border-bottom-color: var(--text);
-    font-weight: 540;
+    color: var(--primary);
+  }
+
+  &.active {
+    border-bottom-color: var(--primary);
+    font-weight: 680;
   }
 
   &:focus-visible {

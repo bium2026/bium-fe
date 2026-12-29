@@ -5,6 +5,7 @@
  */
 import { useEffect, useRef, useState } from "react";
 import styled from "@emotion/styled";
+import KitchenMiniature from "../Common/KitchenMiniature";
 import { Bookmark, ChevronDown, Refrigerator } from "lucide-react";
 import { useSearchParams } from "react-router";
 import { getFeed, type FeedFridge, type FeedReaction } from "../../api/feed";
@@ -40,7 +41,10 @@ function FeedPage() {
 
   return (
     <Wrapper>
-      <PageTitle>냉장고 피드</PageTitle>
+      <PageTitle>
+        <KitchenMiniature name="feed" />
+        냉장고 피드
+      </PageTitle>
 
       <Layout>
         <FeedArea>

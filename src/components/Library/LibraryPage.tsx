@@ -11,6 +11,7 @@
 import { useEffect, useRef, useState } from "react";
 import { keyframes } from "@emotion/react";
 import styled from "@emotion/styled";
+import KitchenMiniature from "../Common/KitchenMiniature";
 import { BookOpen, Plus, Search } from "lucide-react";
 import { useSearchParams } from "react-router";
 import { ApiError } from "../../api/client";
@@ -381,7 +382,10 @@ function LibraryPage() {
     <Wrapper>
       <TitleRow>
         <TitleGroup>
-          <Title>식재료 도감</Title>
+          <Title>
+            <KitchenMiniature name="library" />
+            식재료 도감
+          </Title>
           {status === "success" && <Total>재료 {ingredients.length}개</Total>}
         </TitleGroup>
         <AddButton type="button" onClick={() => setIsAddOpen(true)} disabled={status !== "success"}>

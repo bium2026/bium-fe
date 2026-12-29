@@ -131,9 +131,8 @@ function SignupForm({ onSuccess }: SignupFormProps) {
         onChange={changeField("email")}
         onBlur={touchField("email")}
         autoComplete="email"
-        placeholder="이메일을 입력해 주세요"
         maxLength={255}
-        hint="로그인할 때 쓰고, 유통기한 알림도 이 주소로 받아요"
+        hint="로그인과 유통기한 알림에 사용해요."
         error={visibleError("email")}
       />
       <AuthField
@@ -143,7 +142,6 @@ function SignupForm({ onSuccess }: SignupFormProps) {
         onChange={changeField("password")}
         onBlur={touchField("password")}
         autoComplete="new-password"
-        placeholder="비밀번호를 입력해 주세요"
         maxLength={20}
         hint="영문, 숫자 포함 8~20자"
         error={visibleError("password")}
@@ -155,7 +153,6 @@ function SignupForm({ onSuccess }: SignupFormProps) {
         onChange={changeField("passwordConfirm")}
         onBlur={touchField("passwordConfirm")}
         autoComplete="new-password"
-        placeholder="비밀번호를 한 번 더 입력해 주세요"
         maxLength={20}
         error={visibleError("passwordConfirm")}
       />
@@ -165,7 +162,6 @@ function SignupForm({ onSuccess }: SignupFormProps) {
         onChange={changeField("nickname")}
         onBlur={touchField("nickname")}
         autoComplete="nickname"
-        placeholder="닉네임을 입력해 주세요"
         maxLength={10}
         hint="2~10자"
         error={visibleError("nickname")}

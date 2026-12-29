@@ -11,6 +11,7 @@ import styled from "@emotion/styled";
 import { Check, Plus, Refrigerator, Star } from "lucide-react";
 import type { StorageType } from "../../api/fridge";
 import type { CatalogIngredient } from "../../api/ingredientCatalog";
+import { raisedCard, raisedTile } from "../Common/cardStyles";
 import IngredientIcon from "../Common/IngredientIcon";
 import { storageLabel } from "./libraryStorage";
 import { playSound } from "../../sound/soundEffects";
@@ -95,9 +96,8 @@ function IngredientCard({
           aria-disabled={isSavingFavorite || undefined}
           aria-pressed={ingredient.favorite}
           aria-label={`${ingredient.name} 즐겨찾기`}
-          $active={ingredient.favorite}
         >
-          <Star size={20} aria-hidden="true" fill={ingredient.favorite ? "currentColor" : "none"} />
+          <Star size={20} aria-hidden="true" />
         </RoundButton>
       </CardTop>
 
@@ -156,17 +156,12 @@ const Card = styled.article`
   position: relative;
   min-width: 0;
   min-height: 160px;
-  border: 1px solid var(--border);
+  ${raisedCard}
   border-radius: 12px;
-  background: var(--surface);
   padding: 16px;
   display: flex;
   flex-direction: column;
   gap: 12px;
-
-  &:hover {
-    border-color: var(--text-muted);
-  }
 
   @media (max-width: 760px) {
     min-height: 148px;
@@ -188,7 +183,8 @@ const IconTile = styled.div`
   width: 48px;
   height: 48px;
   border-radius: 12px;
-  background: var(--surface-soft);
+  background-color: color-mix(in srgb, var(--block-mint) 62%, var(--surface-soft));
+  ${raisedTile}
   display: grid;
   place-items: center;
   overflow: hidden;
@@ -249,7 +245,7 @@ const ScreenReaderOnly = styled.span`
   white-space: nowrap;
 `;
 
-const RoundButton = styled.button<{ $active?: boolean }>`
+const RoundButton = styled.button`
   position: relative;
   z-index: 1;
   width: 36px;
@@ -257,11 +253,17 @@ const RoundButton = styled.button<{ $active?: boolean }>`
   border: 0;
   border-radius: 9999px;
   background: transparent;
-  color: ${(props) => (props.$active ? "var(--text)" : "var(--text-muted)")};
+  color: var(--text-muted);
   padding: 0;
   display: grid;
   place-items: center;
   cursor: pointer;
+
+  &[aria-pressed="true"] svg {
+    color: color-mix(in srgb, var(--fridge-gold-shade) 68%, var(--text));
+    fill: var(--fridge-gold);
+    filter: drop-shadow(0 2px 2px var(--fridge-shadow));
+  }
 
   &:hover:not(:disabled) {
     background: var(--surface-soft);

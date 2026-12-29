@@ -13,7 +13,6 @@ type AuthFieldProps = {
   onChange: (value: string) => void;
   onBlur?: () => void;
   autoComplete: string;
-  placeholder?: string;
   maxLength?: number;
   hint?: string;
   error?: string;
@@ -26,7 +25,6 @@ function AuthField({
   onChange,
   onBlur,
   autoComplete,
-  placeholder,
   maxLength,
   hint,
   error,
@@ -40,8 +38,6 @@ function AuthField({
 
   return (
     <Wrapper>
-      <Label htmlFor={id}>{label}</Label>
-
       <InputBox>
         <Input
           id={id}
@@ -50,7 +46,7 @@ function AuthField({
           onChange={(event) => onChange(event.target.value)}
           onBlur={onBlur}
           autoComplete={autoComplete}
-          placeholder={placeholder}
+          placeholder=" "
           maxLength={maxLength}
           // 모바일 키보드가 이메일 첫 글자를 대문자로 바꾸지 않게 한다.
           autoCapitalize="none"
@@ -58,14 +54,15 @@ function AuthField({
           aria-invalid={error ? true : undefined}
           aria-describedby={message ? messageId : undefined}
           $hasToggle={isPassword}
-          $invalid={Boolean(error)}
         />
+        <Label htmlFor={id}>{label}</Label>
 
         {isPassword && (
           <ToggleButton
             type="button"
             onClick={() => setIsPasswordVisible((prev) => !prev)}
-            aria-label={isPasswordVisible ? "비밀번호 숨기기" : "비밀번호 보기"}
+            aria-label={`${label} ${isPasswordVisible ? "숨기기" : "보기"}`}
+            aria-controls={id}
           >
             {isPasswordVisible ? <EyeOff size={18} aria-hidden="true" /> : <Eye size={18} aria-hidden="true" />}
           </ToggleButton>
@@ -86,43 +83,68 @@ export default AuthField;
 
 const Wrapper = styled.div`
   display: grid;
-  gap: 8px;
-`;
-
-const Label = styled.label`
-  font-size: 14px;
-  font-weight: 600;
-  color: var(--text);
+  gap: 6px;
+  min-width: 0;
 `;
 
 const InputBox = styled.div`
   position: relative;
 `;
 
-// 테두리 없는 회색 칸이다. 오류일 때만 안쪽 1px 빨간 줄로 표시해 칸 크기가 바뀌지 않게 한다.
-const Input = styled.input<{ $hasToggle: boolean; $invalid: boolean }>`
-  width: 100%;
-  height: 48px;
-  border: 0;
-  border-radius: 12px;
-  padding: 0 ${(props) => (props.$hasToggle ? "52px" : "16px")} 0 16px;
-  background: var(--surface-soft);
-  box-shadow: ${(props) => (props.$invalid ? "inset 0 0 0 1px var(--danger)" : "none")};
+// 빈 placeholder로 브라우저 자동 완성까지 감지해, 값이 있을 때는 라벨을 위에 남긴다.
+const Label = styled.label`
+  position: absolute;
+  left: 16px;
+  top: 8px;
   font-size: 16px;
-  color: var(--text);
-  outline-color: var(--text);
+  line-height: 20px;
+  color: var(--text-muted);
+  pointer-events: none;
+  transform-origin: left top;
+  transform: scale(0.75);
 
-  &::placeholder {
-    color: var(--text-subtle);
+  input:placeholder-shown:not(:focus) + & {
+    transform: translateY(10px);
+  }
+
+  input:focus + & {
+    color: var(--primary);
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    transition: transform 0.16s ease;
+  }
+`;
+
+const Input = styled.input<{ $hasToggle: boolean }>`
+  display: block;
+  width: 100%;
+  height: 56px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 20px ${(props) => (props.$hasToggle ? "52px" : "16px")} 4px 15px;
+  background: var(--surface);
+  font-size: 16px;
+  line-height: 20px;
+  color: var(--text);
+  caret-color: var(--primary);
+
+  &:focus {
+    outline: 2px solid var(--primary);
+    outline-offset: -2px;
+  }
+
+  &[aria-invalid="true"] {
+    border-color: var(--danger);
   }
 `;
 
 const ToggleButton = styled.button`
   position: absolute;
-  top: 4px;
-  right: 4px;
-  width: 40px;
-  height: 40px;
+  top: 6px;
+  right: 6px;
+  width: 44px;
+  height: 44px;
   border: 0;
   border-radius: 9999px;
   background: transparent;
@@ -144,11 +166,10 @@ const Message = styled.p<{ $error: boolean }>`
   font-size: 13px;
   font-weight: ${(props) => (props.$error ? 500 : 400)};
   line-height: 1.4;
-  color: ${(props) => (props.$error ? "var(--text)" : "var(--text-muted)")};
+  color: ${(props) => (props.$error ? "color-mix(in srgb, var(--danger) 72%, var(--text))" : "var(--text-muted)")};
 
   svg {
     flex-shrink: 0;
     margin-top: 1px;
-    color: var(--danger);
   }
 `;

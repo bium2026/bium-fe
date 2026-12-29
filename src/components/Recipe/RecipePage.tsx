@@ -6,6 +6,7 @@
  */
 import { useEffect, useId, useState } from "react";
 import styled from "@emotion/styled";
+import KitchenMiniature from "../Common/KitchenMiniature";
 import { keyframes } from "@emotion/react";
 import { ChefHat, ChevronDown, CircleAlert, LoaderCircle, RefreshCw, Sparkles } from "lucide-react";
 import { Link } from "react-router";
@@ -205,8 +206,10 @@ function RecipePage() {
 
   return (
     <Wrapper>
-      {/* 헤더 메뉴와 두 행동 카드 제목이 화면을 설명해서, 페이지 제목은 화면 읽기 프로그램에만 알려 준다. */}
-      <HiddenTitle>AI 레시피</HiddenTitle>
+      <PageTitle>
+        <KitchenMiniature name="recipe" />
+        AI 레시피
+      </PageTitle>
 
       <ActionGrid>
         <ActionCard aria-labelledby={recommendTitleId}>
@@ -405,13 +408,11 @@ const Wrapper = styled.section`
   gap: 24px;
 `;
 
-const HiddenTitle = styled.h1`
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  overflow: hidden;
-  clip: rect(0 0 0 0);
-  white-space: nowrap;
+const PageTitle = styled.h1`
+  font-size: 28px;
+  line-height: 1.3;
+  font-weight: 700;
+  letter-spacing: -0.6px;
 `;
 
 // 이 화면의 두 가지 주요 행동. 큰 화면에서는 나란히, 760px 이하에서는 위아래로 쌓는다.

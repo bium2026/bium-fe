@@ -9,6 +9,7 @@
 import { useEffect, useState } from "react";
 import { keyframes } from "@emotion/react";
 import styled from "@emotion/styled";
+import KitchenMiniature from "../Common/KitchenMiniature";
 import { History, Pencil, Refrigerator } from "lucide-react";
 import { Link, useNavigate } from "react-router";
 import { ApiError } from "../../api/client";
@@ -81,7 +82,10 @@ function SharePage() {
   return (
     <Wrapper>
       <Title>
-        <h1>냉장고 공유</h1>
+        <h1>
+          <KitchenMiniature name="share" />
+          냉장고 공유
+        </h1>
         {currentFridge && (
           <TitleRow>
             <FridgeLine>
